@@ -85,8 +85,7 @@ class Usuarios extends Table with ColunasPadrao {
   TextColumn get perfil => text().references(Perfis, #codigo)();
   BoolColumn get ativo => boolean().withDefault(const Constant(true))();
   BoolColumn get trocarSenha => boolean().withDefault(const Constant(true))();
-  IntColumn get tentativasFalhas =>
-      integer().withDefault(const Constant(0))();
+  IntColumn get tentativasFalhas => integer().withDefault(const Constant(0))();
   DateTimeColumn get bloqueadoAte => dateTime().nullable()();
   DateTimeColumn get ultimoAcesso => dateTime().nullable()();
 }

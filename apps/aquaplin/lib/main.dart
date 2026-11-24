@@ -1,11 +1,14 @@
+import 'package:aquaplin_core/aquaplin_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 import 'package:window_manager/window_manager.dart';
 
+import 'acesso/portao_acesso.dart';
 import 'dados/banco_local.dart';
+import 'dados/servicos.dart';
 import 'plataforma.dart';
-import 'shell/janela_principal.dart';
 import 'tecnico/inicio_tecnico.dart';
 import 'tema.dart';
 
@@ -28,15 +31,54 @@ Future<void> main() async {
     });
   }
 
-  final banco = await abrirBancoLocal();
+  final pasta = await pastaDados();
+  final pastaBackups = p.join(pasta, 'backups');
+  final caminhoBanco = p.join(pasta, nomeArquivoBanco);
+  final avisos = <String>[];
 
-  runApp(ProviderScope(
-    overrides: [
-      bancoProvider.overrideWithValue(banco.db),
-      caminhoBancoProvider.overrideWithValue(banco.caminho),
-    ],
-    child: const AquaplinApp(),
-  ));
+  // Atualização do programa com estrutura de banco nova: guarda uma cópia
+  // do banco antes de migrar.
+  try {
+    await ServicoBackup.backupPreMigracaoSeNecessario(
+      caminhoBanco: caminhoBanco,
+      pastaBackups: pastaBackups,
+    );
+  } catch (e) {
+    avisos.add('Não foi possível copiar o banco antes da atualização: $e');
+  }
+
+  final banco = await abrirBancoLocal();
+  final idInstalacao = await banco.db.lerConfiguracao(
+    ChavesConfig.idInstalacao,
+  );
+
+  // Backup automático diário (no PC central).
+  if (ehDesktop) {
+    try {
+      final servico = ServicoBackup(
+        banco.db,
+        pastaBackups: pastaBackups,
+        dispositivoId: idInstalacao,
+      );
+      await servico.backupAutomaticoSeNecessario();
+      if (servico.erroPastaExtra != null) avisos.add(servico.erroPastaExtra!);
+    } catch (e) {
+      avisos.add('O backup automático falhou: $e');
+    }
+  }
+
+  runApp(
+    ProviderScope(
+      overrides: [
+        bancoProvider.overrideWithValue(banco.db),
+        caminhoBancoProvider.overrideWithValue(banco.caminho),
+        pastaBackupsProvider.overrideWithValue(pastaBackups),
+        dispositivoIdProvider.overrideWithValue(idInstalacao),
+        avisosIniciaisProvider.overrideWithValue(avisos),
+      ],
+      child: const AquaplinApp(),
+    ),
+  );
 }
 
 class AquaplinApp extends StatelessWidget {
@@ -48,13 +90,14 @@ class AquaplinApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tecnico = modoTecnico ?? defaultTargetPlatform == TargetPlatform.android;
+    final tecnico =
+        modoTecnico ?? defaultTargetPlatform == TargetPlatform.android;
     return MaterialApp(
       title: 'AquaPlin Sistemas',
       debugShowCheckedModeBanner: false,
       theme: temaAquaplin(),
       locale: const Locale('pt', 'BR'),
-      home: tecnico ? const InicioTecnico() : const JanelaPrincipal(),
+      home: tecnico ? const InicioTecnico() : const PortaoAcesso(),
     );
   }
 }

@@ -27,10 +27,15 @@ class PaginaSobre extends ConsumerWidget {
                 const SizedBox(height: 16),
                 const LinhaInfo('Sistema', 'AquaPlin Sistemas'),
                 const LinhaInfo('Empresa', 'AquaPlin Serviços em Piscinas'),
-                const LinhaInfo('Versão', 'v$versaoSistema (Entrega $entregaAtual)'),
+                const LinhaInfo(
+                  'Versão',
+                  'v$versaoSistema (Entrega $entregaAtual)',
+                ),
                 LinhaInfo('Pasta de dados', caminho),
-                const LinhaInfo('Tecnologia',
-                    'Flutter + Dart, banco SQLite (programa Windows e app Android)'),
+                const LinhaInfo(
+                  'Tecnologia',
+                  'Flutter + Dart, banco SQLite (programa Windows e app Android)',
+                ),
               ],
             ),
           ),

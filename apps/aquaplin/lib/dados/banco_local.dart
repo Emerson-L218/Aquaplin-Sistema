@@ -38,7 +38,8 @@ Future<({AquaplinDb db, String caminho})> abrirBancoLocal() async {
 
 /// Banco de dados aberto pelo aplicativo (definido em `main`).
 final bancoProvider = Provider<AquaplinDb>(
-    (ref) => throw UnimplementedError('bancoProvider não inicializado'));
+  (ref) => throw UnimplementedError('bancoProvider não inicializado'),
+);
 
 /// Caminho do arquivo do banco (definido em `main`).
 final caminhoBancoProvider = Provider<String>((ref) => '');

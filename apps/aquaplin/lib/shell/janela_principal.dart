@@ -3,7 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../acesso/portao_acesso.dart';
+import '../configuracoes/tela_backup.dart';
+import '../configuracoes/tela_usuarios.dart';
 import '../dados/banco_local.dart';
+import '../dados/servicos.dart';
 import '../plataforma.dart';
 import '../tema.dart';
 import 'estado_shell.dart';
@@ -34,6 +38,8 @@ class JanelaPrincipal extends ConsumerWidget {
                     color: CoresAquaplin.fundo,
                     child: switch (pagina) {
                       Paginas.sobre => const PaginaSobre(),
+                      Paginas.usuarios => const TelaUsuarios(),
+                      Paginas.backup => const TelaBackup(),
                       _ => const PaginaInicio(),
                     },
                   ),
@@ -77,12 +83,15 @@ class BarraTitulo extends StatelessWidget {
           const Expanded(
             child: Center(
               child: Text.rich(
-                TextSpan(children: [
-                  TextSpan(
+                TextSpan(
+                  children: [
+                    TextSpan(
                       text: 'Cuidando da sua piscina ',
-                      style: TextStyle(fontWeight: FontWeight.w600)),
-                  TextSpan(text: 'o ano todo!'),
-                ]),
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    TextSpan(text: 'o ano todo!'),
+                  ],
+                ),
                 style: TextStyle(
                   color: Colors.white,
                   fontStyle: FontStyle.italic,
@@ -104,32 +113,37 @@ class _BotoesJanela extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget botao(IconData icone, String dica, VoidCallback acao,
-            {bool fechar = false}) =>
-        Tooltip(
-          message: dica,
-          child: InkWell(
-            onTap: acao,
-            hoverColor: fechar ? const Color(0xFFE81123) : Colors.white24,
-            child: SizedBox(
-              width: 46,
-              height: 40,
-              child: Icon(icone, color: Colors.white, size: 18),
-            ),
-          ),
-        );
+    Widget botao(
+      IconData icone,
+      String dica,
+      VoidCallback acao, {
+      bool fechar = false,
+    }) => Tooltip(
+      message: dica,
+      child: InkWell(
+        onTap: acao,
+        hoverColor: fechar ? const Color(0xFFE81123) : Colors.white24,
+        child: SizedBox(
+          width: 46,
+          height: 40,
+          child: Icon(icone, color: Colors.white, size: 18),
+        ),
+      ),
+    );
 
-    return Row(children: [
-      botao(Icons.minimize, 'Minimizar', windowManager.minimize),
-      botao(Icons.crop_square, 'Maximizar/Restaurar', () async {
-        if (await windowManager.isMaximized()) {
-          await windowManager.unmaximize();
-        } else {
-          await windowManager.maximize();
-        }
-      }),
-      botao(Icons.close, 'Fechar', windowManager.close, fechar: true),
-    ]);
+    return Row(
+      children: [
+        botao(Icons.minimize, 'Minimizar', windowManager.minimize),
+        botao(Icons.crop_square, 'Maximizar/Restaurar', () async {
+          if (await windowManager.isMaximized()) {
+            await windowManager.unmaximize();
+          } else {
+            await windowManager.maximize();
+          }
+        }),
+        botao(Icons.close, 'Fechar', windowManager.close, fechar: true),
+      ],
+    );
   }
 }
 
@@ -138,12 +152,12 @@ class _BotoesJanela extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 IconData iconeModulo(String codigo) => switch (codigo) {
-      'cadastro' => Icons.groups_rounded,
-      'produtos' => Icons.inventory_2_outlined,
-      'relatorios' => Icons.bar_chart_rounded,
-      'configuracoes' => Icons.settings_outlined,
-      _ => Icons.extension_outlined,
-    };
+  'cadastro' => Icons.groups_rounded,
+  'produtos' => Icons.inventory_2_outlined,
+  'relatorios' => Icons.bar_chart_rounded,
+  'configuracoes' => Icons.settings_outlined,
+  _ => Icons.extension_outlined,
+};
 
 class BarraMenus extends ConsumerWidget {
   const BarraMenus({super.key});
@@ -164,7 +178,9 @@ class BarraMenus extends ConsumerWidget {
       child: Row(
         children: [
           _BotaoInicio(),
-          for (final modulo in modulosDoMenu) _MenuModulo(modulo: modulo),
+          for (final modulo in modulosDoMenu)
+            if (_itensVisiveis(modulo, ref).isNotEmpty)
+              _MenuModulo(modulo: modulo, itens: _itensVisiveis(modulo, ref)),
           const _MenuAjuda(),
           const Spacer(),
           const _Notificacoes(),
@@ -217,14 +233,21 @@ class _BotaoBarra extends StatelessWidget {
           onTap: onPressed,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Row(children: [
-              Icon(icone, size: 18, color: cor),
-              const SizedBox(width: 6),
-              Text(rotulo,
+            child: Row(
+              children: [
+                Icon(icone, size: 18, color: cor),
+                const SizedBox(width: 6),
+                Text(
+                  rotulo,
                   style: TextStyle(
-                      color: cor, fontWeight: FontWeight.w600, fontSize: 13)),
-              if (seta) Icon(Icons.arrow_drop_down, size: 18, color: cor),
-            ]),
+                    color: cor,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
+                ),
+                if (seta) Icon(Icons.arrow_drop_down, size: 18, color: cor),
+              ],
+            ),
           ),
         ),
       ),
@@ -232,22 +255,33 @@ class _BotaoBarra extends StatelessWidget {
   }
 }
 
+/// Itens de menu que o usuário conectado tem permissão de ver.
+List<ItemMenu> _itensVisiveis(DescritorModulo modulo, WidgetRef ref) {
+  final sessao = ref.watch(sessaoProvider);
+  return [
+    for (final item in modulo.itens)
+      if (sessao == null || sessao.pode(item.permissao)) item,
+  ];
+}
+
 class _MenuModulo extends ConsumerWidget {
-  const _MenuModulo({required this.modulo});
+  const _MenuModulo({required this.modulo, required this.itens});
 
   final DescritorModulo modulo;
+  final List<ItemMenu> itens;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return MenuAnchor(
       alignmentOffset: const Offset(2, 0),
       menuChildren: [
-        for (final item in modulo.itens)
+        for (final item in itens)
           MenuItemButton(
             key: ValueKey('menu.${item.codigo}'),
             leadingIcon: const Icon(Icons.chevron_right, size: 16),
             onPressed: item.situacao == SituacaoModulo.disponivel
-                ? () => ref.read(paginaAtivaProvider.notifier).abrir(item.codigo)
+                ? () =>
+                      ref.read(paginaAtivaProvider.notifier).abrir(item.codigo)
                 : null,
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -268,8 +302,7 @@ class _MenuModulo extends ConsumerWidget {
         rotulo: modulo.nome,
         ativo: controle.isOpen,
         seta: true,
-        onPressed: () =>
-            controle.isOpen ? controle.close() : controle.open(),
+        onPressed: () => controle.isOpen ? controle.close() : controle.open(),
       ),
     );
   }
@@ -296,31 +329,57 @@ class _MenuAjuda extends ConsumerWidget {
         rotulo: 'Ajuda',
         ativo: controle.isOpen,
         seta: true,
-        onPressed: () =>
-            controle.isOpen ? controle.close() : controle.open(),
+        onPressed: () => controle.isOpen ? controle.close() : controle.open(),
       ),
     );
   }
 }
 
-class _Notificacoes extends StatelessWidget {
+class _Notificacoes extends ConsumerWidget {
   const _Notificacoes();
 
   @override
-  Widget build(BuildContext context) {
-    // As notificações (pendências de estoque, conflitos de sincronização,
-    // backup) passam a ser geradas a partir das Entregas 2, 7 e 10.
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Pendências de estoque e conflitos de sincronização entram aqui nas
+    // Entregas 7 e 10.
+    final avisos = ref.watch(avisosProvider);
     return MenuAnchor(
-      menuChildren: const [
-        Padding(
-          padding: EdgeInsets.all(14),
-          child: Text('Nenhuma notificação.'),
-        ),
+      menuChildren: [
+        if (avisos.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(14),
+            child: Text('Nenhuma notificação.'),
+          )
+        else ...[
+          for (final a in avisos)
+            Container(
+              width: 380,
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  const Icon(Icons.warning_amber, color: CoresAquaplin.alerta),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(a)),
+                ],
+              ),
+            ),
+          MenuItemButton(
+            onPressed: () => ref.read(avisosProvider.notifier).limpar(),
+            child: const Text('Limpar notificações'),
+          ),
+        ],
       ],
       builder: (context, controle, _) => IconButton(
+        key: const ValueKey('notificacoes'),
         tooltip: 'Notificações',
-        icon: const Icon(Icons.notifications_none,
-            color: CoresAquaplin.marinho),
+        icon: Badge(
+          isLabelVisible: avisos.isNotEmpty,
+          label: Text('${avisos.length}'),
+          child: const Icon(
+            Icons.notifications_none,
+            color: CoresAquaplin.marinho,
+          ),
+        ),
         onPressed: () => controle.isOpen ? controle.close() : controle.open(),
       ),
     );
@@ -334,15 +393,108 @@ class _Etiqueta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-        decoration: BoxDecoration(
-          color: CoresAquaplin.fundoLateral,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Text(texto,
-            style: const TextStyle(
-                fontSize: 11, color: CoresAquaplin.textoSecundario)),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+    decoration: BoxDecoration(
+      color: CoresAquaplin.fundoLateral,
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: Text(
+      texto,
+      style: const TextStyle(
+        fontSize: 11,
+        color: CoresAquaplin.textoSecundario,
+      ),
+    ),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Usuário conectado
+// ---------------------------------------------------------------------------
+
+class _CartaoUsuario extends ConsumerWidget {
+  const _CartaoUsuario();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sessao = ref.watch(sessaoProvider);
+    if (sessao == null) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+      padding: const EdgeInsets.fromLTRB(10, 10, 4, 4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: CoresAquaplin.borda),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 15,
+                backgroundColor: CoresAquaplin.marinho,
+                child: Text(
+                  sessao.nome.trim().isEmpty
+                      ? '?'
+                      : sessao.nome.trim()[0].toUpperCase(),
+                  style: const TextStyle(color: Colors.white, fontSize: 14),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      sessao.nome,
+                      key: const ValueKey('usuario.nome'),
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: CoresAquaplin.marinho,
+                      ),
+                    ),
+                    Text(
+                      sessao.perfil.nome,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: CoresAquaplin.textoSecundario,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          Wrap(
+            alignment: WrapAlignment.end,
+            children: [
+              TextButton(
+                onPressed: () => mostrarDialogoTrocaSenha(context),
+                child: const Text(
+                  'Alterar senha',
+                  style: TextStyle(fontSize: 12),
+                ),
+              ),
+              TextButton(
+                key: const ValueKey('usuario.sair'),
+                onPressed: () {
+                  ref.read(paginaAtivaProvider.notifier).abrir(Paginas.inicio);
+                  ref.read(sessaoProvider.notifier).sair();
+                },
+                child: const Text(
+                  'Trocar usuário',
+                  style: TextStyle(fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -389,13 +541,7 @@ class BarraLateral extends ConsumerWidget {
             detalhe: 'Fixos + temporários em temporada',
           ),
           const Spacer(),
-          _CartaoLateral(
-            icone: Icons.person_outline,
-            titulo: 'Usuário',
-            valor: 'Sem login',
-            detalhe: 'Login individual na Entrega 2',
-            pequeno: true,
-          ),
+          const _CartaoUsuario(),
           _CartaoLateral(
             icone: Icons.sync_disabled,
             titulo: 'Sincronização',
@@ -443,19 +589,29 @@ class _CartaoLateral extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(titulo,
-                    style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: CoresAquaplin.marinho)),
-                Text(valor,
-                    style: TextStyle(
-                        fontSize: pequeno ? 13 : 22,
-                        fontWeight: FontWeight.w700,
-                        color: CoresAquaplin.marinho)),
-                Text(detalhe,
-                    style: const TextStyle(
-                        fontSize: 11, color: CoresAquaplin.textoSecundario)),
+                Text(
+                  titulo,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: CoresAquaplin.marinho,
+                  ),
+                ),
+                Text(
+                  valor,
+                  style: TextStyle(
+                    fontSize: pequeno ? 13 : 22,
+                    fontWeight: FontWeight.w700,
+                    color: CoresAquaplin.marinho,
+                  ),
+                ),
+                Text(
+                  detalhe,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: CoresAquaplin.textoSecundario,
+                  ),
+                ),
               ],
             ),
           ),
@@ -480,26 +636,30 @@ class _RodapeLateral extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.circle,
-              size: 10,
-              color: info.hasError
-                  ? CoresAquaplin.erro
-                  : ok
-                      ? CoresAquaplin.sucesso
-                      : CoresAquaplin.alerta),
+          Icon(
+            Icons.circle,
+            size: 10,
+            color: info.hasError
+                ? CoresAquaplin.erro
+                : ok
+                ? CoresAquaplin.sucesso
+                : CoresAquaplin.alerta,
+          ),
           const SizedBox(width: 6),
           Expanded(
             child: Text(
               info.hasError
                   ? 'Banco com erro'
                   : ok
-                      ? 'Banco de dados OK'
-                      : 'Abrindo banco…',
+                  ? 'Banco de dados OK'
+                  : 'Abrindo banco…',
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
             ),
           ),
-          const Text('v$versaoSistema',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+          const Text(
+            'v$versaoSistema',
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          ),
         ],
       ),
     );
@@ -526,8 +686,10 @@ class BarraStatus extends StatelessWidget {
           Spacer(),
           Text('Última sincronização: nunca', style: estilo),
           SizedBox(width: 24),
-          Text('AquaPlin Sistemas v$versaoSistema · Entrega $entregaAtual',
-              style: estilo),
+          Text(
+            'AquaPlin Sistemas v$versaoSistema · Entrega $entregaAtual',
+            style: estilo,
+          ),
         ],
       ),
     );

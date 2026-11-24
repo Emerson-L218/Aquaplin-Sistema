@@ -10,7 +10,7 @@ mesmos identificadores.
 
 ## Situação
 
-Entrega 1 (fundação) — veja a seção 2.8 do planejamento para as próximas entregas.
+Entrega 2 (acesso e backup) — veja a seção 2.8 do planejamento para as próximas entregas.
 
 ## Estrutura
 

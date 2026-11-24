@@ -13,9 +13,9 @@ class ServicoPermissoes {
   /// Conjunto efetivo de permissões do usuário: as do perfil, mais as
   /// concessões individuais, menos as negações individuais.
   Future<Set<String>> permissoesDoUsuario(String usuarioId) async {
-    final usuario = await (_db.select(_db.usuarios)
-          ..where((u) => u.id.equals(usuarioId)))
-        .getSingleOrNull();
+    final usuario = await (_db.select(
+      _db.usuarios,
+    )..where((u) => u.id.equals(usuarioId))).getSingleOrNull();
     if (usuario == null ||
         !usuario.ativo ||
         usuario.arquivadoEm != null ||
@@ -23,14 +23,15 @@ class ServicoPermissoes {
       return {};
     }
 
-    final doPerfil = await (_db.select(_db.perfilPermissoes)
-          ..where((pp) => pp.perfil.equals(usuario.perfil)))
-        .map((pp) => pp.permissao)
-        .get();
+    final doPerfil =
+        await (_db.select(_db.perfilPermissoes)
+              ..where((pp) => pp.perfil.equals(usuario.perfil)))
+            .map((pp) => pp.permissao)
+            .get();
 
-    final individuais = await (_db.select(_db.usuarioPermissoes)
-          ..where((up) => up.usuarioId.equals(usuarioId)))
-        .get();
+    final individuais = await (_db.select(
+      _db.usuarioPermissoes,
+    )..where((up) => up.usuarioId.equals(usuarioId))).get();
 
     final efetivas = doPerfil.toSet();
     for (final up in individuais) {
@@ -62,7 +63,9 @@ class ServicoPermissoes {
     required bool concedida,
   }) async {
     await exigir(executorId, P.permissoesGerenciar);
-    await _db.into(_db.usuarioPermissoes).insertOnConflictUpdate(
+    await _db
+        .into(_db.usuarioPermissoes)
+        .insertOnConflictUpdate(
           UsuarioPermissoesCompanion.insert(
             usuarioId: usuarioId,
             permissao: codigo,

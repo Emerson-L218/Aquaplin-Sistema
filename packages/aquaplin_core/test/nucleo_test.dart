@@ -5,20 +5,28 @@ import 'package:test/test.dart';
 
 AquaplinDb bancoEmMemoria() => AquaplinDb(NativeDatabase.memory());
 
-Future<String> criarUsuario(AquaplinDb db, Perfil perfil,
-    {String? login, bool ativo = true}) async {
+Future<String> criarUsuario(
+  AquaplinDb db,
+  Perfil perfil, {
+  String? login,
+  bool ativo = true,
+}) async {
   final id = novoId();
   final agora = DateTime.now();
-  await db.into(db.usuarios).insert(UsuariosCompanion.insert(
-        id: id,
-        criadoEm: agora,
-        atualizadoEm: agora,
-        nome: 'Usuário ${perfil.nome}',
-        login: login ?? 'u_${id.substring(30)}',
-        hashSenha: r'$argon2id$teste',
-        perfil: perfil.codigo,
-        ativo: Value(ativo),
-      ));
+  await db
+      .into(db.usuarios)
+      .insert(
+        UsuariosCompanion.insert(
+          id: id,
+          criadoEm: agora,
+          atualizadoEm: agora,
+          nome: 'Usuário ${perfil.nome}',
+          login: login ?? 'u_${id.substring(30)}',
+          hashSenha: r'$argon2id$teste',
+          perfil: perfil.codigo,
+          ativo: Value(ativo),
+        ),
+      );
   return id;
 }
 
@@ -48,46 +56,63 @@ void main() {
 
     test('cria perfis, permissões e módulos na primeira abertura', () async {
       expect(await db.select(db.perfis).get(), hasLength(3));
-      expect(await db.select(db.permissoes).get(),
-          hasLength(catalogoPermissoes.length));
-      expect(await db.select(db.modulos).get(),
-          hasLength(modulosRegistrados.length));
-      expect(await db.lerConfiguracao(ChavesConfig.idInstalacao),
-          isNotNull);
+      expect(
+        await db.select(db.permissoes).get(),
+        hasLength(catalogoPermissoes.length),
+      );
+      expect(
+        await db.select(db.modulos).get(),
+        hasLength(modulosRegistrados.length),
+      );
+      expect(await db.lerConfiguracao(ChavesConfig.idInstalacao), isNotNull);
     });
 
     test('catálogo é idempotente', () async {
       await db.sincronizarCatalogo();
       await db.sincronizarCatalogo();
-      expect(await db.select(db.permissoes).get(),
-          hasLength(catalogoPermissoes.length));
-      expect(await db.select(db.modulos).get(),
-          hasLength(modulosRegistrados.length));
+      expect(
+        await db.select(db.permissoes).get(),
+        hasLength(catalogoPermissoes.length),
+      );
+      expect(
+        await db.select(db.modulos).get(),
+        hasLength(modulosRegistrados.length),
+      );
       final id1 = await db.lerConfiguracao(ChavesConfig.idInstalacao);
       await db.sincronizarCatalogo();
-      expect(await db.lerConfiguracao(ChavesConfig.idInstalacao), id1,
-          reason: 'o ID da instalação nunca muda');
+      expect(
+        await db.lerConfiguracao(ChavesConfig.idInstalacao),
+        id1,
+        reason: 'o ID da instalação nunca muda',
+      );
     });
 
-    test('não devolve ao perfil uma permissão retirada pelo administrador',
-        () async {
-      await (db.delete(db.perfilPermissoes)
-            ..where((pp) =>
-                pp.perfil.equals(Perfil.gestor.codigo) &
-                pp.permissao.equals(P.clientesEditar)))
-          .go();
-      await db.sincronizarCatalogo();
-      final linhas = await (db.select(db.perfilPermissoes)
-            ..where((pp) =>
-                pp.perfil.equals(Perfil.gestor.codigo) &
-                pp.permissao.equals(P.clientesEditar)))
-          .get();
-      expect(linhas, isEmpty);
-    });
+    test(
+      'não devolve ao perfil uma permissão retirada pelo administrador',
+      () async {
+        await (db.delete(db.perfilPermissoes)..where(
+              (pp) =>
+                  pp.perfil.equals(Perfil.gestor.codigo) &
+                  pp.permissao.equals(P.clientesEditar),
+            ))
+            .go();
+        await db.sincronizarCatalogo();
+        final linhas =
+            await (db.select(db.perfilPermissoes)..where(
+                  (pp) =>
+                      pp.perfil.equals(Perfil.gestor.codigo) &
+                      pp.permissao.equals(P.clientesEditar),
+                ))
+                .get();
+        expect(linhas, isEmpty);
+      },
+    );
 
     test('chaves estrangeiras estão ativas', () async {
       expect(
-        () => db.into(db.usuarioPermissoes).insert(
+        () => db
+            .into(db.usuarioPermissoes)
+            .insert(
               UsuarioPermissoesCompanion.insert(
                 usuarioId: novoId(),
                 permissao: P.clientesVer,
@@ -101,8 +126,10 @@ void main() {
 
     test('login de usuário é único', () async {
       await criarUsuario(db, Perfil.gestor, login: 'emerson');
-      expect(() => criarUsuario(db, Perfil.tecnico, login: 'emerson'),
-          throwsA(isA<SqliteException>()));
+      expect(
+        () => criarUsuario(db, Perfil.tecnico, login: 'emerson'),
+        throwsA(isA<SqliteException>()),
+      );
     });
 
     test('sequência de códigos é incremental', () async {
@@ -124,8 +151,10 @@ void main() {
 
     test('administrador tem todas as permissões do catálogo', () async {
       final adm = await criarUsuario(db, Perfil.administrador);
-      expect(await servico.permissoesDoUsuario(adm),
-          catalogoPermissoes.map((p) => p.codigo).toSet());
+      expect(
+        await servico.permissoesDoUsuario(adm),
+        catalogoPermissoes.map((p) => p.codigo).toSet(),
+      );
     });
 
     test('relatórios de consumo são exclusivos do administrador', () async {
@@ -134,10 +163,11 @@ void main() {
       final tecnico = await criarUsuario(db, Perfil.tecnico);
       expect(await servico.temPermissao(adm, P.relatoriosConsumo), isTrue);
       expect(await servico.temPermissao(gestor, P.relatoriosConsumo), isFalse);
+      expect(await servico.temPermissao(tecnico, P.relatoriosConsumo), isFalse);
       expect(
-          await servico.temPermissao(tecnico, P.relatoriosConsumo), isFalse);
-      expect(() => servico.exigir(gestor, P.relatoriosConsumo),
-          throwsA(isA<AcessoNegado>()));
+        () => servico.exigir(gestor, P.relatoriosConsumo),
+        throwsA(isA<AcessoNegado>()),
+      );
     });
 
     test('técnico registra aplicações mas não edita clientes', () async {
@@ -151,10 +181,11 @@ void main() {
       final adm = await criarUsuario(db, Perfil.administrador);
       final gestor = await criarUsuario(db, Perfil.gestor);
       await servico.definirIndividual(
-          executorId: adm,
-          usuarioId: gestor,
-          codigo: P.relatoriosConsumo,
-          concedida: true);
+        executorId: adm,
+        usuarioId: gestor,
+        codigo: P.relatoriosConsumo,
+        concedida: true,
+      );
       expect(await servico.temPermissao(gestor, P.relatoriosConsumo), isTrue);
     });
 
@@ -162,10 +193,11 @@ void main() {
       final adm = await criarUsuario(db, Perfil.administrador);
       final gestor = await criarUsuario(db, Perfil.gestor);
       await servico.definirIndividual(
-          executorId: adm,
-          usuarioId: gestor,
-          codigo: P.clientesEditar,
-          concedida: false);
+        executorId: adm,
+        usuarioId: gestor,
+        codigo: P.clientesEditar,
+        concedida: false,
+      );
       expect(await servico.temPermissao(gestor, P.clientesEditar), isFalse);
       expect(await servico.temPermissao(gestor, P.clientesVer), isTrue);
     });
@@ -175,19 +207,22 @@ void main() {
       final tecnico = await criarUsuario(db, Perfil.tecnico);
       expect(
         () => servico.definirIndividual(
-            executorId: gestor,
-            usuarioId: tecnico,
-            codigo: P.relatoriosConsumo,
-            concedida: true),
+          executorId: gestor,
+          usuarioId: tecnico,
+          codigo: P.relatoriosConsumo,
+          concedida: true,
+        ),
         throwsA(isA<AcessoNegado>()),
       );
-      expect(
-          await servico.temPermissao(tecnico, P.relatoriosConsumo), isFalse);
+      expect(await servico.temPermissao(tecnico, P.relatoriosConsumo), isFalse);
     });
 
     test('usuário inativo ou inexistente não tem permissões', () async {
-      final inativo =
-          await criarUsuario(db, Perfil.administrador, ativo: false);
+      final inativo = await criarUsuario(
+        db,
+        Perfil.administrador,
+        ativo: false,
+      );
       expect(await servico.permissoesDoUsuario(inativo), isEmpty);
       expect(await servico.permissoesDoUsuario(novoId()), isEmpty);
     });
@@ -202,44 +237,48 @@ void main() {
     });
     tearDown(() => db.close());
 
-    test('grava apenas os campos alterados, com valor anterior e novo',
-        () async {
-      final id = novoId();
-      final n = await auditoria.registrarAlteracoes(
-        tabela: 'clientes',
-        registroId: id,
-        antes: {'nome': 'João', 'telefone': '4899', 'versao': 1},
-        depois: {'nome': 'João da Silva', 'telefone': '4899', 'versao': 2},
-        usuarioId: 'u1',
-      );
-      expect(n, 1);
-      final hist = await auditoria.historico('clientes', id);
-      expect(hist, hasLength(1));
-      expect(hist.single.campo, 'nome');
-      expect(hist.single.valorAnterior, 'João');
-      expect(hist.single.valorNovo, 'João da Silva');
-      expect(hist.single.usuarioId, 'u1');
-    });
+    test(
+      'grava apenas os campos alterados, com valor anterior e novo',
+      () async {
+        final id = novoId();
+        final n = await auditoria.registrarAlteracoes(
+          tabela: 'clientes',
+          registroId: id,
+          antes: {'nome': 'João', 'telefone': '4899', 'versao': 1},
+          depois: {'nome': 'João da Silva', 'telefone': '4899', 'versao': 2},
+          usuarioId: 'u1',
+        );
+        expect(n, 1);
+        final hist = await auditoria.historico('clientes', id);
+        expect(hist, hasLength(1));
+        expect(hist.single.campo, 'nome');
+        expect(hist.single.valorAnterior, 'João');
+        expect(hist.single.valorNovo, 'João da Silva');
+        expect(hist.single.usuarioId, 'u1');
+      },
+    );
 
     test('alterações sucessivas preservam o histórico anterior', () async {
       final id = novoId();
       await auditoria.registrarOperacao(
-          tabela: 'clientes',
-          registroId: id,
-          operacao: OperacaoAuditoria.criacao);
+        tabela: 'clientes',
+        registroId: id,
+        operacao: OperacaoAuditoria.criacao,
+      );
       await auditoria.registrarAlteracoes(
-          tabela: 'clientes',
-          registroId: id,
-          antes: {'cidade': 'Palhoça'},
-          depois: {'cidade': 'Florianópolis'});
+        tabela: 'clientes',
+        registroId: id,
+        antes: {'cidade': 'Palhoça'},
+        depois: {'cidade': 'Florianópolis'},
+      );
       await auditoria.registrarAlteracoes(
-          tabela: 'clientes',
-          registroId: id,
-          antes: {'cidade': 'Florianópolis'},
-          depois: {'cidade': 'São José'});
+        tabela: 'clientes',
+        registroId: id,
+        antes: {'cidade': 'Florianópolis'},
+        depois: {'cidade': 'São José'},
+      );
       final hist = await auditoria.historico('clientes', id);
-      expect(hist.map((h) => h.valorNovo),
-          ['São José', 'Florianópolis', null]);
+      expect(hist.map((h) => h.valorNovo), ['São José', 'Florianópolis', null]);
       expect(hist.last.operacao, OperacaoAuditoria.criacao);
     });
   });
@@ -252,8 +291,9 @@ void main() {
     });
 
     test('menu Cadastro tem exatamente Clientes e Histórico', () {
-      final cadastro =
-          modulosRegistrados.firstWhere((m) => m.codigo == 'cadastro');
+      final cadastro = modulosRegistrados.firstWhere(
+        (m) => m.codigo == 'cadastro',
+      );
       expect(cadastro.itens.map((i) => i.rotulo), ['Clientes', 'Histórico']);
     });
 
@@ -261,8 +301,11 @@ void main() {
       final catalogo = catalogoPermissoes.map((p) => p.codigo).toSet();
       for (final m in modulosRegistrados) {
         for (final item in m.itens) {
-          expect(catalogo, contains(item.permissao),
-              reason: '${item.codigo} usa ${item.permissao}');
+          expect(
+            catalogo,
+            contains(item.permissao),
+            reason: '${item.codigo} usa ${item.permissao}',
+          );
         }
       }
     });
