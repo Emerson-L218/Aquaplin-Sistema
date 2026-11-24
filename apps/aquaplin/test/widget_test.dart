@@ -11,6 +11,14 @@ import 'package:material_ui/material_ui.dart';
 
 final hasher = HasherSenha(parametros: ParametrosArgon2.testes);
 
+/// ViaCEP simulado: os testes não dependem de internet.
+final cepFixo = ServicoCep(
+  buscar: (url) async => url.path.contains('88130000')
+      ? '{"cep":"88130-000","logradouro":"Rua das Piscinas",'
+            '"bairro":"Centro","localidade":"Palhoça","uf":"SC"}'
+      : '{"erro": "true"}',
+);
+
 /// Abre o app com um banco em memória. Com [admin], o banco já tem o
 /// administrador "emerson" (senha Aquaplin1) e o login é feito pela tela.
 Future<AquaplinDb> abrirApp(
@@ -18,6 +26,7 @@ Future<AquaplinDb> abrirApp(
   bool tecnico = false,
   bool admin = true,
   bool entrar = true,
+  ServicoCep? cep,
 }) async {
   tester.view.physicalSize = tecnico
       ? const Size(412, 915)
@@ -49,6 +58,7 @@ Future<AquaplinDb> abrirApp(
         caminhoBancoProvider.overrideWithValue('/dados/aquaplin.sqlite'),
         pastaBackupsProvider.overrideWithValue(pastaBackups.path),
         hasherProvider.overrideWithValue(hasher),
+        servicoCepProvider.overrideWithValue(cep ?? cepFixo),
       ],
       child: AquaplinApp(modoTecnico: tecnico),
     ),
@@ -73,6 +83,8 @@ Future<void> fazerLogin(WidgetTester tester, String login, String senha) async {
 
 /// Executa um toque que dispara trabalho assíncrono real (banco, hash).
 Future<void> tocarEsperando(WidgetTester tester, Finder alvo) async {
+  await tester.ensureVisible(alvo);
+  await tester.pumpAndSettle();
   await tester.tap(alvo);
   for (var i = 0; i < 15; i++) {
     await tester.runAsync(
@@ -128,12 +140,15 @@ void main() {
 
     expect(find.text('Clientes'), findsOneWidget);
     expect(find.text('Histórico'), findsOneWidget);
-    // Ainda não entregues: aparecem desabilitados, com a entrega prevista.
     final clientes = tester.widget<MenuItemButton>(
       find.byKey(const ValueKey('menu.cadastro.clientes')),
     );
-    expect(clientes.onPressed, isNull);
-    expect(find.text('Entrega 3'), findsOneWidget);
+    expect(clientes.onPressed, isNotNull);
+    // Ainda não entregue: aparece desabilitado, com a entrega prevista.
+    final historico = tester.widget<MenuItemButton>(
+      find.byKey(const ValueKey('menu.cadastro.historico')),
+    );
+    expect(historico.onPressed, isNull);
     expect(find.text('Entrega 8'), findsOneWidget);
   });
 
@@ -299,5 +314,217 @@ void main() {
     await tocarEsperando(tester, find.byKey(const ValueKey('backup.agora')));
     expect(find.text('Nenhum backup na pasta.'), findsNothing);
     expect(find.textContaining('aquaplin-'), findsWidgets);
+  });
+
+  group('Clientes', () {
+    Future<void> abrirListaClientes(WidgetTester tester) async {
+      await tester.tap(find.byKey(const ValueKey('menu.cadastro')));
+      await tester.pumpAndSettle();
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('menu.cadastro.clientes')),
+      );
+    }
+
+    Future<String> criarCliente(
+      WidgetTester tester,
+      AquaplinDb db,
+      String nome, {
+      TipoCliente tipo = TipoCliente.fixo,
+      String? telefone,
+    }) async {
+      return (await tester.runAsync(() async {
+        final adm = await (db.select(db.usuarios)).getSingle();
+        return ServicoClientes(db).criar(
+          adm.id,
+          DadosCliente(nome: nome, tipo: tipo, telefone1: telefone),
+        );
+      }))!;
+    }
+
+    testWidgets('cadastra cliente fixo com endereço pelo CEP', (tester) async {
+      final db = await abrirApp(tester);
+      await abrirListaClientes(tester);
+      expect(
+        find.text('Nenhum cliente cadastrado nesta situação.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('clientes.novo')));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const ValueKey('ficha.nome')),
+        'Ana Souza',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('ficha.telefone1')),
+        '48999990000',
+      );
+      // Digitar os 8 números do CEP já busca o endereço.
+      await tester.enterText(
+        find.byKey(const ValueKey('ficha.cep')),
+        '88130000',
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+      expect(find.text('Rua das Piscinas'), findsOneWidget);
+      expect(find.text('Palhoça'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('ficha.numero')), '10');
+
+      // Sem o tipo, não salva.
+      await tocarEsperando(tester, find.byKey(const ValueKey('ficha.salvar')));
+      expect(find.text('O tipo de cliente é obrigatório.'), findsOneWidget);
+
+      await tester.ensureVisible(find.byKey(const ValueKey('ficha.tipo.FIXO')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('ficha.tipo.FIXO')));
+      await tester.pumpAndSettle();
+      await tocarEsperando(tester, find.byKey(const ValueKey('ficha.salvar')));
+
+      expect(find.byKey(const ValueKey('ficha.codigo')), findsOneWidget);
+      expect(find.text('CLI-000001'), findsOneWidget);
+      expect(find.text('Cadastro criado'), findsOneWidget);
+      final c = await tester.runAsync(() => db.select(db.clientes).getSingle());
+      expect(c!.nome, 'Ana Souza');
+      expect(c.telefone1, '48999990000');
+      final e = await tester.runAsync(
+        () => db.select(db.enderecos).getSingle(),
+      );
+      expect(e!.cidade, 'Palhoça');
+      expect(e.numero, '10');
+      // Indicador da barra lateral.
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('lateral.ativos')),
+          matching: find.text('1'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('CEP sem internet permite preencher à mão', (tester) async {
+      await abrirApp(
+        tester,
+        cep: ServicoCep(buscar: (_) async => throw const SocketException('x')),
+      );
+      await abrirListaClientes(tester);
+      await tester.tap(find.byKey(const ValueKey('clientes.novo')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('ficha.cep')),
+        '88130000',
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+      expect(
+        find.textContaining('Preencha o endereço manualmente'),
+        findsOneWidget,
+      );
+      final logradouro = tester.widget<TextField>(
+        find.descendant(
+          of: find.byKey(const ValueKey('ficha.logradouro')),
+          matching: find.byType(TextField),
+        ),
+      );
+      expect(logradouro.readOnly, isFalse);
+    });
+
+    testWidgets('avisa cliente repetido pelo telefone', (tester) async {
+      final db = await abrirApp(tester);
+      await criarCliente(tester, db, 'José da Silva', telefone: '48999990000');
+      await abrirListaClientes(tester);
+      await tester.tap(find.byKey(const ValueKey('clientes.novo')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('ficha.nome')),
+        'Maria Oliveira',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('ficha.telefone1')),
+        '(48) 99999-0000',
+      );
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('ficha.tipo.AVULSO')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('ficha.tipo.AVULSO')));
+      await tester.pumpAndSettle();
+      await tocarEsperando(tester, find.byKey(const ValueKey('ficha.salvar')));
+      expect(find.text('Possível cliente repetido'), findsOneWidget);
+      expect(find.text('CLI-000001 – José da Silva'), findsOneWidget);
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('duplicidade.salvar')),
+      );
+      expect(find.text('CLI-000002'), findsOneWidget);
+    });
+
+    testWidgets('pesquisa rápida da barra lateral abre a ficha', (
+      tester,
+    ) async {
+      final db = await abrirApp(tester);
+      await criarCliente(tester, db, 'João Conceição');
+      await criarCliente(tester, db, 'Maria');
+      await tester.enterText(
+        find.byKey(const ValueKey('lateral.pesquisa')),
+        'conceicao',
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 30)),
+        );
+        await tester.pump();
+      }
+      expect(
+        find.byKey(const ValueKey('lateral.resultado.CLI-000001')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('lateral.resultado.CLI-000002')),
+        findsNothing,
+      );
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('lateral.resultado.CLI-000001')),
+      );
+      expect(find.text('Cadastro de Cliente — CLI-000001'), findsOneWidget);
+    });
+
+    testWidgets('arquivar e reativar mantém o mesmo código', (tester) async {
+      final db = await abrirApp(tester);
+      await criarCliente(tester, db, 'Cliente Fixo');
+      await abrirListaClientes(tester);
+      await tocarEsperando(tester, find.text('Cliente Fixo'));
+
+      await tester.ensureVisible(find.byKey(const ValueKey('ficha.arquivar')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('ficha.arquivar')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('arquivar.motivo')),
+        'Encerrou contrato',
+      );
+      await tocarEsperando(tester, find.byKey(const ValueKey('arquivar.ok')));
+      expect(find.textContaining('Arquivado em'), findsOneWidget);
+      expect(find.textContaining('Encerrou contrato'), findsOneWidget);
+      expect(find.byKey(const ValueKey('ficha.salvar')), findsNothing);
+
+      await tester.ensureVisible(find.byKey(const ValueKey('ficha.reativar')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('ficha.reativar')));
+      await tester.pumpAndSettle();
+      await tocarEsperando(tester, find.byKey(const ValueKey('confirmar.ok')));
+      expect(find.text('Ativo'), findsOneWidget);
+      expect(find.text('CLI-000001'), findsOneWidget);
+      expect(find.text('Cliente reativado'), findsOneWidget);
+    });
   });
 }

@@ -10,7 +10,7 @@ mesmos identificadores.
 
 ## Situação
 
-Entrega 2 (acesso e backup) — veja a seção 2.8 do planejamento para as próximas entregas.
+Entrega 3 (cadastro de clientes) — veja a seção 2.8 do planejamento para as próximas entregas.
 
 ## Estrutura
 
