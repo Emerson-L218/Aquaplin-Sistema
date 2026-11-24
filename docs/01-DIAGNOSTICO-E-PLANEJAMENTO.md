@@ -65,17 +65,34 @@ gratuito/open-source; sem servidor pago obrigatório.
 | Opção | Windows instalável | Android offline | Código compartilhado | Observações |
 |---|---|---|---|---|
 | **Tauri 2 + Rust + React/TypeScript + SQLite** | Sim (instalador .msi/.exe ~10 MB) | Sim (Tauri 2 gera APK) | **Núcleo Rust único** (banco, regras, cálculos, permissões, sincronização) + interface React única com layouts desktop/celular | Interface tipo Word/Excel fácil de fazer com tecnologia web; app leve; tudo open-source (MIT/Apache). Suporte Android mais novo que o do Flutter. |
-| Flutter + Dart + SQLite (drift) | Sim | Sim, muito maduro | Um código Dart para tudo | Ótimo no celular; tabelas/grades densas de desktop exigem mais trabalho ou componentes pagos. |
+| **Flutter + Dart + SQLite (drift) — ESCOLHIDO** | Sim | Sim, muito maduro | Um código Dart para tudo | Ótimo no celular; tabelas/grades densas de desktop exigem mais trabalho ou componentes pagos. |
 | Electron + React | Sim (instalador ~100 MB) | **Não** (exigiria um 2º app separado) | Parcial | Duplicaria regras de negócio entre duas bases de código. Descartado. |
 | .NET MAUI / WinUI | Sim | Sim (MAUI) | C# | Ecossistema de grades desktop forte só em componentes pagos; MAUI Android é menos estável. |
 | Página web + servidor | **Não atende** ("não pode ser página no navegador") | — | — | Descartado. |
 
-**Recomendação: Tauri 2 + Rust + React/TypeScript + SQLite.**
-O motivo decisivo é ter **um único núcleo em Rust** que é a única porta de acesso ao banco nas duas
-plataformas: as regras de permissão, os cálculos (volume, consumo elétrico, estoque FIFO, duração) e a
-sincronização são escritos uma vez e testados uma vez. A tela nunca acessa o banco diretamente, então
-esconder um botão não é a única proteção — o núcleo recusa a operação.
-Alternativa aceitável: Flutter (ver decisão pedida ao final).
+**Decisão do Emerson (24/11/2026): Flutter (Dart) + SQLite.**
+Um único código Dart gera o programa instalado no Windows e o app Android. Toda a lógica fica num
+**pacote de núcleo em Dart puro (`aquaplin_core`)**, que é a única porta de acesso ao banco nas duas
+plataformas: regras de permissão, cálculos (volume, consumo elétrico, estoque FIFO, duração) e
+sincronização são escritos e testados uma vez. A tela nunca acessa o banco diretamente, então esconder
+um botão não é a única proteção — o núcleo recusa a operação.
+
+Componentes escolhidos (todos gratuitos/open-source):
+
+| Necessidade | Pacote |
+|---|---|
+| Banco SQLite tipado, migrações, consultas reativas | `drift` + `sqlite3` |
+| Banco criptografado no celular | `sqlcipher_flutter_libs` |
+| Janela Windows própria (barra de título azul do print) | `window_manager` |
+| Tabelas tipo Excel (ordenar, filtrar, paginar) | `trina_grid` (sucessor open-source do PlutoGrid) |
+| Gráficos dos relatórios | `fl_chart` |
+| Servidor de sincronização embutido no PC | `shelf` (HTTP/HTTPS em Dart) |
+| Hash de senha Argon2id | `cryptography` |
+| IDs UUID v7 | `uuid` |
+| Importação da planilha .xlsx/.csv | `excel` / `csv` |
+| Fotos no celular | `image_picker` |
+| Estado e injeção de dependências | `flutter_riverpod` |
+| Instalador Windows | Inno Setup (gratuito) gerando `AquaPlin-Setup.exe` |
 
 ---
 
@@ -85,12 +102,12 @@ Alternativa aceitável: Flutter (ver decisão pedida ao final).
 
 ```
 ┌───────────────────────── PC da empresa (Windows) ──────────────────────────┐
-│  AquaPlin Sistemas (app Tauri instalado)                                    │
-│  ┌──────────────── Interface React (layout desktop) ─────────────────────┐ │
+│  AquaPlin Sistemas (app Flutter instalado)                                  │
+│  ┌──────────────── Interface Flutter (layout desktop) ───────────────────┐ │
 │  │ Menus · Ficha do cliente · Abas · Relatórios · Configurações          │ │
 │  └───────────────▲──────────────────────────────────────────────────────┘ │
-│                  │ comandos tipados (nunca SQL na tela)                     │
-│  ┌───────────────┴──────────── Núcleo Rust (aquaplin-core) ──────────────┐ │
+│                  │ serviços do núcleo (nunca SQL na tela)                   │
+│  ┌───────────────┴──────────── Núcleo Dart (aquaplin_core) ──────────────┐ │
 │  │ Autenticação/sessões · Permissões · Validação · Auditoria             │ │
 │  │ Domínio: clientes, piscinas, equipamentos, produtos, estoque, serviços│ │
 │  │ Cálculos: volume, kWh, FIFO, duração, comparativos                    │ │
@@ -101,7 +118,7 @@ Alternativa aceitável: Flutter (ver decisão pedida ao final).
 └──────────────────┼──────────────────────────────────────────────────────────┘
                    │ Wi-Fi da empresa  ou  internet via túnel gratuito (opcional)
 ┌──────────────────┼──────── Celular do técnico (Android) ───────────────────┐
-│  Mesmo núcleo Rust (modo "nó técnico") + interface React (layout celular)   │
+│  Mesmo núcleo Dart (modo "nó técnico") + interface Flutter (layout celular) │
 │  SQLite local criptografado · fila de envio (outbox) · fotos pendentes     │
 └────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -127,23 +144,25 @@ Princípios:
 ```
 Aquaplin-Sistema/
 ├─ docs/                      documento principal, planejamento, manuais
-├─ crates/
-│  ├─ aquaplin-core/          núcleo Rust: domínio, regras, cálculos, permissões, auditoria
-│  │  ├─ src/modulos/cadastro/ (clientes, piscinas, equipamentos)
-│  │  ├─ src/modulos/produtos/ (base oficial, importação)
-│  │  ├─ src/modulos/estoque/  (compras, lotes, movimentações, FIFO, indicadores)
-│  │  ├─ src/modulos/servicos/ (serviços, manutenções)
-│  │  ├─ src/modulos/relatorios/
-│  │  ├─ src/seguranca/  src/auditoria/  src/backup/
-│  │  └─ migrations/          SQL versionado
-│  └─ aquaplin-sync/          protocolo de sincronização (servidor no PC, cliente no celular)
-├─ app/
-│  ├─ src-tauri/              casca Tauri (Windows + Android), comandos expostos à interface
-│  └─ src/                    interface React + TypeScript
-│     ├─ shell/               janela, barra de título, menus, barra lateral, barra de status
-│     ├─ modulos/cadastro/ …  telas por módulo (desktop e celular)
-│     └─ ui/                  componentes (tabela tipo Excel, campos, abas, alertas)
-└─ tests/                     testes de integração (sincronização, duplicidade, permissões)
+├─ packages/
+│  ├─ aquaplin_core/          núcleo Dart puro: domínio, regras, cálculos, permissões, auditoria
+│  │  ├─ lib/src/banco/       tabelas drift + migrações versionadas
+│  │  ├─ lib/src/modulos/cadastro/ (clientes, piscinas, equipamentos)
+│  │  ├─ lib/src/modulos/produtos/ (base oficial, importação)
+│  │  ├─ lib/src/modulos/estoque/  (compras, lotes, movimentações, FIFO, indicadores)
+│  │  ├─ lib/src/modulos/servicos/ (serviços, manutenções)
+│  │  ├─ lib/src/modulos/relatorios/
+│  │  ├─ lib/src/seguranca/  auditoria/  backup/
+│  │  └─ test/                testes unitários dos cálculos e regras
+│  └─ aquaplin_sync/          protocolo de sincronização (servidor shelf no PC, cliente no celular)
+├─ apps/
+│  └─ aquaplin/               app Flutter único (alvos Windows e Android)
+│     ├─ lib/shell/           janela, barra de título, menus, barra lateral, barra de status
+│     ├─ lib/modulos/cadastro/ …  telas por módulo (layout desktop e layout celular)
+│     ├─ lib/ui/              componentes (tabela tipo Excel, campos, abas, alertas)
+│     ├─ windows/  android/   projetos nativos gerados pelo Flutter
+│     └─ instalador/          script Inno Setup
+└─ test_integracao/           testes de sincronização, duplicidade e permissões
 ```
 
 ### 2.3 Estrutura do banco de dados (SQLite, relacional)
@@ -309,7 +328,7 @@ teclado numérico, alerta de saldo) → Fotos → Botão grande **Sincronizar** 
   primeiro acesso do administrador.
 - Sessões com expiração por inatividade; celular com sessão longa offline, mas revogável pelo PC na
   próxima sincronização.
-- **Permissões verificadas no núcleo Rust** em todo comando (ex.: `relatorios.consumo.ver` só
+- **Permissões verificadas no núcleo Dart** em todo comando (ex.: `relatorios.consumo.ver` só
   administrador). A interface apenas reflete isso. No celular, dados restritos **nem são enviados**.
 - Banco do celular criptografado (SQLCipher, open-source); comunicação HTTPS com certificado fixado no
   pareamento; dispositivo perdido pode ser revogado.
@@ -326,7 +345,7 @@ Cada entrega termina com testes automáticos passando e uma versão instalável 
 
 | Entrega | Conteúdo (itens da ordem recomendada) | Critério de pronto |
 |---|---|---|
-| **E1 – Fundação** | Monorepo, núcleo Rust, migrações, IDs, auditoria, instalador Windows, janela no layout do print (sem a foto), menus, barra lateral, status, versão (1, 2) | Instalador gera o programa e abre a tela principal |
+| **E1 – Fundação** | Monorepo Flutter, núcleo Dart, migrações drift, IDs, auditoria, instalador Windows, janela no layout do print (sem a foto), menus, barra lateral, status, versão (1, 2) | Instalador gera o programa e abre a tela principal |
 | **E2 – Acesso** | Login, usuários, perfis, permissões individuais, sessões, backup/restauração (3) | Testes de permissão no núcleo |
 | **E3 – Clientes** | Cadastro completo, ViaCEP com modo manual, tipos Fixo/Temporário/Avulso, temporadas, arquivar/reativar, pesquisa, duplicidade (4) | Testes dos 3 tipos e arquivamento/restauração |
 | **E4 – Piscinas** | Múltiplas piscinas, 4 formatos, profundidade média, memória de cálculo (5, 6) | Testes de todos os cálculos |
@@ -342,7 +361,8 @@ Cada entrega termina com testes automáticos passando e uma versão instalável 
 
 | Risco | Impacto | Mitigação |
 |---|---|---|
-| Suporte Android do Tauri é mais novo que o do Flutter | Médio | Fazer um protótipo Android mínimo (login + SQLite + câmera + sincronização) **já na E1**, antes de investir nas telas; se falhar, a troca é decidida cedo. |
+| Tabelas densas e aparência de "programa Windows" exigem mais trabalho no Flutter | Médio | Componentes próprios em `lib/ui/` (grade tipo Excel sobre `trina_grid`, menus e barra de título no estilo do print) feitos já na E1 e reaproveitados em todas as telas. |
+| Teclado/atalhos e acessibilidade de desktop no Flutter | Baixo | Atalhos (Ctrl+S, Ctrl+F, Esc, Tab) definidos no shell; teste em resolução 1366×768 como a do print. |
 | PC da empresa desligado = celular não sincroniza | Médio | Celular trabalha offline sem limite de tempo; sincroniza quando o PC voltar. Opção futura de servidor na nuvem sem mudar o app. |
 | Sincronização fora do Wi-Fi da empresa | Médio | Túnel/VPN gratuito (Tailscale/WireGuard) ou sincronizar ao voltar à empresa. |
 | Perda/defeito do PC central | Alto | Backups automáticos com cópia externa; restauração testada. |
