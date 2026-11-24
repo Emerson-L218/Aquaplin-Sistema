@@ -381,3 +381,15 @@ Cada entrega termina com testes automáticos passando e uma versão instalável 
 4. O **técnico pode cadastrar cliente novo** pelo celular, ou só o escritório cadastra?
 5. Quantos técnicos/celulares, e a empresa tem Wi-Fi onde o PC fica ligado?
 6. Arquivamento dos temporários ao fim de abril: **confirmação do administrador** (recomendado) ou automático?
+
+### 2.11 Respostas do Emerson (24/11/2026) e impacto no plano
+
+| # | Pergunta | Resposta | Impacto |
+|---|---|---|---|
+| 1 | Planilha de produtos | `referencias/AquaPlin_Produtos_Marcas.xlsx`, aba **Produtos**; usar **apenas Marca, Categoria, Produto e Função** | Importador lê só essas 4 colunas. Análise: 196 produtos, 9 marcas (Hidroazul 29, Domclor 28, Blue Pool 27, Neoclor 25, Atcllor 25, Hidroall 22, HTH 19, Suall 14, Pace 7), 15 categorias, 42 funções, nenhuma linha sem categoria/função e nenhum par Marca+Produto repetido. Chave de reimportação = Marca + Produto. As demais abas e colunas (teor, embalagens, doses, Estoque_Compras) são ignoradas. |
+| 1a | Unidade de medida | Não vem da planilha | A unidade (kg, g, L, mL, un) é definida pelo administrador como complemento do produto, na primeira vez que ele entra no estoque de um cliente — sem alterar os 4 campos oficiais. |
+| 2 | Logotipo e cores | Arquivos enviados → `referencias/marca/` | Cores institucionais: **azul-marinho #183769** (logo, títulos, barra de título) e **azul-claro #A9C1E8** (onda do logo, destaques). Logo branco na barra de título; ícone "ap" como ícone do programa e do app Android. A imagem de assinatura recebida **não** foi colocada no repositório (dado pessoal); será usada só quando houver geração de PDF (Orçamentos), guardada nas configurações locais. |
+| 3 | Gestor no mesmo PC? | Sim, com senhas diferentes | Um único PC central; troca de usuário (Arquivo → Trocar usuário) sem fechar o programa. Nó Windows secundário fica fora desta etapa. |
+| 4 | Técnico cadastra cliente? | Não, só o escritório | App Android **não** tem cadastro de cliente; o técnico só consulta clientes autorizados e registra serviços/aplicações. O código `CLI-000123` é sempre gerado no PC. |
+| 5 | Técnicos e Wi-Fi | 1 técnico; Wi-Fi na empresa para sincronizar | Sincronização pela rede local da empresa; túnel pela internet fica como opção futura, não implementado agora. |
+| 6 | Arquivamento dos temporários | "Sim" (lido como: com confirmação do administrador, a opção recomendada) | Em 30/04 o sistema lista os temporários ativos e o administrador confirma o arquivamento. |
