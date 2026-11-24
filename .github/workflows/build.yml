@@ -9,6 +9,11 @@ on:
 env:
   FLUTTER_VERSION: '3.50.1'
 
+# Os instaladores são publicados como pré-lançamento (Releases) do GitHub,
+# que não consome a cota de armazenamento de "artifacts" da conta.
+permissions:
+  contents: write
+
 jobs:
   testes:
     name: Testes (núcleo e aplicativo)
@@ -73,11 +78,17 @@ jobs:
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
           & $iscc "/DVersao=${{ steps.versao.outputs.valor }}" apps\aquaplin\instalador\aquaplin.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - uses: actions/upload-artifact@v4
-        with:
-          name: AquaPlin-Sistemas-Windows-${{ steps.versao.outputs.valor }}
-          path: apps/aquaplin/build/instalador/*.exe
-          if-no-files-found: error
+      - name: Publicar instalador (pré-lançamento)
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ steps.versao.outputs.valor }}-dev
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --target "$GITHUB_SHA" \
+            --title "AquaPlin Sistemas $TAG (teste)" \
+            --notes "Versão de teste gerada automaticamente a partir da branch $GITHUB_REF_NAME."
+          gh release upload "$TAG" apps/aquaplin/build/instalador/*.exe --clobber
 
   android:
     name: Aplicativo Android (técnico)
@@ -97,8 +108,20 @@ jobs:
       - name: Build APK
         working-directory: apps/aquaplin
         run: flutter build apk --release
-      - uses: actions/upload-artifact@v4
-        with:
-          name: AquaPlin-Tecnico-Android
-          path: apps/aquaplin/build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
+      - name: Versão
+        id: versao
+        working-directory: apps/aquaplin
+        run: |
+          echo "valor=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')" >> "$GITHUB_OUTPUT"
+      - name: Publicar APK (pré-lançamento)
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ steps.versao.outputs.valor }}-dev
+        run: |
+          cp apps/aquaplin/build/app/outputs/flutter-apk/app-release.apk "AquaPlin-Tecnico-${{ steps.versao.outputs.valor }}.apk"
+          for i in 1 2 3 4 5 6; do gh release view "$TAG" >/dev/null 2>&1 && break; sleep 30; done
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --target "$GITHUB_SHA" \
+            --title "AquaPlin Sistemas $TAG (teste)" \
+            --notes "Versão de teste gerada automaticamente a partir da branch $GITHUB_REF_NAME."
+          gh release upload "$TAG" "AquaPlin-Tecnico-${{ steps.versao.outputs.valor }}.apk" --clobber
