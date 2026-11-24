@@ -87,7 +87,7 @@ jobs:
         run: |
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --target "$GITHUB_SHA" \
             --title "AquaPlin Sistemas $TAG (teste)" \
-            --notes "Versão de teste gerada automaticamente a partir da branch $GITHUB_REF_NAME."
+            --notes "Versão de teste gerada automaticamente a partir da branch $GITHUB_REF_NAME." || true
           gh release upload "$TAG" apps/aquaplin/build/instalador/*.exe --clobber
 
   android:
@@ -120,8 +120,7 @@ jobs:
           TAG: v${{ steps.versao.outputs.valor }}-dev
         run: |
           cp apps/aquaplin/build/app/outputs/flutter-apk/app-release.apk "AquaPlin-Tecnico-${{ steps.versao.outputs.valor }}.apk"
-          for i in 1 2 3 4 5 6; do gh release view "$TAG" >/dev/null 2>&1 && break; sleep 30; done
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --target "$GITHUB_SHA" \
             --title "AquaPlin Sistemas $TAG (teste)" \
-            --notes "Versão de teste gerada automaticamente a partir da branch $GITHUB_REF_NAME."
+            --notes "Versão de teste gerada automaticamente a partir da branch $GITHUB_REF_NAME." || true
           gh release upload "$TAG" "AquaPlin-Tecnico-${{ steps.versao.outputs.valor }}.apk" --clobber
