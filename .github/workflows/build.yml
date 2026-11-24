@@ -61,7 +61,8 @@ jobs:
         id: versao
         shell: bash
         working-directory: apps/aquaplin
-        run: echo "valor=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "valor=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')" >> "$GITHUB_OUTPUT"
       - name: Build Windows
         working-directory: apps/aquaplin
         run: flutter build windows --release
