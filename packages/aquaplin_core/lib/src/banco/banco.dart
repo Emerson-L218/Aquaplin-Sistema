@@ -1,0 +1,153 @@
+import 'package:drift/drift.dart';
+
+import '../ids.dart';
+import '../modulos/registro_modulos.dart';
+import '../seguranca/permissoes.dart';
+import 'tabelas.dart';
+
+part 'banco.g.dart';
+
+/// Banco de dados do AquaPlin Sistemas.
+///
+/// A mesma estrutura é usada no PC central (Windows) e no celular do técnico
+/// (Android). A forma de abrir o arquivo fica a cargo do aplicativo, que
+/// entrega um [QueryExecutor] pronto.
+@DriftDatabase(tables: [
+  Perfis,
+  Permissoes,
+  PerfilPermissoes,
+  Usuarios,
+  UsuarioPermissoes,
+  Sessoes,
+  Dispositivos,
+  Auditoria,
+  Modulos,
+  Configuracoes,
+  Sequencias,
+])
+class AquaplinDb extends _$AquaplinDb {
+  AquaplinDb(super.executor);
+
+  /// Versão do esquema. Cada alteração de estrutura incrementa este número
+  /// e acrescenta um passo em [migration] — nunca se recria o banco.
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) async {
+          await m.createAll();
+        },
+        onUpgrade: (m, from, to) async {
+          // Passos futuros: if (from < 2) { ... }
+        },
+        beforeOpen: (details) async {
+          await customStatement('PRAGMA foreign_keys = ON');
+          await sincronizarCatalogo();
+        },
+      );
+
+  /// Garante que perfis, permissões, módulos e configurações básicas
+  /// existam. É idempotente e roda a cada abertura, de modo que versões
+  /// novas do programa acrescentam seus itens sem tocar nos existentes.
+  ///
+  /// Permissões novas recebem os perfis padrão; permissões já existentes não
+  /// têm suas atribuições alteradas (preserva ajustes do administrador).
+  Future<void> sincronizarCatalogo() => transaction(() async {
+        final agora = DateTime.now();
+
+        for (final perfil in Perfil.values) {
+          await into(perfis).insertOnConflictUpdate(
+              PerfisCompanion.insert(codigo: perfil.codigo, nome: perfil.nome));
+        }
+
+        final existentes =
+            (await select(permissoes).get()).map((p) => p.codigo).toSet();
+        for (final def in catalogoPermissoes) {
+          await into(permissoes).insertOnConflictUpdate(
+            PermissoesCompanion.insert(
+              codigo: def.codigo,
+              modulo: def.modulo,
+              descricao: def.descricao,
+              restrita: Value(def.restrita),
+            ),
+          );
+          if (!existentes.contains(def.codigo)) {
+            for (final perfil in def.perfisPadrao) {
+              await into(perfilPermissoes).insert(
+                PerfilPermissoesCompanion.insert(
+                    perfil: perfil.codigo, permissao: def.codigo),
+                mode: InsertMode.insertOrIgnore,
+              );
+            }
+          }
+        }
+
+        for (final mod in modulosRegistrados) {
+          await into(modulos).insert(
+            ModulosCompanion.insert(
+              codigo: mod.codigo,
+              nome: mod.nome,
+              habilitado: Value(mod.situacao != SituacaoModulo.futuro),
+              instaladoEm: Value(
+                  mod.situacao != SituacaoModulo.futuro ? agora : null),
+            ),
+            onConflict: DoUpdate(
+              (_) => ModulosCompanion(
+                nome: Value(mod.nome),
+                habilitado: Value(mod.situacao != SituacaoModulo.futuro),
+              ),
+            ),
+          );
+        }
+
+        await into(configuracoes).insert(
+          ConfiguracoesCompanion.insert(
+              chave: ChavesConfig.idInstalacao,
+              valor: novoId(),
+              atualizadoEm: agora),
+          mode: InsertMode.insertOrIgnore,
+        );
+        await into(configuracoes).insert(
+          ConfiguracoesCompanion.insert(
+              chave: ChavesConfig.criadoEm,
+              valor: agora.toUtc().toIso8601String(),
+              atualizadoEm: agora),
+          mode: InsertMode.insertOrIgnore,
+        );
+      });
+
+  /// Lê uma configuração, ou `null` se não existir.
+  Future<String?> lerConfiguracao(String chave) async {
+    final linha = await (select(configuracoes)
+          ..where((c) => c.chave.equals(chave)))
+        .getSingleOrNull();
+    return linha?.valor;
+  }
+
+  /// Próximo valor de uma sequência de códigos legíveis (atômico).
+  Future<int> proximoValor(String nomeSequencia) => transaction(() async {
+        await into(sequencias).insert(
+            SequenciasCompanion.insert(nome: nomeSequencia),
+            mode: InsertMode.insertOrIgnore);
+        await customUpdate(
+          'UPDATE sequencias SET ultimo_valor = ultimo_valor + 1 '
+          'WHERE nome = ?',
+          variables: [Variable.withString(nomeSequencia)],
+          updates: {sequencias},
+        );
+        final linha = await (select(sequencias)
+              ..where((s) => s.nome.equals(nomeSequencia)))
+            .getSingle();
+        return linha.ultimoValor;
+      });
+}
+
+/// Chaves conhecidas da tabela de configurações.
+abstract final class ChavesConfig {
+  /// Identificador desta instalação (usado como ID do dispositivo).
+  static const idInstalacao = 'sistema.id_instalacao';
+
+  /// Data de criação do banco.
+  static const criadoEm = 'sistema.criado_em';
+}

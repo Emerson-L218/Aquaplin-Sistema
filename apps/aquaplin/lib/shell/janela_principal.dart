@@ -1,0 +1,535 @@
+import 'package:aquaplin_core/aquaplin_core.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:window_manager/window_manager.dart';
+
+import '../dados/banco_local.dart';
+import '../plataforma.dart';
+import '../tema.dart';
+import 'estado_shell.dart';
+import 'pagina_inicio.dart';
+import 'pagina_sobre.dart';
+
+/// Janela principal da central (Windows), no layout aprovado:
+/// barra de título, barra de menus, barra lateral (sem a foto da piscina),
+/// área de trabalho e barra de status.
+class JanelaPrincipal extends ConsumerWidget {
+  const JanelaPrincipal({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pagina = ref.watch(paginaAtivaProvider);
+    return Scaffold(
+      body: Column(
+        children: [
+          const BarraTitulo(),
+          const BarraMenus(),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const BarraLateral(),
+                Expanded(
+                  child: ColoredBox(
+                    color: CoresAquaplin.fundo,
+                    child: switch (pagina) {
+                      Paginas.sobre => const PaginaSobre(),
+                      _ => const PaginaInicio(),
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const BarraStatus(),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Barra de título
+// ---------------------------------------------------------------------------
+
+class BarraTitulo extends StatelessWidget {
+  const BarraTitulo({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final conteudo = Container(
+      height: 40,
+      decoration: const BoxDecoration(gradient: CoresAquaplin.degradeCabecalho),
+      padding: const EdgeInsets.only(left: 12),
+      child: Row(
+        children: [
+          Image.asset('assets/marca/logo_branco.png', height: 26),
+          const SizedBox(width: 10),
+          const Text(
+            'SISTEMAS',
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 2,
+              fontSize: 15,
+            ),
+          ),
+          const Expanded(
+            child: Center(
+              child: Text.rich(
+                TextSpan(children: [
+                  TextSpan(
+                      text: 'Cuidando da sua piscina ',
+                      style: TextStyle(fontWeight: FontWeight.w600)),
+                  TextSpan(text: 'o ano todo!'),
+                ]),
+                style: TextStyle(
+                  color: Colors.white,
+                  fontStyle: FontStyle.italic,
+                  fontSize: 14,
+                ),
+              ),
+            ),
+          ),
+          if (ehDesktop) const _BotoesJanela(),
+        ],
+      ),
+    );
+    return ehDesktop ? DragToMoveArea(child: conteudo) : conteudo;
+  }
+}
+
+class _BotoesJanela extends StatelessWidget {
+  const _BotoesJanela();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget botao(IconData icone, String dica, VoidCallback acao,
+            {bool fechar = false}) =>
+        Tooltip(
+          message: dica,
+          child: InkWell(
+            onTap: acao,
+            hoverColor: fechar ? const Color(0xFFE81123) : Colors.white24,
+            child: SizedBox(
+              width: 46,
+              height: 40,
+              child: Icon(icone, color: Colors.white, size: 18),
+            ),
+          ),
+        );
+
+    return Row(children: [
+      botao(Icons.minimize, 'Minimizar', windowManager.minimize),
+      botao(Icons.crop_square, 'Maximizar/Restaurar', () async {
+        if (await windowManager.isMaximized()) {
+          await windowManager.unmaximize();
+        } else {
+          await windowManager.maximize();
+        }
+      }),
+      botao(Icons.close, 'Fechar', windowManager.close, fechar: true),
+    ]);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Barra de menus (montada a partir do registro de módulos)
+// ---------------------------------------------------------------------------
+
+IconData iconeModulo(String codigo) => switch (codigo) {
+      'cadastro' => Icons.groups_rounded,
+      'produtos' => Icons.inventory_2_outlined,
+      'relatorios' => Icons.bar_chart_rounded,
+      'configuracoes' => Icons.settings_outlined,
+      _ => Icons.extension_outlined,
+    };
+
+class BarraMenus extends ConsumerWidget {
+  const BarraMenus({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Container(
+      height: 38,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Color(0xFFF4F8FD), Color(0xFFDCE7F5)],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+        border: Border(bottom: BorderSide(color: CoresAquaplin.borda)),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: Row(
+        children: [
+          _BotaoInicio(),
+          for (final modulo in modulosDoMenu) _MenuModulo(modulo: modulo),
+          const _MenuAjuda(),
+          const Spacer(),
+          const _Notificacoes(),
+        ],
+      ),
+    );
+  }
+}
+
+class _BotaoInicio extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ativo = ref.watch(paginaAtivaProvider) == Paginas.inicio;
+    return _BotaoBarra(
+      icone: Icons.home_outlined,
+      rotulo: 'Início',
+      ativo: ativo,
+      onPressed: () =>
+          ref.read(paginaAtivaProvider.notifier).abrir(Paginas.inicio),
+    );
+  }
+}
+
+class _BotaoBarra extends StatelessWidget {
+  const _BotaoBarra({
+    super.key,
+    required this.icone,
+    required this.rotulo,
+    required this.onPressed,
+    this.ativo = false,
+    this.seta = false,
+  });
+
+  final IconData icone;
+  final String rotulo;
+  final VoidCallback onPressed;
+  final bool ativo;
+  final bool seta;
+
+  @override
+  Widget build(BuildContext context) {
+    final cor = ativo ? Colors.white : CoresAquaplin.marinho;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+      child: Material(
+        color: ativo ? CoresAquaplin.marinho : Colors.transparent,
+        borderRadius: BorderRadius.circular(4),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(4),
+          onTap: onPressed,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(children: [
+              Icon(icone, size: 18, color: cor),
+              const SizedBox(width: 6),
+              Text(rotulo,
+                  style: TextStyle(
+                      color: cor, fontWeight: FontWeight.w600, fontSize: 13)),
+              if (seta) Icon(Icons.arrow_drop_down, size: 18, color: cor),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MenuModulo extends ConsumerWidget {
+  const _MenuModulo({required this.modulo});
+
+  final DescritorModulo modulo;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return MenuAnchor(
+      alignmentOffset: const Offset(2, 0),
+      menuChildren: [
+        for (final item in modulo.itens)
+          MenuItemButton(
+            key: ValueKey('menu.${item.codigo}'),
+            leadingIcon: const Icon(Icons.chevron_right, size: 16),
+            onPressed: item.situacao == SituacaoModulo.disponivel
+                ? () => ref.read(paginaAtivaProvider.notifier).abrir(item.codigo)
+                : null,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(item.rotulo),
+                if (item.situacao != SituacaoModulo.disponivel &&
+                    item.entregaPrevista != null) ...[
+                  const SizedBox(width: 12),
+                  _Etiqueta('Entrega ${item.entregaPrevista}'),
+                ],
+              ],
+            ),
+          ),
+      ],
+      builder: (context, controle, _) => _BotaoBarra(
+        key: ValueKey('menu.${modulo.codigo}'),
+        icone: iconeModulo(modulo.codigo),
+        rotulo: modulo.nome,
+        ativo: controle.isOpen,
+        seta: true,
+        onPressed: () =>
+            controle.isOpen ? controle.close() : controle.open(),
+      ),
+    );
+  }
+}
+
+class _MenuAjuda extends ConsumerWidget {
+  const _MenuAjuda();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return MenuAnchor(
+      menuChildren: [
+        MenuItemButton(
+          key: const ValueKey('menu.ajuda.sobre'),
+          leadingIcon: const Icon(Icons.info_outline, size: 16),
+          onPressed: () =>
+              ref.read(paginaAtivaProvider.notifier).abrir(Paginas.sobre),
+          child: const Text('Sobre o AquaPlin Sistemas'),
+        ),
+      ],
+      builder: (context, controle, _) => _BotaoBarra(
+        key: const ValueKey('menu.ajuda'),
+        icone: Icons.help_outline,
+        rotulo: 'Ajuda',
+        ativo: controle.isOpen,
+        seta: true,
+        onPressed: () =>
+            controle.isOpen ? controle.close() : controle.open(),
+      ),
+    );
+  }
+}
+
+class _Notificacoes extends StatelessWidget {
+  const _Notificacoes();
+
+  @override
+  Widget build(BuildContext context) {
+    // As notificações (pendências de estoque, conflitos de sincronização,
+    // backup) passam a ser geradas a partir das Entregas 2, 7 e 10.
+    return MenuAnchor(
+      menuChildren: const [
+        Padding(
+          padding: EdgeInsets.all(14),
+          child: Text('Nenhuma notificação.'),
+        ),
+      ],
+      builder: (context, controle, _) => IconButton(
+        tooltip: 'Notificações',
+        icon: const Icon(Icons.notifications_none,
+            color: CoresAquaplin.marinho),
+        onPressed: () => controle.isOpen ? controle.close() : controle.open(),
+      ),
+    );
+  }
+}
+
+class _Etiqueta extends StatelessWidget {
+  const _Etiqueta(this.texto);
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+        decoration: BoxDecoration(
+          color: CoresAquaplin.fundoLateral,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text(texto,
+            style: const TextStyle(
+                fontSize: 11, color: CoresAquaplin.textoSecundario)),
+      );
+}
+
+// ---------------------------------------------------------------------------
+// Barra lateral (sem a foto da piscina, para ganhar espaço)
+// ---------------------------------------------------------------------------
+
+class BarraLateral extends ConsumerWidget {
+  const BarraLateral({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Container(
+      width: 232,
+      decoration: const BoxDecoration(
+        color: CoresAquaplin.fundoLateral,
+        border: Border(right: BorderSide(color: CoresAquaplin.borda)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
+            child: Image.asset('assets/marca/logo_azul.png', height: 46),
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 10),
+            child: Tooltip(
+              message: 'A pesquisa de clientes chega na Entrega 3',
+              child: TextField(
+                enabled: false,
+                decoration: InputDecoration(
+                  prefixIcon: Icon(Icons.search, size: 18),
+                  hintText: 'Pesquisar cliente…',
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          _CartaoLateral(
+            icone: Icons.groups_rounded,
+            titulo: 'Clientes ativos',
+            // Sem tabela de clientes até a Entrega 3: não exibimos número.
+            valor: '—',
+            detalhe: 'Fixos + temporários em temporada',
+          ),
+          const Spacer(),
+          _CartaoLateral(
+            icone: Icons.person_outline,
+            titulo: 'Usuário',
+            valor: 'Sem login',
+            detalhe: 'Login individual na Entrega 2',
+            pequeno: true,
+          ),
+          _CartaoLateral(
+            icone: Icons.sync_disabled,
+            titulo: 'Sincronização',
+            valor: 'Não configurada',
+            detalhe: 'Celular do técnico na Entrega 10',
+            pequeno: true,
+          ),
+          const _RodapeLateral(),
+        ],
+      ),
+    );
+  }
+}
+
+class _CartaoLateral extends StatelessWidget {
+  const _CartaoLateral({
+    required this.icone,
+    required this.titulo,
+    required this.valor,
+    required this.detalhe,
+    this.pequeno = false,
+  });
+
+  final IconData icone;
+  final String titulo;
+  final String valor;
+  final String detalhe;
+  final bool pequeno;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: CoresAquaplin.borda),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Row(
+        children: [
+          Icon(icone, color: CoresAquaplin.marinho, size: pequeno ? 20 : 26),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(titulo,
+                    style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: CoresAquaplin.marinho)),
+                Text(valor,
+                    style: TextStyle(
+                        fontSize: pequeno ? 13 : 22,
+                        fontWeight: FontWeight.w700,
+                        color: CoresAquaplin.marinho)),
+                Text(detalhe,
+                    style: const TextStyle(
+                        fontSize: 11, color: CoresAquaplin.textoSecundario)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RodapeLateral extends ConsumerWidget {
+  const _RodapeLateral();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final info = ref.watch(infoBancoProvider);
+    final ok = info.hasValue;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: CoresAquaplin.borda)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.circle,
+              size: 10,
+              color: info.hasError
+                  ? CoresAquaplin.erro
+                  : ok
+                      ? CoresAquaplin.sucesso
+                      : CoresAquaplin.alerta),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              info.hasError
+                  ? 'Banco com erro'
+                  : ok
+                      ? 'Banco de dados OK'
+                      : 'Abrindo banco…',
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            ),
+          ),
+          const Text('v$versaoSistema',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Barra de status
+// ---------------------------------------------------------------------------
+
+class BarraStatus extends StatelessWidget {
+  const BarraStatus({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    const estilo = TextStyle(fontSize: 12, color: Colors.white);
+    return Container(
+      height: 24,
+      color: CoresAquaplin.marinho,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: const Row(
+        children: [
+          Text('Pronto', style: estilo),
+          Spacer(),
+          Text('Última sincronização: nunca', style: estilo),
+          SizedBox(width: 24),
+          Text('AquaPlin Sistemas v$versaoSistema · Entrega $entregaAtual',
+              style: estilo),
+        ],
+      ),
+    );
+  }
+}
