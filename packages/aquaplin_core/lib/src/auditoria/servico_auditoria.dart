@@ -9,6 +9,12 @@ abstract final class OperacaoAuditoria {
   static const arquivamento = 'ARQUIVAMENTO';
   static const restauracao = 'RESTAURACAO';
   static const exclusao = 'EXCLUSAO';
+  static const login = 'LOGIN';
+  static const loginRecusado = 'LOGIN_RECUSADO';
+  static const senhaAlterada = 'SENHA_ALTERADA';
+  static const senhaRedefinida = 'SENHA_REDEFINIDA';
+  static const backup = 'BACKUP';
+  static const restauracaoBackup = 'RESTAURACAO_BACKUP';
 }
 
 /// Registra o histórico de alterações. Os registros são somente inclusão:
@@ -25,15 +31,18 @@ class ServicoAuditoria {
     required String operacao,
     String? usuarioId,
     String? dispositivoId,
-  }) =>
-      _db.into(_db.auditoria).insert(AuditoriaCompanion.insert(
-            tabela: tabela,
-            registroId: registroId,
-            operacao: operacao,
-            usuarioId: Value(usuarioId),
-            dispositivoId: Value(dispositivoId),
-            registradoEm: DateTime.now(),
-          ));
+  }) => _db
+      .into(_db.auditoria)
+      .insert(
+        AuditoriaCompanion.insert(
+          tabela: tabela,
+          registroId: registroId,
+          operacao: operacao,
+          usuarioId: Value(usuarioId),
+          dispositivoId: Value(dispositivoId),
+          registradoEm: DateTime.now(),
+        ),
+      );
 
   /// Compara [antes] e [depois] e grava uma linha por campo alterado.
   /// Retorna a quantidade de campos alterados.
@@ -79,16 +88,17 @@ class ServicoAuditoria {
   /// Histórico de um registro, do mais recente para o mais antigo.
   Future<List<AuditoriaRow>> historico(String tabela, String registroId) =>
       (_db.select(_db.auditoria)
-            ..where((a) =>
-                a.tabela.equals(tabela) & a.registroId.equals(registroId))
+            ..where(
+              (a) => a.tabela.equals(tabela) & a.registroId.equals(registroId),
+            )
             ..orderBy([(a) => OrderingTerm.desc(a.seq)]))
           .get();
 
   static String? _texto(Object? valor) => switch (valor) {
-        null => null,
-        DateTime d => d.toUtc().toIso8601String(),
-        _ => valor.toString(),
-      };
+    null => null,
+    DateTime d => d.toUtc().toIso8601String(),
+    _ => valor.toString(),
+  };
 
   /// Colunas de controle que não interessam ao histórico do usuário.
   static const camposDeControle = {

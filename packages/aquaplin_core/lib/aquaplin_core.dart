@@ -5,10 +5,14 @@
 library;
 
 export 'src/auditoria/servico_auditoria.dart';
+export 'src/backup/servico_backup.dart';
 export 'src/banco/banco.dart';
 export 'src/banco/tabelas.dart';
 export 'src/ids.dart';
 export 'src/modulos/registro_modulos.dart';
 export 'src/seguranca/permissoes.dart';
+export 'src/seguranca/senhas.dart';
+export 'src/seguranca/servico_autenticacao.dart';
 export 'src/seguranca/servico_permissoes.dart';
+export 'src/seguranca/servico_usuarios.dart';
 export 'src/versao.dart';

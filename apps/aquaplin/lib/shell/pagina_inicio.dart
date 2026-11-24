@@ -33,7 +33,9 @@ class PaginaInicio extends ConsumerWidget {
                 children: [
                   for (final s in colunas)
                     Padding(
-                        padding: const EdgeInsets.only(bottom: 10), child: s),
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: s,
+                    ),
                 ],
               );
             }
@@ -66,22 +68,34 @@ class _SecaoBanco extends ConsumerWidget {
       titulo: 'Banco de dados central',
       child: info.when(
         loading: () => const LinearProgressIndicator(),
-        error: (e, _) => Text('Erro ao abrir o banco: $e',
-            style: const TextStyle(color: CoresAquaplin.erro)),
+        error: (e, _) => Text(
+          'Erro ao abrir o banco: $e',
+          style: const TextStyle(color: CoresAquaplin.erro),
+        ),
         data: (i) => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(children: [
-              Icon(Icons.check_circle, color: CoresAquaplin.sucesso, size: 18),
-              SizedBox(width: 6),
-              Text('Banco aberto e verificado',
-                  style: TextStyle(fontWeight: FontWeight.w600)),
-            ]),
+            const Row(
+              children: [
+                Icon(
+                  Icons.check_circle,
+                  color: CoresAquaplin.sucesso,
+                  size: 18,
+                ),
+                SizedBox(width: 6),
+                Text(
+                  'Banco aberto e verificado',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
             const SizedBox(height: 8),
             LinhaInfo('Arquivo', i.caminho),
             LinhaInfo('Versão da estrutura', '${i.versaoEsquema}'),
-            LinhaInfo('Criado em',
-                i.criadoEm == null ? '—' : _dataHora(i.criadoEm!)),
+            LinhaInfo(
+              'Criado em',
+              i.criadoEm == null ? '—' : _dataHora(i.criadoEm!),
+            ),
             LinhaInfo('ID da instalação', i.idInstalacao ?? '—'),
             LinhaInfo('Usuários cadastrados', '${i.usuarios}'),
             LinhaInfo('Permissões no catálogo', '${i.permissoes}'),
@@ -112,16 +126,20 @@ class _SecaoModulos extends StatelessWidget {
           for (final m in modulosRegistrados)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(children: [
-                Icon(iconeModulo(m.codigo),
+              child: Row(
+                children: [
+                  Icon(
+                    iconeModulo(m.codigo),
                     size: 18,
                     color: m.situacao == SituacaoModulo.futuro
                         ? CoresAquaplin.textoSecundario
-                        : CoresAquaplin.marinho),
-                const SizedBox(width: 8),
-                Expanded(child: Text(m.nome)),
-                _Situacao(m),
-              ]),
+                        : CoresAquaplin.marinho,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(m.nome)),
+                  _Situacao(m),
+                ],
+              ),
             ),
         ],
       ),
@@ -140,9 +158,9 @@ class _Situacao extends StatelessWidget {
       SituacaoModulo.disponivel => ('Disponível', CoresAquaplin.sucesso),
       SituacaoModulo.emDesenvolvimento => ('1ª etapa', CoresAquaplin.medio),
       SituacaoModulo.futuro => (
-          'Etapa ${modulo.etapa}',
-          CoresAquaplin.textoSecundario
-        ),
+        'Etapa ${modulo.etapa}',
+        CoresAquaplin.textoSecundario,
+      ),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -175,8 +193,8 @@ class _SecaoPlano extends StatelessWidget {
                     n < entregaAtual
                         ? Icons.check_circle
                         : n == entregaAtual
-                            ? Icons.play_circle_fill
-                            : Icons.radio_button_unchecked,
+                        ? Icons.play_circle_fill
+                        : Icons.radio_button_unchecked,
                     size: 16,
                     color: n <= entregaAtual
                         ? CoresAquaplin.marinho

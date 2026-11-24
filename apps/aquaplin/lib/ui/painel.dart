@@ -109,7 +109,12 @@ class Secao extends StatelessWidget {
 
 /// Linha "rótulo: valor" alinhada, usada em fichas e painéis informativos.
 class LinhaInfo extends StatelessWidget {
-  const LinhaInfo(this.rotulo, this.valor, {super.key, this.larguraRotulo = 150});
+  const LinhaInfo(
+    this.rotulo,
+    this.valor, {
+    super.key,
+    this.larguraRotulo = 150,
+  });
 
   final String rotulo;
   final String valor;
@@ -124,9 +129,13 @@ class LinhaInfo extends StatelessWidget {
         children: [
           SizedBox(
             width: larguraRotulo,
-            child: Text('$rotulo:',
-                style: const TextStyle(
-                    color: CoresAquaplin.textoSecundario, fontSize: 13)),
+            child: Text(
+              '$rotulo:',
+              style: const TextStyle(
+                color: CoresAquaplin.textoSecundario,
+                fontSize: 13,
+              ),
+            ),
           ),
           Expanded(
             child: SelectableText(valor, style: const TextStyle(fontSize: 13)),

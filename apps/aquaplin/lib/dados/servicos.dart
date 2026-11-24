@@ -1,0 +1,86 @@
+import 'package:aquaplin_core/aquaplin_core.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'banco_local.dart';
+
+/// Pasta dos backups locais (definida em `main`).
+final pastaBackupsProvider = Provider<String>((ref) => '');
+
+/// Identificador desta instalação, usado como ID do dispositivo.
+final dispositivoIdProvider = Provider<String?>((ref) => null);
+
+/// Hasher de senhas. Os testes substituem por parâmetros leves.
+final hasherProvider = Provider<HasherSenha>((ref) => HasherSenha());
+
+final servicoAutenticacaoProvider = Provider<ServicoAutenticacao>(
+  (ref) => ServicoAutenticacao(
+    ref.watch(bancoProvider),
+    hasher: ref.watch(hasherProvider),
+    dispositivoId: ref.watch(dispositivoIdProvider),
+  ),
+);
+
+final servicoUsuariosProvider = Provider<ServicoUsuarios>(
+  (ref) => ServicoUsuarios(
+    ref.watch(bancoProvider),
+    hasher: ref.watch(hasherProvider),
+    dispositivoId: ref.watch(dispositivoIdProvider),
+  ),
+);
+
+final servicoBackupProvider = Provider<ServicoBackup>(
+  (ref) => ServicoBackup(
+    ref.watch(bancoProvider),
+    pastaBackups: ref.watch(pastaBackupsProvider),
+    dispositivoId: ref.watch(dispositivoIdProvider),
+  ),
+);
+
+/// Banco sem nenhum usuário: o programa pede a criação do administrador.
+final precisaConfiguracaoInicialProvider = FutureProvider<bool>(
+  (ref) => ref.watch(servicoAutenticacaoProvider).precisaConfiguracaoInicial(),
+);
+
+/// Usuário conectado (ou `null` na tela de login).
+class SessaoAtual extends Notifier<SessaoAtiva?> {
+  @override
+  SessaoAtiva? build() => null;
+
+  ServicoAutenticacao get _auth => ref.read(servicoAutenticacaoProvider);
+
+  Future<void> entrar(String login, String senha) async {
+    state = await _auth.entrar(login, senha);
+  }
+
+  /// Recarrega a sessão (ex.: depois de trocar a senha ou mudar permissões).
+  Future<void> recarregar() async {
+    final s = state;
+    if (s == null) return;
+    state = await _auth.sessaoValida(s.sessaoId);
+  }
+
+  Future<void> sair() async {
+    final s = state;
+    if (s != null) await _auth.encerrar(s.sessaoId);
+    state = null;
+  }
+}
+
+final sessaoProvider = NotifierProvider<SessaoAtual, SessaoAtiva?>(
+  SessaoAtual.new,
+);
+
+/// Aviso a mostrar nas notificações (ex.: falha no backup automático).
+final avisosIniciaisProvider = Provider<List<String>>((ref) => const []);
+
+class AvisosSistema extends Notifier<List<String>> {
+  @override
+  List<String> build() => ref.read(avisosIniciaisProvider);
+
+  void adicionar(String aviso) => state = [...state, aviso];
+  void limpar() => state = const [];
+}
+
+final avisosProvider = NotifierProvider<AvisosSistema, List<String>>(
+  AvisosSistema.new,
+);

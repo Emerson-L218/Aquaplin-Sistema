@@ -24,15 +24,19 @@ class InicioTecnico extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text('Aplicativo do Técnico',
-              style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  color: CoresAquaplin.marinho)),
+          const Text(
+            'Aplicativo do Técnico',
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: CoresAquaplin.marinho,
+            ),
+          ),
           const SizedBox(height: 8),
           const Text(
-              'Consulta de clientes, registro de serviços, aplicação de '
-              'produtos e sincronização com o escritório chegam na Entrega 10.'),
+            'Consulta de clientes, registro de serviços, aplicação de '
+            'produtos e sincronização com o escritório chegam na Entrega 10.',
+          ),
           const SizedBox(height: 20),
           Card(
             child: ListTile(
@@ -42,21 +46,28 @@ class InicioTecnico extends ConsumerWidget {
                     ? CoresAquaplin.erro
                     : CoresAquaplin.sucesso,
               ),
-              title: Text(info.hasError
-                  ? 'Banco local com erro'
-                  : 'Banco local funcionando'),
-              subtitle: Text(info.when(
-                data: (i) => 'Estrutura v${i.versaoEsquema} · '
-                    '${i.permissoes} permissões no catálogo',
-                loading: () => 'Abrindo…',
-                error: (e, _) => '$e',
-              )),
+              title: Text(
+                info.hasError
+                    ? 'Banco local com erro'
+                    : 'Banco local funcionando',
+              ),
+              subtitle: Text(
+                info.when(
+                  data: (i) =>
+                      'Estrutura v${i.versaoEsquema} · '
+                      '${i.permissoes} permissões no catálogo',
+                  loading: () => 'Abrindo…',
+                  error: (e, _) => '$e',
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 8),
-          const Text('Versão v$versaoSistema',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: CoresAquaplin.textoSecundario)),
+          const Text(
+            'Versão v$versaoSistema',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: CoresAquaplin.textoSecundario),
+          ),
         ],
       ),
     );
