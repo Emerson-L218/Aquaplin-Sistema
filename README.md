@@ -33,6 +33,11 @@ O instalador ainda não é assinado digitalmente, então o Windows pode mostrar 
 clique em **Mais informações → Executar assim mesmo**. Os dados ficam em
 `%APPDATA%\br.com.aquaplin\aquaplin\aquaplin.sqlite` e não são apagados ao atualizar ou desinstalar.
 
+O programa é instalado sempre em `C:\Arquivos de Programas\AquaPlin Sistemas` (fora de pastas
+sincronizadas como o OneDrive, que travam arquivos durante a atualização). Para atualizar, basta
+executar o instalador novo: ele fecha o AquaPlin, se estiver aberto, e remove a cópia antiga que
+tenha sido instalada em outra pasta, sem tocar nos dados nem nos outros arquivos dessa pasta.
+
 ## Desenvolvimento
 
 Requer Flutter 3.50 (Dart 3.14).
