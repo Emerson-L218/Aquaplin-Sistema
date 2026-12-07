@@ -408,7 +408,15 @@ void main() {
         adm,
         const DadosCliente(nome: 'Cliente antigo', tipo: TipoCliente.fixo),
       );
-      await db.customStatement('DROP TABLE piscinas');
+      for (final t in [
+        'tarifas_energia',
+        'regimes_funcionamento',
+        'equipamentos',
+        'categorias_equipamento',
+        'piscinas',
+      ]) {
+        await db.customStatement('DROP TABLE $t');
+      }
       await db.customStatement('PRAGMA user_version = 2');
       await db.close();
 

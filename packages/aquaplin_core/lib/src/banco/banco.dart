@@ -1,10 +1,12 @@
 import 'package:drift/drift.dart';
 
+import '../equipamentos/consumo.dart';
 import '../ids.dart';
 import '../modulos/registro_modulos.dart';
 import '../seguranca/permissoes.dart';
 import 'tabelas.dart';
 import 'tabelas_clientes.dart';
+import 'tabelas_equipamentos.dart';
 import 'tabelas_piscinas.dart';
 
 part 'banco.g.dart';
@@ -32,6 +34,10 @@ part 'banco.g.dart';
     Temporadas,
     ClienteTemporadas,
     Piscinas,
+    CategoriasEquipamento,
+    Equipamentos,
+    RegimesFuncionamento,
+    TarifasEnergia,
   ],
 )
 class AquaplinDb extends _$AquaplinDb {
@@ -62,6 +68,17 @@ class AquaplinDb extends _$AquaplinDb {
         // Entrega 4: piscinas.
         await m.createTable(piscinas);
         await m.createIndex(idxPiscinasCliente);
+      }
+      if (from < 4) {
+        // Entrega 5: equipamentos e consumo de energia.
+        await m.createTable(categoriasEquipamento);
+        await m.createTable(equipamentos);
+        await m.createTable(regimesFuncionamento);
+        await m.createTable(tarifasEnergia);
+        await m.createIndex(idxCategoriasEquipamentoNome);
+        await m.createIndex(idxEquipamentosCliente);
+        await m.createIndex(idxRegimesEquipamento);
+        await m.createIndex(idxTarifasCliente);
       }
     },
     beforeOpen: (details) async {
@@ -129,6 +146,24 @@ class AquaplinDb extends _$AquaplinDb {
       );
     }
 
+    // Categorias padrão de equipamento, com ID fixo (iguais no PC e no
+    // celular). Não altera categorias existentes.
+    for (final MapEntry(key: grupo, value: nomes) in categoriasPadrao.entries) {
+      for (final nome in nomes) {
+        await into(categoriasEquipamento).insert(
+          CategoriasEquipamentoCompanion.insert(
+            id: idFixo('categoria-equipamento/${grupo.codigo}/$nome'),
+            criadoEm: agora,
+            atualizadoEm: agora,
+            grupo: grupo.codigo,
+            nome: nome,
+            padrao: const Value(true),
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+      }
+    }
+
     await into(configuracoes).insert(
       ConfiguracoesCompanion.insert(
         chave: ChavesConfig.idInstalacao,
@@ -175,7 +210,7 @@ class AquaplinDb extends _$AquaplinDb {
 }
 
 /// Versão atual da estrutura do banco (gravada em `PRAGMA user_version`).
-const versaoEsquemaAtual = 3;
+const versaoEsquemaAtual = 4;
 
 /// Chaves conhecidas da tabela de configurações.
 abstract final class ChavesConfig {

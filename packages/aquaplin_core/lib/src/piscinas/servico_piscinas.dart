@@ -523,8 +523,20 @@ class ServicoPiscinas {
     await _db.transaction(() async {
       final atual = await _ficha(piscinaId);
       await _clienteEditavel(atual.piscina.clienteId);
-      // Equipamentos, serviços e aplicações (próximas entregas)
-      // acrescentarão aqui a verificação de vínculos que impedem a exclusão.
+      final equipamentos = await _db.equipamentos
+          .count(
+            where: (e) => e.piscinaId.equals(piscinaId) & e.excluidoEm.isNull(),
+          )
+          .getSingle();
+      if (equipamentos > 0) {
+        throw ErroRegra(
+          'Há equipamentos ligados a esta piscina. Desative a piscina em vez '
+          'de excluir (ou exclua antes os equipamentos cadastrados por '
+          'engano).',
+        );
+      }
+      // Serviços e aplicações (próximas entregas) acrescentarão aqui a
+      // verificação de vínculos que impedem a exclusão.
       final agora = _agora();
       await (_db.update(
         _db.piscinas,

@@ -10,7 +10,7 @@ mesmos identificadores.
 
 ## Situação
 
-Entrega 4 (piscinas e cálculo de volume) — veja a seção 2.8 do planejamento para as próximas entregas.
+Entrega 5 (equipamentos e consumo de energia) — veja a seção 2.8 do planejamento para as próximas entregas.
 
 ## Estrutura
 
