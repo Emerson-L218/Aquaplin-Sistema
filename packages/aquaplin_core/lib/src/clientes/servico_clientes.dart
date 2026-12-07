@@ -1,0 +1,1015 @@
+import 'package:drift/drift.dart';
+
+import '../auditoria/servico_auditoria.dart';
+import '../banco/banco.dart';
+import '../ids.dart';
+import '../seguranca/permissoes.dart';
+import '../seguranca/servico_autenticacao.dart';
+import '../seguranca/servico_permissoes.dart';
+import 'validacoes.dart';
+
+/// Tipo de cliente (campo obrigatório).
+enum TipoCliente {
+  /// Atendido o ano inteiro; entra na contagem de ativos.
+  fixo('FIXO', 'Fixo'),
+
+  /// Atendido na temporada de verão; conta só durante a temporada ativa.
+  temporario('TEMPORARIO', 'Temporário'),
+
+  /// Serviços pontuais; nunca entra na contagem de clientes ativos.
+  avulso('AVULSO', 'Avulso');
+
+  const TipoCliente(this.codigo, this.nome);
+
+  final String codigo;
+  final String nome;
+
+  static TipoCliente porCodigo(String codigo) =>
+      values.firstWhere((t) => t.codigo == codigo);
+}
+
+/// Código legível do cliente, ex.: CLI-000123.
+String formatarCodigoCliente(int codigo) =>
+    'CLI-${codigo.toString().padLeft(6, '0')}';
+
+/// Dados editáveis da ficha do cliente (identificação e endereço principal).
+class DadosCliente {
+  const DadosCliente({
+    required this.nome,
+    required this.tipo,
+    this.documento,
+    this.telefone1,
+    this.telefone2,
+    this.whatsapp,
+    this.email,
+    this.observacoes,
+    this.cep,
+    this.logradouro,
+    this.numero,
+    this.complemento,
+    this.bairro,
+    this.cidade,
+    this.uf,
+    this.referencia,
+  });
+
+  final String nome;
+  final TipoCliente tipo;
+  final String? documento;
+  final String? telefone1;
+  final String? telefone2;
+  final String? whatsapp;
+  final String? email;
+  final String? observacoes;
+  final String? cep;
+  final String? logradouro;
+  final String? numero;
+  final String? complemento;
+  final String? bairro;
+  final String? cidade;
+  final String? uf;
+  final String? referencia;
+
+  /// Telefones informados, só com dígitos.
+  Iterable<String> get telefones => [
+    telefone1,
+    telefone2,
+    whatsapp,
+  ].map(somenteDigitos).where((t) => t.isNotEmpty);
+
+  /// Lista de problemas de preenchimento (vazia se estiver tudo certo).
+  List<String> problemas() => [
+    if (nome.trim().isEmpty) 'Informe o nome ou a razão social.',
+    ?validarDocumento(documento),
+    for (final t in [telefone1, telefone2, whatsapp]) ?validarTelefone(t),
+    ?validarEmail(email),
+    ?validarCep(cep),
+    ?validarUf(uf),
+  ];
+}
+
+/// Participação do cliente em uma temporada.
+class ParticipacaoTemporada {
+  ParticipacaoTemporada(this.temporada, this.vinculo);
+
+  final TemporadaRow temporada;
+  final ClienteTemporadaRow vinculo;
+}
+
+/// Ficha completa do cliente.
+class FichaCliente {
+  FichaCliente({
+    required this.cliente,
+    required this.endereco,
+    required this.temporadas,
+  });
+
+  final ClienteRow cliente;
+  final EnderecoRow? endereco;
+
+  /// Temporadas do cliente, da mais recente para a mais antiga.
+  final List<ParticipacaoTemporada> temporadas;
+
+  TipoCliente get tipo => TipoCliente.porCodigo(cliente.tipo);
+  bool get arquivado => cliente.arquivadoEm != null;
+  String get codigo => formatarCodigoCliente(cliente.codigo);
+
+  DadosCliente get dados => DadosCliente(
+    nome: cliente.nome,
+    tipo: tipo,
+    documento: cliente.documento,
+    telefone1: cliente.telefone1,
+    telefone2: cliente.telefone2,
+    whatsapp: cliente.whatsapp,
+    email: cliente.email,
+    observacoes: cliente.observacoes,
+    cep: endereco?.cep,
+    logradouro: endereco?.logradouro,
+    numero: endereco?.numero,
+    complemento: endereco?.complemento,
+    bairro: endereco?.bairro,
+    cidade: endereco?.cidade,
+    uf: endereco?.uf,
+    referencia: endereco?.referencia,
+  );
+}
+
+/// Linha da lista de clientes.
+class ResumoCliente {
+  ResumoCliente(this.cliente, this.endereco);
+
+  final ClienteRow cliente;
+  final EnderecoRow? endereco;
+
+  String get id => cliente.id;
+  String get codigo => formatarCodigoCliente(cliente.codigo);
+  TipoCliente get tipo => TipoCliente.porCodigo(cliente.tipo);
+  bool get arquivado => cliente.arquivadoEm != null;
+  String? get telefone =>
+      cliente.telefone1 ?? cliente.whatsapp ?? cliente.telefone2;
+}
+
+enum SituacaoFiltro { ativos, arquivados, todos }
+
+enum OrdemClientes { nome, codigo, maisRecentes }
+
+class FiltroClientes {
+  const FiltroClientes({
+    this.texto = '',
+    this.tipo,
+    this.situacao = SituacaoFiltro.ativos,
+    this.ordem = OrdemClientes.nome,
+    this.limite = 50,
+    this.deslocamento = 0,
+  });
+
+  final String texto;
+  final TipoCliente? tipo;
+  final SituacaoFiltro situacao;
+  final OrdemClientes ordem;
+  final int limite;
+  final int deslocamento;
+}
+
+class PaginaClientes {
+  PaginaClientes(this.itens, this.total);
+
+  final List<ResumoCliente> itens;
+
+  /// Total de clientes que atendem ao filtro (todas as páginas).
+  final int total;
+}
+
+/// Possível cadastro repetido encontrado antes de salvar.
+class AvisoDuplicidade {
+  AvisoDuplicidade(this.existente, this.motivo);
+
+  final ClienteRow existente;
+  final String motivo;
+
+  /// O mesmo CPF/CNPJ impede o cadastro; os demais avisos só alertam.
+  bool get impede => motivo.startsWith('Mesmo CPF');
+  String get codigo => formatarCodigoCliente(existente.codigo);
+}
+
+/// Linha do histórico de alterações do cliente.
+class ItemHistorico {
+  ItemHistorico(this.registro, this.usuarioNome);
+
+  final AuditoriaRow registro;
+  final String? usuarioNome;
+}
+
+/// Contagem de clientes para os indicadores.
+class ContagemClientes {
+  const ContagemClientes({
+    required this.fixos,
+    required this.temporariosNaTemporada,
+    required this.avulsos,
+    required this.arquivados,
+    required this.temporariosAEncerrar,
+    this.temporadaVigente,
+  });
+
+  final int fixos;
+
+  /// Temporários com a temporada vigente ativa.
+  final int temporariosNaTemporada;
+  final int avulsos;
+  final int arquivados;
+
+  /// Temporários de uma temporada já terminada, aguardando confirmação
+  /// do arquivamento.
+  final int temporariosAEncerrar;
+  final TemporadaRow? temporadaVigente;
+
+  /// Clientes ativos = fixos + temporários na temporada (avulsos não).
+  int get ativos => fixos + temporariosNaTemporada;
+}
+
+/// Cadastro de clientes. Toda operação confere a permissão de quem executa.
+class ServicoClientes {
+  ServicoClientes(this._db, {DateTime Function()? relogio, this.dispositivoId})
+    : _agora = relogio ?? DateTime.now;
+
+  final AquaplinDb _db;
+  final DateTime Function() _agora;
+  final String? dispositivoId;
+
+  late final _permissoes = ServicoPermissoes(_db);
+  late final _auditoria = ServicoAuditoria(_db);
+
+  static const _tabela = 'clientes';
+
+  // -------------------------------------------------------------------------
+  // Consulta
+  // -------------------------------------------------------------------------
+
+  Future<FichaCliente> ficha(String executorId, String clienteId) async {
+    await _permissoes.exigir(executorId, P.clientesVer);
+    return _ficha(clienteId);
+  }
+
+  Future<PaginaClientes> pesquisar(
+    String executorId, [
+    FiltroClientes filtro = const FiltroClientes(),
+  ]) async {
+    await _permissoes.exigir(executorId, P.clientesVer);
+    Expression<bool> condicao($ClientesTable c) {
+      Expression<bool> e = c.excluidoEm.isNull();
+      switch (filtro.situacao) {
+        case SituacaoFiltro.ativos:
+          e = e & c.arquivadoEm.isNull();
+        case SituacaoFiltro.arquivados:
+          e = e & c.arquivadoEm.isNotNull();
+        case SituacaoFiltro.todos:
+          break;
+      }
+      if (filtro.tipo != null) e = e & c.tipo.equals(filtro.tipo!.codigo);
+      for (final termo in _termos(filtro.texto)) {
+        e = e & c.indiceBusca.like('%$termo%');
+      }
+      return e;
+    }
+
+    final total = await _db.clientes.count(where: condicao).getSingle();
+    final consulta =
+        _db.select(_db.clientes).join([
+            leftOuterJoin(
+              _db.enderecos,
+              _db.enderecos.clienteId.equalsExp(_db.clientes.id) &
+                  _db.enderecos.principal.equals(true) &
+                  _db.enderecos.excluidoEm.isNull(),
+            ),
+          ])
+          ..where(condicao(_db.clientes))
+          ..orderBy([
+            switch (filtro.ordem) {
+              OrdemClientes.nome => OrderingTerm.asc(_db.clientes.indiceBusca),
+              OrdemClientes.codigo => OrderingTerm.asc(_db.clientes.codigo),
+              OrdemClientes.maisRecentes => OrderingTerm.desc(
+                _db.clientes.codigo,
+              ),
+            },
+          ])
+          ..limit(filtro.limite, offset: filtro.deslocamento);
+    final linhas = await consulta.get();
+    return PaginaClientes([
+      for (final l in linhas)
+        ResumoCliente(
+          l.readTable(_db.clientes),
+          l.readTableOrNull(_db.enderecos),
+        ),
+    ], total);
+  }
+
+  /// Procura cadastros parecidos (mesmo documento, telefone ou nome muito
+  /// semelhante), inclusive arquivados — para reativar em vez de duplicar.
+  Future<List<AvisoDuplicidade>> verificarDuplicidade(
+    String executorId,
+    DadosCliente dados, {
+    String? ignorarId,
+  }) async {
+    await _permissoes.exigir(executorId, P.clientesVer);
+    return _duplicidades(dados, ignorarId);
+  }
+
+  Future<ContagemClientes> contagem(String executorId) async {
+    await _permissoes.exigir(executorId, P.clientesVer);
+    final hoje = _agora();
+    final vigente = await _temporadaVigente(hoje);
+    Future<int> contar(Expression<bool> Function($ClientesTable c) f) => _db
+        .clientes
+        .count(
+          where: (c) => c.excluidoEm.isNull() & c.arquivadoEm.isNull() & f(c),
+        )
+        .getSingle();
+
+    final fixos = await contar((c) => c.tipo.equals(TipoCliente.fixo.codigo));
+    final avulsos = await contar(
+      (c) => c.tipo.equals(TipoCliente.avulso.codigo),
+    );
+    final arquivados = await _db.clientes
+        .count(where: (c) => c.excluidoEm.isNull() & c.arquivadoEm.isNotNull())
+        .getSingle();
+    var naTemporada = 0;
+    if (vigente != null) {
+      naTemporada = await _contarTemporariosNa(vigente.id);
+    }
+    final aEncerrar = (await _temporariosAEncerrar(hoje)).length;
+    return ContagemClientes(
+      fixos: fixos,
+      temporariosNaTemporada: naTemporada,
+      avulsos: avulsos,
+      arquivados: arquivados,
+      temporariosAEncerrar: aEncerrar,
+      temporadaVigente: vigente,
+    );
+  }
+
+  /// Temporários cuja temporada terminou e ainda não foram arquivados.
+  Future<List<ClienteRow>> temporariosAEncerrar(String executorId) async {
+    await _permissoes.exigir(executorId, P.clientesVer);
+    return _temporariosAEncerrar(_agora());
+  }
+
+  /// Histórico de alterações do cadastro, do mais recente ao mais antigo,
+  /// com o nome de quem fez cada alteração.
+  Future<List<ItemHistorico>> historicoAlteracoes(
+    String executorId,
+    String clienteId,
+  ) async {
+    await _permissoes.exigir(executorId, P.clientesVer);
+    final registros = await _auditoria.historico(_tabela, clienteId);
+    final ids = {for (final r in registros) ?r.usuarioId};
+    final nomes = {
+      for (final u in await (_db.select(
+        _db.usuarios,
+      )..where((u) => u.id.isIn(ids))).get())
+        u.id: u.nome,
+    };
+    return [for (final r in registros) ItemHistorico(r, nomes[r.usuarioId])];
+  }
+
+  // -------------------------------------------------------------------------
+  // Gravação
+  // -------------------------------------------------------------------------
+
+  /// Cadastra um cliente e devolve o ID. Temporários entram na temporada
+  /// vigente (ou na próxima, se cadastrados fora da temporada).
+  Future<String> criar(String executorId, DadosCliente dados) async {
+    await _permissoes.exigir(executorId, P.clientesEditar);
+    _validar(dados);
+    final id = novoId();
+    await _db.transaction(() async {
+      await _garantirDocumentoLivre(dados.documento, null);
+      final codigo = await _db.proximoValor(_tabela);
+      final agora = _agora();
+      await _db
+          .into(_db.clientes)
+          .insert(
+            ClientesCompanion.insert(
+              id: id,
+              criadoEm: agora,
+              atualizadoEm: agora,
+              criadoPor: Value(executorId),
+              atualizadoPor: Value(executorId),
+              dispositivoOrigem: Value(dispositivoId),
+              codigo: codigo,
+              nome: dados.nome.trim(),
+              documento: Value(_documento(dados.documento)),
+              tipo: dados.tipo.codigo,
+              telefone1: Value(_telefone(dados.telefone1)),
+              telefone2: Value(_telefone(dados.telefone2)),
+              whatsapp: Value(_telefone(dados.whatsapp)),
+              email: Value(textoOuNulo(dados.email)?.toLowerCase()),
+              observacoes: Value(textoOuNulo(dados.observacoes)),
+              indiceBusca: _indice(codigo, dados),
+            ),
+          );
+      await _db
+          .into(_db.enderecos)
+          .insert(
+            EnderecosCompanion.insert(
+              id: novoId(),
+              criadoEm: agora,
+              atualizadoEm: agora,
+              criadoPor: Value(executorId),
+              atualizadoPor: Value(executorId),
+              dispositivoOrigem: Value(dispositivoId),
+              clienteId: id,
+              cep: Value(_cep(dados.cep)),
+              logradouro: Value(textoOuNulo(dados.logradouro)),
+              numero: Value(textoOuNulo(dados.numero)),
+              complemento: Value(textoOuNulo(dados.complemento)),
+              bairro: Value(textoOuNulo(dados.bairro)),
+              cidade: Value(textoOuNulo(dados.cidade)),
+              uf: Value(textoOuNulo(dados.uf)?.toUpperCase()),
+              referencia: Value(textoOuNulo(dados.referencia)),
+            ),
+          );
+      if (dados.tipo == TipoCliente.temporario) {
+        await _entrarNaTemporada(id, executorId);
+      }
+      await _auditoria.registrarOperacao(
+        tabela: _tabela,
+        registroId: id,
+        operacao: OperacaoAuditoria.criacao,
+        usuarioId: executorId,
+        dispositivoId: dispositivoId,
+      );
+    });
+    return id;
+  }
+
+  /// Altera a ficha. Cada campo modificado vai para o histórico.
+  Future<void> alterar(
+    String executorId,
+    String clienteId,
+    DadosCliente dados,
+  ) async {
+    await _permissoes.exigir(executorId, P.clientesEditar);
+    _validar(dados);
+    await _db.transaction(() async {
+      final atual = await _ficha(clienteId);
+      await _garantirDocumentoLivre(dados.documento, clienteId);
+      final agora = _agora();
+      final c = atual.cliente;
+      await (_db.update(
+        _db.clientes,
+      )..where((t) => t.id.equals(clienteId))).write(
+        ClientesCompanion(
+          nome: Value(dados.nome.trim()),
+          documento: Value(_documento(dados.documento)),
+          tipo: Value(dados.tipo.codigo),
+          telefone1: Value(_telefone(dados.telefone1)),
+          telefone2: Value(_telefone(dados.telefone2)),
+          whatsapp: Value(_telefone(dados.whatsapp)),
+          email: Value(textoOuNulo(dados.email)?.toLowerCase()),
+          observacoes: Value(textoOuNulo(dados.observacoes)),
+          indiceBusca: Value(_indice(c.codigo, dados)),
+          atualizadoEm: Value(agora),
+          atualizadoPor: Value(executorId),
+          versao: Value(c.versao + 1),
+        ),
+      );
+      final endereco = EnderecosCompanion(
+        cep: Value(_cep(dados.cep)),
+        logradouro: Value(textoOuNulo(dados.logradouro)),
+        numero: Value(textoOuNulo(dados.numero)),
+        complemento: Value(textoOuNulo(dados.complemento)),
+        bairro: Value(textoOuNulo(dados.bairro)),
+        cidade: Value(textoOuNulo(dados.cidade)),
+        uf: Value(textoOuNulo(dados.uf)?.toUpperCase()),
+        referencia: Value(textoOuNulo(dados.referencia)),
+        atualizadoEm: Value(agora),
+        atualizadoPor: Value(executorId),
+      );
+      final e = atual.endereco;
+      if (e == null) {
+        await _db
+            .into(_db.enderecos)
+            .insert(
+              endereco.copyWith(
+                id: Value(novoId()),
+                clienteId: Value(clienteId),
+                criadoEm: Value(agora),
+                criadoPor: Value(executorId),
+                dispositivoOrigem: Value(dispositivoId),
+              ),
+            );
+      } else {
+        await (_db.update(_db.enderecos)..where((t) => t.id.equals(e.id)))
+            .write(endereco.copyWith(versao: Value(e.versao + 1)));
+      }
+
+      if (atual.tipo != dados.tipo && !atual.arquivado) {
+        if (dados.tipo == TipoCliente.temporario) {
+          await _entrarNaTemporada(clienteId, executorId);
+        } else if (atual.tipo == TipoCliente.temporario) {
+          await _sairDasTemporadas(clienteId, executorId);
+        }
+      }
+
+      final novo = await _ficha(clienteId);
+      await _auditoria.registrarAlteracoes(
+        tabela: _tabela,
+        registroId: clienteId,
+        antes: _mapaAuditoria(atual),
+        depois: _mapaAuditoria(novo),
+        usuarioId: executorId,
+        dispositivoId: dispositivoId,
+      );
+    });
+  }
+
+  /// Arquiva o cliente: sai da lista e da contagem, mas cadastro, código e
+  /// todo o histórico são preservados para reativação.
+  Future<void> arquivar(
+    String executorId,
+    String clienteId, {
+    String? motivo,
+  }) async {
+    await _permissoes.exigir(executorId, P.clientesArquivar);
+    await _db.transaction(() => _arquivar(executorId, clienteId, motivo));
+  }
+
+  /// Reativa um cliente arquivado com o mesmo cadastro e código. Um
+  /// temporário volta para a temporada vigente (ou a próxima).
+  Future<void> reativar(String executorId, String clienteId) async {
+    await _permissoes.exigir(executorId, P.clientesArquivar);
+    await _db.transaction(() async {
+      final atual = await _ficha(clienteId);
+      final c = atual.cliente;
+      if (atual.arquivado) {
+        await (_db.update(
+          _db.clientes,
+        )..where((t) => t.id.equals(clienteId))).write(
+          ClientesCompanion(
+            arquivadoEm: const Value(null),
+            motivoArquivamento: const Value(null),
+            atualizadoEm: Value(_agora()),
+            atualizadoPor: Value(executorId),
+            versao: Value(c.versao + 1),
+          ),
+        );
+      }
+      final novaTemporada =
+          atual.tipo == TipoCliente.temporario &&
+          await _entrarNaTemporada(clienteId, executorId);
+      if (!atual.arquivado && !novaTemporada) {
+        throw ErroRegra('Este cliente já está ativo.');
+      }
+      await _auditoria.registrarOperacao(
+        tabela: _tabela,
+        registroId: clienteId,
+        operacao: OperacaoAuditoria.restauracao,
+        usuarioId: executorId,
+        dispositivoId: dispositivoId,
+      );
+    });
+  }
+
+  /// Arquiva, de uma vez, os temporários escolhidos cuja temporada acabou.
+  /// Exige confirmação do administrador na tela (não é automático, para
+  /// não arquivar quem renovou).
+  Future<int> encerrarTemporada(
+    String executorId,
+    List<String> clienteIds,
+  ) async {
+    await _permissoes.exigir(executorId, P.clientesArquivar);
+    final pendentes = {
+      for (final c in await _temporariosAEncerrar(_agora())) c.id,
+    };
+    var n = 0;
+    await _db.transaction(() async {
+      for (final id in clienteIds.where(pendentes.contains)) {
+        await _arquivar(executorId, id, 'Fim da temporada');
+        n++;
+      }
+    });
+    return n;
+  }
+
+  /// Exclui um cadastro feito por engano. O registro permanece no banco
+  /// marcado como excluído (para a auditoria e a sincronização).
+  Future<void> excluir(String executorId, String clienteId) async {
+    await _permissoes.exigir(executorId, P.clientesExcluir);
+    await _db.transaction(() async {
+      final atual = await _ficha(clienteId);
+      // Piscinas, equipamentos, estoque e serviços (próximas entregas)
+      // acrescentarão aqui a verificação de vínculos que impedem a exclusão.
+      await (_db.update(
+        _db.clientes,
+      )..where((t) => t.id.equals(clienteId))).write(
+        ClientesCompanion(
+          excluidoEm: Value(_agora()),
+          // Libera o CPF/CNPJ para um cadastro correto; o valor antigo
+          // continua na auditoria.
+          documento: const Value(null),
+          atualizadoEm: Value(_agora()),
+          atualizadoPor: Value(executorId),
+          versao: Value(atual.cliente.versao + 1),
+        ),
+      );
+      await _auditoria.registrarAlteracoes(
+        tabela: _tabela,
+        registroId: clienteId,
+        antes: {'documento': atual.cliente.documento},
+        depois: {'documento': null},
+        usuarioId: executorId,
+        dispositivoId: dispositivoId,
+      );
+      await _auditoria.registrarOperacao(
+        tabela: _tabela,
+        registroId: clienteId,
+        operacao: OperacaoAuditoria.exclusao,
+        usuarioId: executorId,
+        dispositivoId: dispositivoId,
+      );
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // Temporadas
+  // -------------------------------------------------------------------------
+
+  /// Temporada que contém [data], ou `null` fora da temporada.
+  Future<TemporadaRow?> temporadaVigente([DateTime? data]) =>
+      _temporadaVigente(data ?? _agora());
+
+  Future<TemporadaRow?> _temporadaVigente(DateTime data) async {
+    final p = await _periodo();
+    final dia = DateTime(data.year, data.month, data.day);
+    for (final anoInicio in [data.year - 1, data.year]) {
+      final (inicio, fim) = p.datas(anoInicio);
+      if (!dia.isBefore(inicio) && !dia.isAfter(fim)) {
+        return _temporada(anoInicio, p);
+      }
+    }
+    return null;
+  }
+
+  /// Temporada vigente ou, fora dela, a próxima a começar.
+  Future<TemporadaRow> _temporadaAlvo(DateTime data) async {
+    final vigente = await _temporadaVigente(data);
+    if (vigente != null) return vigente;
+    final p = await _periodo();
+    final dia = DateTime(data.year, data.month, data.day);
+    final (inicio, _) = p.datas(data.year);
+    return _temporada(dia.isBefore(inicio) ? data.year : data.year + 1, p);
+  }
+
+  Future<TemporadaRow> _temporada(int anoInicio, _Periodo p) async {
+    final nome = p.nome(anoInicio);
+    final existente = await (_db.select(
+      _db.temporadas,
+    )..where((t) => t.nome.equals(nome))).getSingleOrNull();
+    if (existente != null) return existente;
+    final (inicio, fim) = p.datas(anoInicio);
+    final agora = _agora();
+    await _db
+        .into(_db.temporadas)
+        .insert(
+          TemporadasCompanion.insert(
+            id: novoId(),
+            criadoEm: agora,
+            atualizadoEm: agora,
+            dispositivoOrigem: Value(dispositivoId),
+            nome: nome,
+            inicio: inicio,
+            fim: fim,
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+    return (_db.select(
+      _db.temporadas,
+    )..where((t) => t.nome.equals(nome))).getSingle();
+  }
+
+  Future<_Periodo> _periodo() async {
+    final inicio =
+        await _db.lerConfiguracao(ChavesConfig.temporadaInicio) ?? '11-01';
+    final fim = await _db.lerConfiguracao(ChavesConfig.temporadaFim) ?? '04-30';
+    return _Periodo.ler(inicio, fim);
+  }
+
+  /// Coloca o temporário na temporada alvo. Retorna `true` se ele não
+  /// estava ativo nela.
+  Future<bool> _entrarNaTemporada(String clienteId, String executorId) async {
+    final temporada = await _temporadaAlvo(_agora());
+    final existente =
+        await (_db.select(_db.clienteTemporadas)..where(
+              (v) =>
+                  v.clienteId.equals(clienteId) &
+                  v.temporadaId.equals(temporada.id),
+            ))
+            .getSingleOrNull();
+    final agora = _agora();
+    if (existente == null) {
+      await _db
+          .into(_db.clienteTemporadas)
+          .insert(
+            ClienteTemporadasCompanion.insert(
+              id: novoId(),
+              criadoEm: agora,
+              atualizadoEm: agora,
+              criadoPor: Value(executorId),
+              atualizadoPor: Value(executorId),
+              dispositivoOrigem: Value(dispositivoId),
+              clienteId: clienteId,
+              temporadaId: temporada.id,
+              ativadoEm: agora,
+            ),
+          );
+      return true;
+    }
+    if (existente.encerradoEm == null) return false;
+    await (_db.update(
+      _db.clienteTemporadas,
+    )..where((v) => v.id.equals(existente.id))).write(
+      ClienteTemporadasCompanion(
+        encerradoEm: const Value(null),
+        encerradoPor: const Value(null),
+        atualizadoEm: Value(agora),
+        atualizadoPor: Value(executorId),
+        versao: Value(existente.versao + 1),
+      ),
+    );
+    return true;
+  }
+
+  Future<void> _sairDasTemporadas(String clienteId, String executorId) =>
+      (_db.update(_db.clienteTemporadas)..where(
+            (v) => v.clienteId.equals(clienteId) & v.encerradoEm.isNull(),
+          ))
+          .write(
+            ClienteTemporadasCompanion(
+              encerradoEm: Value(_agora()),
+              encerradoPor: Value(executorId),
+              atualizadoEm: Value(_agora()),
+              atualizadoPor: Value(executorId),
+            ),
+          );
+
+  Future<int> _contarTemporariosNa(String temporadaId) async {
+    final c = _db.clientes;
+    final v = _db.clienteTemporadas;
+    final total = c.id.count();
+    final q = _db.selectOnly(c)
+      ..join([innerJoin(v, v.clienteId.equalsExp(c.id))])
+      ..addColumns([total])
+      ..where(
+        c.excluidoEm.isNull() &
+            c.arquivadoEm.isNull() &
+            c.tipo.equals(TipoCliente.temporario.codigo) &
+            v.temporadaId.equals(temporadaId) &
+            v.encerradoEm.isNull(),
+      );
+    return (await q.getSingle()).read(total) ?? 0;
+  }
+
+  Future<List<ClienteRow>> _temporariosAEncerrar(DateTime hoje) async {
+    final dia = DateTime(hoje.year, hoje.month, hoje.day);
+    final c = _db.clientes;
+    final v = _db.clienteTemporadas;
+    final t = _db.temporadas;
+    final linhas =
+        await (_db.select(c).join([
+              innerJoin(v, v.clienteId.equalsExp(c.id)),
+              innerJoin(t, t.id.equalsExp(v.temporadaId)),
+            ])..where(
+              c.excluidoEm.isNull() &
+                  c.arquivadoEm.isNull() &
+                  c.tipo.equals(TipoCliente.temporario.codigo) &
+                  v.encerradoEm.isNull(),
+            ))
+            .get();
+    final terminou = <String, ClienteRow>{};
+    final continua = <String>{};
+    for (final l in linhas) {
+      final cliente = l.readTable(c);
+      if (l.readTable(t).fim.isBefore(dia)) {
+        terminou[cliente.id] = cliente;
+      } else {
+        continua.add(cliente.id);
+      }
+    }
+    terminou.removeWhere((id, _) => continua.contains(id));
+    return terminou.values.toList()..sort((a, b) => a.nome.compareTo(b.nome));
+  }
+
+  // -------------------------------------------------------------------------
+  // Apoio
+  // -------------------------------------------------------------------------
+
+  Future<void> _arquivar(
+    String executorId,
+    String clienteId,
+    String? motivo,
+  ) async {
+    final atual = await _ficha(clienteId);
+    if (atual.arquivado) throw ErroRegra('Este cliente já está arquivado.');
+    await (_db.update(
+      _db.clientes,
+    )..where((t) => t.id.equals(clienteId))).write(
+      ClientesCompanion(
+        arquivadoEm: Value(_agora()),
+        motivoArquivamento: Value(textoOuNulo(motivo)),
+        atualizadoEm: Value(_agora()),
+        atualizadoPor: Value(executorId),
+        versao: Value(atual.cliente.versao + 1),
+      ),
+    );
+    await _sairDasTemporadas(clienteId, executorId);
+    await _auditoria.registrarOperacao(
+      tabela: _tabela,
+      registroId: clienteId,
+      operacao: OperacaoAuditoria.arquivamento,
+      usuarioId: executorId,
+      dispositivoId: dispositivoId,
+    );
+  }
+
+  Future<FichaCliente> _ficha(String clienteId) async {
+    final cliente = await (_db.select(
+      _db.clientes,
+    )..where((c) => c.id.equals(clienteId))).getSingleOrNull();
+    if (cliente == null || cliente.excluidoEm != null) {
+      throw ErroRegra('Cliente não encontrado.');
+    }
+    final endereco =
+        await (_db.select(_db.enderecos)
+              ..where(
+                (e) =>
+                    e.clienteId.equals(clienteId) &
+                    e.principal.equals(true) &
+                    e.excluidoEm.isNull(),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    final temporadas =
+        await (_db.select(_db.clienteTemporadas).join([
+                innerJoin(
+                  _db.temporadas,
+                  _db.temporadas.id.equalsExp(
+                    _db.clienteTemporadas.temporadaId,
+                  ),
+                ),
+              ])
+              ..where(_db.clienteTemporadas.clienteId.equals(clienteId))
+              ..orderBy([OrderingTerm.desc(_db.temporadas.inicio)]))
+            .get();
+    return FichaCliente(
+      cliente: cliente,
+      endereco: endereco,
+      temporadas: [
+        for (final l in temporadas)
+          ParticipacaoTemporada(
+            l.readTable(_db.temporadas),
+            l.readTable(_db.clienteTemporadas),
+          ),
+      ],
+    );
+  }
+
+  void _validar(DadosCliente dados) {
+    final problemas = dados.problemas();
+    if (problemas.isNotEmpty) throw ErroRegra(problemas.join('\n'));
+  }
+
+  Future<void> _garantirDocumentoLivre(String? documento, String? id) async {
+    final d = _documento(documento);
+    if (d == null) return;
+    final outro = await (_db.select(
+      _db.clientes,
+    )..where((c) => c.documento.equals(d))).getSingleOrNull();
+    if (outro != null && outro.id != id) {
+      throw ErroRegra(
+        'Este CPF/CNPJ já pertence ao cliente '
+        '${formatarCodigoCliente(outro.codigo)} – ${outro.nome}'
+        '${outro.arquivadoEm != null ? ' (arquivado; reative o cadastro)' : ''}.',
+      );
+    }
+  }
+
+  Future<List<AvisoDuplicidade>> _duplicidades(
+    DadosCliente dados,
+    String? ignorarId,
+  ) async {
+    final doc = _documento(dados.documento);
+    final telefones = dados.telefones.toSet();
+    final nome = normalizarTexto(dados.nome);
+    final avisos = <AvisoDuplicidade>[];
+    final todos = await (_db.select(
+      _db.clientes,
+    )..where((c) => c.excluidoEm.isNull())).get();
+    for (final c in todos) {
+      if (c.id == ignorarId) continue;
+      final arq = c.arquivadoEm != null ? ' (arquivado)' : '';
+      if (doc != null && c.documento == doc) {
+        avisos.add(AvisoDuplicidade(c, 'Mesmo CPF/CNPJ$arq'));
+        continue;
+      }
+      final tels = [
+        c.telefone1,
+        c.telefone2,
+        c.whatsapp,
+      ].map(somenteDigitos).where((t) => t.isNotEmpty);
+      if (tels.any(telefones.contains)) {
+        avisos.add(AvisoDuplicidade(c, 'Mesmo telefone$arq'));
+        continue;
+      }
+      if (nome.length >= 3 && semelhancaNomes(nome, c.nome) >= 0.85) {
+        avisos.add(AvisoDuplicidade(c, 'Nome muito parecido$arq'));
+      }
+    }
+    return avisos;
+  }
+
+  static Iterable<String> _termos(String texto) sync* {
+    for (final t in normalizarTexto(texto).split(' ')) {
+      final limpo = t.replaceAll(RegExp(r'[%_\\]'), '');
+      if (limpo.isEmpty) continue;
+      // "48 99999-0000" e "123.456.789-09": compara só os dígitos.
+      final digitos = somenteDigitos(limpo);
+      yield RegExp(r'^[\d().\-/]+$').hasMatch(limpo) ? digitos : limpo;
+    }
+  }
+
+  static String _indice(int codigo, DadosCliente d) => [
+    normalizarTexto(d.nome),
+    formatarCodigoCliente(codigo).toLowerCase(),
+    '$codigo',
+    somenteDigitos(d.documento),
+    ...d.telefones,
+    normalizarTexto(d.cidade ?? ''),
+    normalizarTexto(d.bairro ?? ''),
+    normalizarTexto(d.email ?? ''),
+  ].where((s) => s.isNotEmpty).join(' ');
+
+  static String? _documento(String? d) => textoOuNulo(somenteDigitos(d));
+  static String? _telefone(String? t) => textoOuNulo(somenteDigitos(t));
+  static String? _cep(String? c) => textoOuNulo(somenteDigitos(c));
+
+  static Map<String, Object?> _mapaAuditoria(FichaCliente f) {
+    final c = f.cliente;
+    final e = f.endereco;
+    return {
+      'nome': c.nome,
+      'documento': c.documento,
+      'tipo': c.tipo,
+      'telefone1': c.telefone1,
+      'telefone2': c.telefone2,
+      'whatsapp': c.whatsapp,
+      'email': c.email,
+      'observacoes': c.observacoes,
+      'cep': e?.cep,
+      'logradouro': e?.logradouro,
+      'numero': e?.numero,
+      'complemento': e?.complemento,
+      'bairro': e?.bairro,
+      'cidade': e?.cidade,
+      'uf': e?.uf,
+      'referencia': e?.referencia,
+    };
+  }
+}
+
+/// Datas configuradas da temporada (mês e dia de início e fim).
+class _Periodo {
+  _Periodo(this.mesInicio, this.diaInicio, this.mesFim, this.diaFim);
+
+  factory _Periodo.ler(String inicio, String fim) {
+    (int, int) md(String s, (int, int) padrao) {
+      final p = s.split('-');
+      final m = p.length == 2 ? int.tryParse(p[0]) : null;
+      final d = p.length == 2 ? int.tryParse(p[1]) : null;
+      if (m == null || d == null || m < 1 || m > 12 || d < 1 || d > 31) {
+        return padrao;
+      }
+      return (m, d);
+    }
+
+    final (mi, di) = md(inicio, (11, 1));
+    final (mf, df) = md(fim, (4, 30));
+    return _Periodo(mi, di, mf, df);
+  }
+
+  final int mesInicio;
+  final int diaInicio;
+  final int mesFim;
+  final int diaFim;
+
+  /// A temporada passa da virada do ano (ex.: novembro a abril)?
+  bool get viraAno => mesFim * 100 + diaFim < mesInicio * 100 + diaInicio;
+
+  /// Primeiro e último dia da temporada que começa em [anoInicio].
+  (DateTime, DateTime) datas(int anoInicio) => (
+    DateTime(anoInicio, mesInicio, diaInicio),
+    DateTime(viraAno ? anoInicio + 1 : anoInicio, mesFim, diaFim),
+  );
+
+  String nome(int anoInicio) =>
+      viraAno ? '$anoInicio/${anoInicio + 1}' : '$anoInicio';
+}

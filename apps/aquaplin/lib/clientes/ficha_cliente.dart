@@ -1,0 +1,1000 @@
+import 'package:aquaplin_core/aquaplin_core.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../configuracoes/tela_usuarios.dart' show confirmar;
+import '../dados/servicos.dart';
+import '../shell/estado_shell.dart';
+import '../tema.dart';
+import '../ui/formatos.dart';
+import '../ui/painel.dart';
+
+/// Ficha do cliente (layout "Cadastro de Cliente" do print aprovado).
+/// Sem [clienteId], abre um cadastro novo.
+class TelaFichaCliente extends ConsumerStatefulWidget {
+  const TelaFichaCliente({super.key, this.clienteId});
+
+  final String? clienteId;
+
+  @override
+  ConsumerState<TelaFichaCliente> createState() => _FichaClienteState();
+}
+
+const _campos = [
+  'nome',
+  'documento',
+  'telefone1',
+  'telefone2',
+  'whatsapp',
+  'email',
+  'cep',
+  'logradouro',
+  'numero',
+  'complemento',
+  'bairro',
+  'cidade',
+  'uf',
+  'referencia',
+  'observacoes',
+];
+
+class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
+  final _form = GlobalKey<FormState>();
+  final _c = {for (final k in _campos) k: TextEditingController()};
+  final _focoNumero = FocusNode();
+
+  FichaCliente? _ficha;
+  List<ItemHistorico> _historico = const [];
+  TipoCliente? _tipo;
+  bool _tipoFaltando = false;
+  bool _carregando = true;
+  bool _salvando = false;
+  bool _buscandoCep = false;
+  String? _mensagemCep;
+  String _ultimoCepBuscado = '';
+  Object? _erro;
+
+  String get _executor => ref.read(sessaoProvider)!.usuarioId;
+  ServicoClientes get _servico => ref.read(servicoClientesProvider);
+  bool get _novo => widget.clienteId == null;
+  bool get _podeEditar => ref.read(sessaoProvider)!.pode(P.clientesEditar);
+
+  @override
+  void initState() {
+    super.initState();
+    _carregar();
+  }
+
+  @override
+  void dispose() {
+    for (final c in _c.values) {
+      c.dispose();
+    }
+    _focoNumero.dispose();
+    super.dispose();
+  }
+
+  Future<void> _carregar() async {
+    if (_novo) {
+      setState(() => _carregando = false);
+      return;
+    }
+    try {
+      final ficha = await _servico.ficha(_executor, widget.clienteId!);
+      final historico = await _servico.historicoAlteracoes(
+        _executor,
+        widget.clienteId!,
+      );
+      if (!mounted) return;
+      setState(() {
+        _ficha = ficha;
+        _historico = historico;
+        _carregando = false;
+        _preencher(ficha.dados);
+      });
+    } on Object catch (e) {
+      if (mounted) {
+        setState(() {
+          _erro = e;
+          _carregando = false;
+        });
+      }
+    }
+  }
+
+  void _preencher(DadosCliente d) {
+    _tipo = d.tipo;
+    _c['nome']!.text = d.nome;
+    _c['documento']!.text = formatarDocumento(d.documento);
+    _c['telefone1']!.text = formatarTelefone(d.telefone1);
+    _c['telefone2']!.text = formatarTelefone(d.telefone2);
+    _c['whatsapp']!.text = formatarTelefone(d.whatsapp);
+    _c['email']!.text = d.email ?? '';
+    _c['cep']!.text = formatarCep(d.cep);
+    _c['logradouro']!.text = d.logradouro ?? '';
+    _c['numero']!.text = d.numero ?? '';
+    _c['complemento']!.text = d.complemento ?? '';
+    _c['bairro']!.text = d.bairro ?? '';
+    _c['cidade']!.text = d.cidade ?? '';
+    _c['uf']!.text = d.uf ?? '';
+    _c['referencia']!.text = d.referencia ?? '';
+    _c['observacoes']!.text = d.observacoes ?? '';
+    _ultimoCepBuscado = somenteDigitos(d.cep);
+  }
+
+  void _limpar() {
+    setState(() {
+      for (final c in _c.values) {
+        c.clear();
+      }
+      _tipo = null;
+      _tipoFaltando = false;
+      _mensagemCep = null;
+      _ultimoCepBuscado = '';
+      _form.currentState?.reset();
+      final ficha = _ficha;
+      if (ficha != null) _preencher(ficha.dados);
+    });
+  }
+
+  DadosCliente _dados() {
+    String t(String k) => _c[k]!.text;
+    return DadosCliente(
+      nome: t('nome'),
+      tipo: _tipo!,
+      documento: t('documento'),
+      telefone1: t('telefone1'),
+      telefone2: t('telefone2'),
+      whatsapp: t('whatsapp'),
+      email: t('email'),
+      observacoes: t('observacoes'),
+      cep: t('cep'),
+      logradouro: t('logradouro'),
+      numero: t('numero'),
+      complemento: t('complemento'),
+      bairro: t('bairro'),
+      cidade: t('cidade'),
+      uf: t('uf'),
+      referencia: t('referencia'),
+    );
+  }
+
+  void _avisar(String texto, {bool erro = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(texto),
+        backgroundColor: erro ? CoresAquaplin.erro : null,
+      ),
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // CEP
+  // -------------------------------------------------------------------------
+
+  Future<void> _buscarCep() async {
+    final cep = somenteDigitos(_c['cep']!.text);
+    if (cep.length != 8) {
+      setState(() => _mensagemCep = 'Digite os 8 números do CEP.');
+      return;
+    }
+    setState(() {
+      _buscandoCep = true;
+      _mensagemCep = null;
+      _ultimoCepBuscado = cep;
+    });
+    final r = await ref.read(servicoCepProvider).consultar(cep);
+    if (!mounted) return;
+    setState(() {
+      _buscandoCep = false;
+      final e = r.endereco;
+      if (e == null) {
+        _mensagemCep = r.mensagem;
+        return;
+      }
+      _c['cep']!.text = formatarCep(e.cep);
+      _c['logradouro']!.text = e.logradouro ?? '';
+      _c['bairro']!.text = e.bairro ?? '';
+      _c['cidade']!.text = e.cidade ?? '';
+      _c['uf']!.text = e.uf ?? '';
+      _mensagemCep = 'Endereço preenchido pelo CEP. Informe o número.';
+    });
+    _focoNumero.requestFocus();
+  }
+
+  // -------------------------------------------------------------------------
+  // Ações
+  // -------------------------------------------------------------------------
+
+  Future<void> _salvar() async {
+    final valido = _form.currentState!.validate();
+    setState(() => _tipoFaltando = _tipo == null);
+    if (!valido || _tipo == null) {
+      _avisar('Confira os campos destacados.', erro: true);
+      return;
+    }
+    final dados = _dados();
+    setState(() => _salvando = true);
+    try {
+      final avisos = await _servico.verificarDuplicidade(
+        _executor,
+        dados,
+        ignorarId: widget.clienteId,
+      );
+      if (avisos.isNotEmpty) {
+        if (!mounted) return;
+        final continuar = await showDialog<bool>(
+          context: context,
+          builder: (_) => _DialogoDuplicidade(avisos: avisos),
+        );
+        if (continuar != true) return;
+      }
+      if (_novo) {
+        final id = await _servico.criar(_executor, dados);
+        ref.read(versaoClientesProvider.notifier).alterou();
+        if (!mounted) return;
+        _avisar('Cliente cadastrado.');
+        ref.read(paginaAtivaProvider.notifier).abrirCliente(id);
+      } else {
+        await _servico.alterar(_executor, widget.clienteId!, dados);
+        ref.read(versaoClientesProvider.notifier).alterou();
+        if (!mounted) return;
+        _avisar('Alterações salvas.');
+        await _carregar();
+      }
+    } on ErroRegra catch (e) {
+      _avisar(e.mensagem, erro: true);
+    } on AcessoNegado catch (e) {
+      _avisar(e.toString(), erro: true);
+    } finally {
+      if (mounted) setState(() => _salvando = false);
+    }
+  }
+
+  Future<void> _executar(Future<void> Function() acao, String sucesso) async {
+    try {
+      await acao();
+      ref.read(versaoClientesProvider.notifier).alterou();
+      if (!mounted) return;
+      _avisar(sucesso);
+      await _carregar();
+    } on ErroRegra catch (e) {
+      _avisar(e.mensagem, erro: true);
+    } on AcessoNegado catch (e) {
+      _avisar(e.toString(), erro: true);
+    }
+  }
+
+  Future<void> _arquivar() async {
+    final motivo = await showDialog<String>(
+      context: context,
+      builder: (_) => const _DialogoArquivar(),
+    );
+    if (motivo == null) return;
+    await _executar(
+      () => _servico.arquivar(_executor, widget.clienteId!, motivo: motivo),
+      'Cliente arquivado. O cadastro e o histórico continuam guardados.',
+    );
+  }
+
+  Future<void> _reativar() async {
+    final temporario = _ficha!.tipo == TipoCliente.temporario;
+    final ok = await confirmar(
+      context,
+      titulo: 'Reativar cliente',
+      mensagem: temporario
+          ? 'O cliente volta a ser atendido na temporada atual (ou na '
+                'próxima), com o mesmo cadastro e o mesmo código.'
+          : 'O cliente volta para a lista de ativos com o mesmo cadastro e '
+                'o mesmo código.',
+      acao: 'Reativar',
+    );
+    if (!ok) return;
+    await _executar(
+      () => _servico.reativar(_executor, widget.clienteId!),
+      'Cliente reativado.',
+    );
+  }
+
+  Future<void> _excluir() async {
+    final ok = await confirmar(
+      context,
+      titulo: 'Excluir cadastro',
+      mensagem:
+          'Use a exclusão apenas para um cadastro feito por engano. Para um '
+          'cliente que deixou de ser atendido, prefira Arquivar.\n\n'
+          'O cadastro some das listas, mas o registro da exclusão fica no '
+          'histórico do sistema.',
+      acao: 'Excluir',
+    );
+    if (!ok) return;
+    try {
+      await _servico.excluir(_executor, widget.clienteId!);
+      ref.read(versaoClientesProvider.notifier).alterou();
+      if (!mounted) return;
+      _avisar('Cadastro excluído.');
+      ref.read(clienteAbertoProvider.notifier).fechar();
+    } on ErroRegra catch (e) {
+      _avisar(e.mensagem, erro: true);
+    } on AcessoNegado catch (e) {
+      _avisar(e.toString(), erro: true);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Tela
+  // -------------------------------------------------------------------------
+
+  @override
+  Widget build(BuildContext context) {
+    if (_carregando) return const Center(child: CircularProgressIndicator());
+    if (_erro != null) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('$_erro'),
+            TextButton(
+              onPressed: () =>
+                  ref.read(clienteAbertoProvider.notifier).fechar(),
+              child: const Text('Voltar à lista'),
+            ),
+          ],
+        ),
+      );
+    }
+    final sessao = ref.watch(sessaoProvider)!;
+    final ficha = _ficha;
+    final editavel = _podeEditar && !(ficha?.arquivado ?? false);
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(12),
+      child: Painel(
+        titulo: _novo
+            ? 'Cadastro de Cliente — novo'
+            : 'Cadastro de Cliente — ${ficha!.codigo}',
+        icone: Icons.person_outline,
+        acoes: [
+          TextButton.icon(
+            key: const ValueKey('ficha.voltar'),
+            style: TextButton.styleFrom(foregroundColor: Colors.white),
+            onPressed: () => ref.read(clienteAbertoProvider.notifier).fechar(),
+            icon: const Icon(Icons.arrow_back, size: 18),
+            label: const Text('Lista de clientes'),
+          ),
+        ],
+        child: Form(
+          key: _form,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (ficha != null) _Cabecalho(ficha: ficha),
+              LayoutBuilder(
+                builder: (context, limites) {
+                  final dados = _secaoDados(editavel);
+                  final endereco = _secaoEndereco(editavel);
+                  if (limites.maxWidth < 860) {
+                    return Column(
+                      children: [dados, const SizedBox(height: 10), endereco],
+                    );
+                  }
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: dados),
+                      const SizedBox(width: 10),
+                      Expanded(child: endereco),
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: 10),
+              _secaoClassificacao(editavel),
+              const SizedBox(height: 10),
+              Secao(
+                titulo: 'Observações gerais',
+                child: _campo(
+                  'observacoes',
+                  '',
+                  editavel,
+                  linhas: 3,
+                  dica:
+                      'Ex.: horário preferido, cachorro no quintal, '
+                      'portão lateral…',
+                ),
+              ),
+              const SizedBox(height: 12),
+              _botoes(sessao, editavel),
+              if (ficha != null) ...[
+                const SizedBox(height: 12),
+                _HistoricoAlteracoes(itens: _historico),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _campo(
+    String chave,
+    String rotulo,
+    bool editavel, {
+    String? Function(String?)? validar,
+    TextInputType? teclado,
+    int linhas = 1,
+    String? dica,
+    FocusNode? foco,
+    List<TextInputFormatter>? formatos,
+    ValueChanged<String>? aoMudar,
+    Widget? sufixo,
+    String? textoAjuda,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: TextFormField(
+        key: ValueKey('ficha.$chave'),
+        controller: _c[chave],
+        readOnly: !editavel,
+        focusNode: foco,
+        keyboardType: teclado,
+        maxLines: linhas,
+        inputFormatters: formatos,
+        onChanged: aoMudar,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+        validator: validar,
+        decoration: InputDecoration(
+          labelText: rotulo.isEmpty ? null : rotulo,
+          hintText: dica,
+          suffixIcon: sufixo,
+          helperText: textoAjuda,
+          helperMaxLines: 2,
+        ),
+      ),
+    );
+  }
+
+  Widget _linha(List<Widget> campos, {List<int>? flex}) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (var i = 0; i < campos.length; i++) ...[
+        if (i > 0) const SizedBox(width: 8),
+        Expanded(flex: flex?[i] ?? 1, child: campos[i]),
+      ],
+    ],
+  );
+
+  static final _soDigitos = [
+    FilteringTextInputFormatter.allow(RegExp(r'[\d()\-./ ]')),
+  ];
+
+  Widget _secaoDados(bool editavel) => Secao(
+    titulo: 'Dados do Cliente',
+    child: Column(
+      children: [
+        _campo(
+          'nome',
+          'Nome completo ou razão social *',
+          editavel,
+          validar: (v) => (v ?? '').trim().isEmpty ? 'Informe o nome.' : null,
+        ),
+        _campo(
+          'documento',
+          'CPF ou CNPJ',
+          editavel,
+          validar: validarDocumento,
+          formatos: _soDigitos,
+        ),
+        _linha([
+          _campo(
+            'telefone1',
+            'Telefone principal',
+            editavel,
+            validar: validarTelefone,
+            teclado: TextInputType.phone,
+            formatos: _soDigitos,
+            dica: '(48) 99999-0000',
+          ),
+          _campo(
+            'telefone2',
+            'Telefone secundário',
+            editavel,
+            validar: validarTelefone,
+            teclado: TextInputType.phone,
+            formatos: _soDigitos,
+          ),
+        ]),
+        _linha([
+          _campo(
+            'whatsapp',
+            'WhatsApp',
+            editavel,
+            validar: validarTelefone,
+            teclado: TextInputType.phone,
+            formatos: _soDigitos,
+          ),
+          _campo(
+            'email',
+            'E-mail',
+            editavel,
+            validar: validarEmail,
+            teclado: TextInputType.emailAddress,
+          ),
+        ]),
+      ],
+    ),
+  );
+
+  Widget _secaoEndereco(bool editavel) => Secao(
+    titulo: 'Endereço',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _linha(
+          [
+            _campo(
+              'cep',
+              'CEP',
+              editavel,
+              validar: validarCep,
+              formatos: _soDigitos,
+              aoMudar: (v) {
+                final d = somenteDigitos(v);
+                if (d.length == 8 && d != _ultimoCepBuscado) _buscarCep();
+              },
+              sufixo: !editavel
+                  ? null
+                  : _buscandoCep
+                  ? const Padding(
+                      padding: EdgeInsets.all(10),
+                      child: SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  : IconButton(
+                      key: const ValueKey('ficha.buscarCep'),
+                      tooltip: 'Buscar endereço pelo CEP',
+                      icon: const Icon(Icons.travel_explore, size: 18),
+                      onPressed: _buscarCep,
+                    ),
+            ),
+            if (_mensagemCep != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  _mensagemCep!,
+                  key: const ValueKey('ficha.mensagemCep'),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: CoresAquaplin.textoSecundario,
+                  ),
+                ),
+              )
+            else
+              const SizedBox.shrink(),
+          ],
+          flex: [2, 3],
+        ),
+        _campo('logradouro', 'Endereço (rua, avenida…)', editavel),
+        _linha(
+          [
+            _campo('numero', 'Número', editavel, foco: _focoNumero),
+            _campo('complemento', 'Complemento', editavel),
+          ],
+          flex: [1, 2],
+        ),
+        _linha(
+          [
+            _campo('bairro', 'Bairro', editavel),
+            _campo('cidade', 'Cidade', editavel),
+            _campo(
+              'uf',
+              'UF',
+              editavel,
+              validar: validarUf,
+              formatos: [
+                LengthLimitingTextInputFormatter(2),
+                FilteringTextInputFormatter.allow(RegExp('[a-zA-Z]')),
+              ],
+            ),
+          ],
+          flex: [3, 3, 1],
+        ),
+        _campo(
+          'referencia',
+          'Referência para localização',
+          editavel,
+          dica: 'Ex.: casa azul ao lado da padaria',
+        ),
+      ],
+    ),
+  );
+
+  Widget _secaoClassificacao(bool editavel) {
+    final ficha = _ficha;
+    final explicacao = switch (_tipo) {
+      TipoCliente.fixo =>
+        'Atendido o ano inteiro. Entra na contagem de clientes ativos.',
+      TipoCliente.temporario =>
+        'Atendido na temporada de verão (novembro a abril). Conta como ativo '
+            'durante a temporada; ao final, o sistema pede sua confirmação '
+            'para arquivar, e na próxima temporada ele é reativado com o '
+            'mesmo código.',
+      TipoCliente.avulso =>
+        'Serviços extras ou pontuais. Fica guardado para consultas, mas não '
+            'entra na contagem de clientes ativos.',
+      null => 'Escolha o tipo do cliente.',
+    };
+    return Secao(
+      titulo: 'Tipo de cliente *',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SegmentedButton<TipoCliente>(
+            key: const ValueKey('ficha.tipo'),
+            emptySelectionAllowed: true,
+            showSelectedIcon: false,
+            segments: [
+              for (final t in TipoCliente.values)
+                ButtonSegment(
+                  value: t,
+                  label: Text(t.nome, key: ValueKey('ficha.tipo.${t.codigo}')),
+                ),
+            ],
+            selected: {?_tipo},
+            onSelectionChanged: editavel
+                ? (s) => setState(() {
+                    _tipo = s.isEmpty ? _tipo : s.single;
+                    _tipoFaltando = false;
+                  })
+                : null,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            _tipoFaltando ? 'O tipo de cliente é obrigatório.' : explicacao,
+            style: TextStyle(
+              fontSize: 12,
+              color: _tipoFaltando
+                  ? CoresAquaplin.erro
+                  : CoresAquaplin.textoSecundario,
+            ),
+          ),
+          if (ficha != null && ficha.temporadas.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text(
+              'Temporadas',
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: CoresAquaplin.marinho,
+              ),
+            ),
+            for (final t in ficha.temporadas)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  '${t.temporada.nome}: ativado em '
+                  '${formatarDataHora(t.vinculo.ativadoEm)}'
+                  '${t.vinculo.encerradoEm == null ? '' : ' · encerrado em ${formatarDataHora(t.vinculo.encerradoEm!)}'}',
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _botoes(SessaoAtiva sessao, bool editavel) {
+    final ficha = _ficha;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        if (editavel)
+          FilledButton.icon(
+            key: const ValueKey('ficha.salvar'),
+            onPressed: _salvando ? null : _salvar,
+            icon: const Icon(Icons.save_outlined, size: 18),
+            label: const Text('Salvar cliente'),
+          ),
+        if (editavel)
+          OutlinedButton.icon(
+            key: const ValueKey('ficha.limpar'),
+            onPressed: _limpar,
+            icon: const Icon(Icons.cleaning_services_outlined, size: 18),
+            label: Text(_novo ? 'Limpar' : 'Desfazer alterações'),
+          ),
+        if (ficha != null && sessao.pode(P.clientesArquivar))
+          ficha.arquivado
+              ? FilledButton.tonalIcon(
+                  key: const ValueKey('ficha.reativar'),
+                  onPressed: _reativar,
+                  icon: const Icon(Icons.unarchive_outlined, size: 18),
+                  label: const Text('Reativar cliente'),
+                )
+              : OutlinedButton.icon(
+                  key: const ValueKey('ficha.arquivar'),
+                  onPressed: _arquivar,
+                  icon: const Icon(Icons.archive_outlined, size: 18),
+                  label: const Text('Arquivar'),
+                ),
+        if (ficha != null &&
+            ficha.arquivado == false &&
+            ficha.tipo == TipoCliente.temporario &&
+            ficha.temporadas.every((t) => t.vinculo.encerradoEm != null) &&
+            sessao.pode(P.clientesArquivar))
+          FilledButton.tonal(
+            onPressed: _reativar,
+            child: const Text('Incluir na temporada'),
+          ),
+        if (ficha != null && sessao.pode(P.clientesExcluir))
+          TextButton.icon(
+            key: const ValueKey('ficha.excluir'),
+            style: TextButton.styleFrom(foregroundColor: CoresAquaplin.erro),
+            onPressed: _excluir,
+            icon: const Icon(Icons.delete_outline, size: 18),
+            label: const Text('Excluir (cadastro por engano)'),
+          ),
+      ],
+    );
+  }
+}
+
+class _Cabecalho extends StatelessWidget {
+  const _Cabecalho({required this.ficha});
+
+  final FichaCliente ficha;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = ficha.cliente;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Wrap(
+        spacing: 24,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(
+            ficha.codigo,
+            key: const ValueKey('ficha.codigo'),
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: CoresAquaplin.marinho,
+            ),
+          ),
+          Text('Cadastrado em ${formatarDataHora(c.criadoEm)}'),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+            decoration: BoxDecoration(
+              color: ficha.arquivado
+                  ? const Color(0xFFECEFF1)
+                  : const Color(0xFFE8F5E9),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              ficha.arquivado
+                  ? 'Arquivado em ${formatarDataHora(c.arquivadoEm!)}'
+                        '${c.motivoArquivamento == null ? '' : ' · ${c.motivoArquivamento}'}'
+                  : 'Ativo',
+              key: const ValueKey('ficha.situacao'),
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: ficha.arquivado
+                    ? CoresAquaplin.textoSecundario
+                    : CoresAquaplin.sucesso,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HistoricoAlteracoes extends StatelessWidget {
+  const _HistoricoAlteracoes({required this.itens});
+
+  final List<ItemHistorico> itens;
+
+  static const _nomesCampos = {
+    'nome': 'Nome',
+    'documento': 'CPF/CNPJ',
+    'tipo': 'Tipo',
+    'telefone1': 'Telefone principal',
+    'telefone2': 'Telefone secundário',
+    'whatsapp': 'WhatsApp',
+    'email': 'E-mail',
+    'observacoes': 'Observações',
+    'cep': 'CEP',
+    'logradouro': 'Endereço',
+    'numero': 'Número',
+    'complemento': 'Complemento',
+    'bairro': 'Bairro',
+    'cidade': 'Cidade',
+    'uf': 'UF',
+    'referencia': 'Referência',
+  };
+
+  static String _descricao(AuditoriaRow r) => switch (r.operacao) {
+    OperacaoAuditoria.criacao => 'Cadastro criado',
+    OperacaoAuditoria.arquivamento => 'Cliente arquivado',
+    OperacaoAuditoria.restauracao => 'Cliente reativado',
+    OperacaoAuditoria.exclusao => 'Cadastro excluído',
+    _ =>
+      '${_nomesCampos[r.campo] ?? r.campo}: '
+          '${r.valorAnterior ?? '(vazio)'} → ${r.valorNovo ?? '(vazio)'}',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return Secao(
+      titulo: 'Histórico de alterações do cadastro',
+      child: itens.isEmpty
+          ? const Text('Nenhuma alteração registrada.')
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final i in itens)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: 130,
+                          child: Text(
+                            formatarDataHora(i.registro.registradoEm),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: CoresAquaplin.textoSecundario,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Text(
+                            _descricao(i.registro),
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 160,
+                          child: Text(
+                            i.usuarioNome ?? '',
+                            textAlign: TextAlign.right,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: CoresAquaplin.textoSecundario,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+    );
+  }
+}
+
+class _DialogoDuplicidade extends ConsumerWidget {
+  const _DialogoDuplicidade({required this.avisos});
+
+  final List<AvisoDuplicidade> avisos;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final impede = avisos.any((a) => a.impede);
+    return AlertDialog(
+      title: const Text('Possível cliente repetido'),
+      content: SizedBox(
+        width: 520,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              impede
+                  ? 'Já existe um cliente com este CPF/CNPJ. Abra o cadastro '
+                        'existente (e reative-o, se estiver arquivado) em vez '
+                        'de criar outro.'
+                  : 'Encontramos cadastros parecidos. Se for a mesma pessoa, '
+                        'abra o cadastro existente em vez de criar outro.',
+            ),
+            const SizedBox(height: 10),
+            for (final a in avisos)
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text('${a.codigo} – ${a.existente.nome}'),
+                subtitle: Text(a.motivo),
+                trailing: TextButton(
+                  onPressed: () {
+                    Navigator.of(context).pop(false);
+                    ref
+                        .read(paginaAtivaProvider.notifier)
+                        .abrirCliente(a.existente.id);
+                  },
+                  child: const Text('Abrir'),
+                ),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Voltar'),
+        ),
+        if (!impede)
+          FilledButton(
+            key: const ValueKey('duplicidade.salvar'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Não é a mesma pessoa, salvar'),
+          ),
+      ],
+    );
+  }
+}
+
+class _DialogoArquivar extends StatefulWidget {
+  const _DialogoArquivar();
+
+  @override
+  State<_DialogoArquivar> createState() => _DialogoArquivarState();
+}
+
+class _DialogoArquivarState extends State<_DialogoArquivar> {
+  final _motivo = TextEditingController();
+
+  @override
+  void dispose() {
+    _motivo.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Arquivar cliente'),
+      content: SizedBox(
+        width: 440,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'O cliente sai da lista de ativos e da contagem, mas nada é '
+              'apagado: cadastro, código, piscinas, produtos e histórico '
+              'continuam guardados e ele pode ser reativado depois.',
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('arquivar.motivo'),
+              controller: _motivo,
+              decoration: const InputDecoration(
+                labelText: 'Motivo (opcional)',
+                hintText: 'Ex.: encerrou o contrato, vendeu a casa…',
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          key: const ValueKey('arquivar.ok'),
+          onPressed: () => Navigator.of(context).pop(_motivo.text),
+          child: const Text('Arquivar'),
+        ),
+      ],
+    );
+  }
+}

@@ -84,3 +84,37 @@ class AvisosSistema extends Notifier<List<String>> {
 final avisosProvider = NotifierProvider<AvisosSistema, List<String>>(
   AvisosSistema.new,
 );
+
+// ---------------------------------------------------------------------------
+// Clientes (Entrega 3)
+// ---------------------------------------------------------------------------
+
+final servicoClientesProvider = Provider<ServicoClientes>(
+  (ref) => ServicoClientes(
+    ref.watch(bancoProvider),
+    dispositivoId: ref.watch(dispositivoIdProvider),
+  ),
+);
+
+/// Consulta de CEP (ViaCEP). Os testes substituem por uma resposta fixa.
+final servicoCepProvider = Provider<ServicoCep>((ref) => ServicoCep());
+
+/// Muda a cada gravação de cliente, para recarregar listas e indicadores.
+class VersaoClientes extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void alterou() => state++;
+}
+
+final versaoClientesProvider = NotifierProvider<VersaoClientes, int>(
+  VersaoClientes.new,
+);
+
+/// Indicadores de clientes (nulo sem sessão ou sem permissão de consulta).
+final contagemClientesProvider = FutureProvider<ContagemClientes?>((ref) {
+  ref.watch(versaoClientesProvider);
+  final sessao = ref.watch(sessaoProvider);
+  if (sessao == null || !sessao.pode(P.clientesVer)) return null;
+  return ref.watch(servicoClientesProvider).contagem(sessao.usuarioId);
+});

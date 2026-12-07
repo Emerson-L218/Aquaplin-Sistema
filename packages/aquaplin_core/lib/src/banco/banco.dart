@@ -4,6 +4,7 @@ import '../ids.dart';
 import '../modulos/registro_modulos.dart';
 import '../seguranca/permissoes.dart';
 import 'tabelas.dart';
+import 'tabelas_clientes.dart';
 
 part 'banco.g.dart';
 
@@ -25,6 +26,10 @@ part 'banco.g.dart';
     Modulos,
     Configuracoes,
     Sequencias,
+    Clientes,
+    Enderecos,
+    Temporadas,
+    ClienteTemporadas,
   ],
 )
 class AquaplinDb extends _$AquaplinDb {
@@ -41,7 +46,16 @@ class AquaplinDb extends _$AquaplinDb {
       await m.createAll();
     },
     onUpgrade: (m, from, to) async {
-      // Passos futuros: if (from < 2) { ... }
+      if (from < 2) {
+        // Entrega 3: cadastro de clientes.
+        await m.createTable(clientes);
+        await m.createTable(enderecos);
+        await m.createTable(temporadas);
+        await m.createTable(clienteTemporadas);
+        await m.createIndex(idxClientesBusca);
+        await m.createIndex(idxEnderecosCliente);
+        await m.createIndex(idxClienteTemporada);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -154,7 +168,7 @@ class AquaplinDb extends _$AquaplinDb {
 }
 
 /// Versão atual da estrutura do banco (gravada em `PRAGMA user_version`).
-const versaoEsquemaAtual = 1;
+const versaoEsquemaAtual = 2;
 
 /// Chaves conhecidas da tabela de configurações.
 abstract final class ChavesConfig {
@@ -163,4 +177,10 @@ abstract final class ChavesConfig {
 
   /// Data de criação do banco.
   static const criadoEm = 'sistema.criado_em';
+
+  /// Início da temporada de verão, no formato `MM-DD` (padrão 11-01).
+  static const temporadaInicio = 'clientes.temporada_inicio';
+
+  /// Fim da temporada de verão, no formato `MM-DD` (padrão 04-30).
+  static const temporadaFim = 'clientes.temporada_fim';
 }

@@ -80,8 +80,7 @@ const List<DescritorModulo> modulosRegistrados = [
         codigo: 'cadastro.clientes',
         rotulo: 'Clientes',
         permissao: P.clientesVer,
-        situacao: SituacaoModulo.emDesenvolvimento,
-        entregaPrevista: 3,
+        situacao: SituacaoModulo.disponivel,
       ),
       ItemMenu(
         codigo: 'cadastro.historico',

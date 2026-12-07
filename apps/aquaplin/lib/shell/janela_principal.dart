@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../acesso/portao_acesso.dart';
+import '../clientes/tela_clientes.dart';
 import '../configuracoes/tela_backup.dart';
 import '../configuracoes/tela_usuarios.dart';
 import '../dados/banco_local.dart';
@@ -38,6 +39,7 @@ class JanelaPrincipal extends ConsumerWidget {
                     color: CoresAquaplin.fundo,
                     child: switch (pagina) {
                       Paginas.sobre => const PaginaSobre(),
+                      Paginas.clientes => const TelaClientes(),
                       Paginas.usuarios => const TelaUsuarios(),
                       Paginas.backup => const TelaBackup(),
                       _ => const PaginaInicio(),
@@ -343,14 +345,37 @@ class _Notificacoes extends ConsumerWidget {
     // Pendências de estoque e conflitos de sincronização entram aqui nas
     // Entregas 7 e 10.
     final avisos = ref.watch(avisosProvider);
+    final sessao = ref.watch(sessaoProvider);
+    final aEncerrar =
+        ref.watch(contagemClientesProvider).value?.temporariosAEncerrar ?? 0;
+    final temporada =
+        aEncerrar > 0 && (sessao?.pode(P.clientesArquivar) ?? false);
+    final total = avisos.length + (temporada ? 1 : 0);
     return MenuAnchor(
       menuChildren: [
-        if (avisos.isEmpty)
+        if (temporada)
+          MenuItemButton(
+            key: const ValueKey('notificacoes.temporada'),
+            leadingIcon: const Icon(
+              Icons.event_busy,
+              color: CoresAquaplin.alerta,
+            ),
+            onPressed: () =>
+                ref.read(paginaAtivaProvider.notifier).abrir(Paginas.clientes),
+            child: SizedBox(
+              width: 330,
+              child: Text(
+                'Fim da temporada: $aEncerrar cliente(s) temporário(s) '
+                'aguardam sua confirmação para arquivar.',
+              ),
+            ),
+          ),
+        if (total == 0)
           const Padding(
             padding: EdgeInsets.all(14),
             child: Text('Nenhuma notificação.'),
           )
-        else ...[
+        else if (avisos.isNotEmpty) ...[
           for (final a in avisos)
             Container(
               width: 380,
@@ -373,8 +398,8 @@ class _Notificacoes extends ConsumerWidget {
         key: const ValueKey('notificacoes'),
         tooltip: 'Notificações',
         icon: Badge(
-          isLabelVisible: avisos.isNotEmpty,
-          label: Text('${avisos.length}'),
+          isLabelVisible: total > 0,
+          label: Text('$total'),
           child: const Icon(
             Icons.notifications_none,
             color: CoresAquaplin.marinho,
@@ -519,28 +544,15 @@ class BarraLateral extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
             child: Image.asset('assets/marca/logo_azul.png', height: 46),
           ),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 10),
-            child: Tooltip(
-              message: 'A pesquisa de clientes chega na Entrega 3',
-              child: TextField(
-                enabled: false,
-                decoration: InputDecoration(
-                  prefixIcon: Icon(Icons.search, size: 18),
-                  hintText: 'Pesquisar cliente…',
-                ),
-              ),
+          const _PesquisaRapida(),
+          const SizedBox(height: 10),
+          // Parte rolável: em telas baixas, nada fica cortado.
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.zero,
+              children: const [_ResultadosPesquisa(), _CartaoClientesAtivos()],
             ),
           ),
-          const SizedBox(height: 10),
-          _CartaoLateral(
-            icone: Icons.groups_rounded,
-            titulo: 'Clientes ativos',
-            // Sem tabela de clientes até a Entrega 3: não exibimos número.
-            valor: '—',
-            detalhe: 'Fixos + temporários em temporada',
-          ),
-          const Spacer(),
           const _CartaoUsuario(),
           _CartaoLateral(
             icone: Icons.sync_disabled,
@@ -558,6 +570,7 @@ class BarraLateral extends ConsumerWidget {
 
 class _CartaoLateral extends StatelessWidget {
   const _CartaoLateral({
+    super.key,
     required this.icone,
     required this.titulo,
     required this.valor,
@@ -692,6 +705,188 @@ class BarraStatus extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Pesquisa rápida e indicadores de clientes
+// ---------------------------------------------------------------------------
+
+/// Texto digitado na pesquisa rápida da barra lateral.
+class _TextoPesquisaRapida extends Notifier<String> {
+  @override
+  String build() => '';
+
+  void definir(String texto) => state = texto;
+}
+
+final _textoPesquisaRapidaProvider =
+    NotifierProvider<_TextoPesquisaRapida, String>(_TextoPesquisaRapida.new);
+
+final _resultadosRapidosProvider = FutureProvider.autoDispose<PaginaClientes?>((
+  ref,
+) {
+  ref.watch(versaoClientesProvider);
+  final texto = ref.watch(_textoPesquisaRapidaProvider).trim();
+  final sessao = ref.watch(sessaoProvider);
+  if (texto.isEmpty || sessao == null || !sessao.pode(P.clientesVer)) {
+    return null;
+  }
+  return ref
+      .watch(servicoClientesProvider)
+      .pesquisar(
+        sessao.usuarioId,
+        FiltroClientes(texto: texto, situacao: SituacaoFiltro.todos, limite: 8),
+      );
+});
+
+class _PesquisaRapida extends ConsumerStatefulWidget {
+  const _PesquisaRapida();
+
+  @override
+  ConsumerState<_PesquisaRapida> createState() => _PesquisaRapidaState();
+}
+
+class _PesquisaRapidaState extends ConsumerState<_PesquisaRapida> {
+  final _texto = TextEditingController();
+
+  @override
+  void dispose() {
+    _texto.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sessao = ref.watch(sessaoProvider);
+    final pode = sessao?.pode(P.clientesVer) ?? false;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      child: TextField(
+        key: const ValueKey('lateral.pesquisa'),
+        controller: _texto,
+        enabled: pode,
+        decoration: InputDecoration(
+          prefixIcon: const Icon(Icons.search, size: 18),
+          hintText: 'Pesquisar cliente…',
+          suffixIcon: _texto.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Limpar',
+                  icon: const Icon(Icons.clear, size: 16),
+                  onPressed: () {
+                    _texto.clear();
+                    ref.read(_textoPesquisaRapidaProvider.notifier).definir('');
+                  },
+                ),
+        ),
+        onChanged: (t) {
+          setState(() {});
+          ref.read(_textoPesquisaRapidaProvider.notifier).definir(t);
+        },
+        onSubmitted: (t) {
+          // Enter: abre a lista completa de clientes com esta pesquisa.
+          ref
+              .read(filtroClientesProvider.notifier)
+              .definir(
+                FiltroClientes(texto: t, situacao: SituacaoFiltro.todos),
+              );
+          ref.read(paginaAtivaProvider.notifier).abrir(Paginas.clientes);
+        },
+      ),
+    );
+  }
+}
+
+class _ResultadosPesquisa extends ConsumerWidget {
+  const _ResultadosPesquisa();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final resultado = ref.watch(_resultadosRapidosProvider).value;
+    if (resultado == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+      child: Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          side: const BorderSide(color: CoresAquaplin.borda),
+          borderRadius: BorderRadius.circular(4),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: resultado.itens.isEmpty
+            ? const Padding(
+                padding: EdgeInsets.all(10),
+                child: Text(
+                  'Nenhum cliente encontrado.',
+                  style: TextStyle(fontSize: 12),
+                ),
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final c in resultado.itens)
+                    ListTile(
+                      key: ValueKey('lateral.resultado.${c.codigo}'),
+                      dense: true,
+                      visualDensity: VisualDensity.compact,
+                      title: Text(
+                        c.cliente.nome,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: c.arquivado
+                              ? CoresAquaplin.textoSecundario
+                              : CoresAquaplin.marinho,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      subtitle: Text(
+                        '${c.codigo} · ${c.tipo.nome}'
+                        '${c.arquivado ? ' · arquivado' : ''}',
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                      onTap: () => ref
+                          .read(paginaAtivaProvider.notifier)
+                          .abrirCliente(c.id),
+                    ),
+                  if (resultado.total > resultado.itens.length)
+                    Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Text(
+                        '+${resultado.total - resultado.itens.length} — '
+                        'tecle Enter para ver todos',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: CoresAquaplin.textoSecundario,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class _CartaoClientesAtivos extends ConsumerWidget {
+  const _CartaoClientesAtivos();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.watch(contagemClientesProvider).value;
+    final temporada = c?.temporadaVigente;
+    return _CartaoLateral(
+      key: const ValueKey('lateral.ativos'),
+      icone: Icons.groups_rounded,
+      titulo: 'Clientes ativos',
+      valor: c == null ? '—' : '${c.ativos}',
+      detalhe: c == null
+          ? 'Fixos + temporários em temporada'
+          : 'Fixos ${c.fixos} · Temporários ${c.temporariosNaTemporada}\n'
+                'Avulsos ${c.avulsos} (fora da contagem)\n'
+                '${temporada == null ? 'Fora da temporada de verão' : 'Temporada ${temporada.nome}'}',
     );
   }
 }

@@ -1,9 +1,11 @@
+import 'package:aquaplin_core/aquaplin_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Páginas da área de trabalho conhecidas nesta entrega.
 abstract final class Paginas {
   static const inicio = 'inicio';
   static const sobre = 'ajuda.sobre';
+  static const clientes = 'cadastro.clientes';
   static const usuarios = 'config.usuarios';
   static const backup = 'config.backup';
 }
@@ -13,9 +15,48 @@ class PaginaAtiva extends Notifier<String> {
   @override
   String build() => Paginas.inicio;
 
-  void abrir(String codigo) => state = codigo;
+  /// Abre uma página. Abrir Clientes pelo menu mostra a lista.
+  void abrir(String codigo) {
+    ref.read(clienteAbertoProvider.notifier).fechar();
+    state = codigo;
+  }
+
+  /// Abre a ficha de um cliente (ou um cadastro novo, com [novoCliente]).
+  void abrirCliente(String id) {
+    state = Paginas.clientes;
+    ref.read(clienteAbertoProvider.notifier).abrir(id);
+  }
 }
 
 final paginaAtivaProvider = NotifierProvider<PaginaAtiva, String>(
   PaginaAtiva.new,
 );
+
+/// Valor de [clienteAbertoProvider] para um cadastro novo.
+const novoCliente = 'novo';
+
+/// Ficha de cliente aberta (`null` mostra a lista de clientes).
+class ClienteAberto extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void abrir(String id) => state = id;
+  void fechar() => state = null;
+}
+
+final clienteAbertoProvider = NotifierProvider<ClienteAberto, String?>(
+  ClienteAberto.new,
+);
+
+/// Filtro da lista de clientes (a pesquisa da barra lateral também o usa).
+class FiltroListaClientes extends Notifier<FiltroClientes> {
+  @override
+  FiltroClientes build() => const FiltroClientes();
+
+  void definir(FiltroClientes filtro) => state = filtro;
+}
+
+final filtroClientesProvider =
+    NotifierProvider<FiltroListaClientes, FiltroClientes>(
+      FiltroListaClientes.new,
+    );
