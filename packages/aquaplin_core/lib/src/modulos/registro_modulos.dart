@@ -94,21 +94,19 @@ const List<DescritorModulo> modulosRegistrados = [
   DescritorModulo(
     codigo: 'produtos',
     nome: 'Produtos',
-    situacao: SituacaoModulo.emDesenvolvimento,
+    situacao: SituacaoModulo.disponivel,
     itens: [
       ItemMenu(
         codigo: 'produtos.base',
         rotulo: 'Base oficial de produtos',
         permissao: P.produtosVer,
-        situacao: SituacaoModulo.emDesenvolvimento,
-        entregaPrevista: 6,
+        situacao: SituacaoModulo.disponivel,
       ),
       ItemMenu(
         codigo: 'produtos.importar',
         rotulo: 'Importar planilha',
         permissao: P.produtosImportar,
-        situacao: SituacaoModulo.emDesenvolvimento,
-        entregaPrevista: 6,
+        situacao: SituacaoModulo.disponivel,
       ),
     ],
   ),

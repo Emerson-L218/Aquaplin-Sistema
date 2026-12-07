@@ -8,6 +8,7 @@ import 'tabelas.dart';
 import 'tabelas_clientes.dart';
 import 'tabelas_equipamentos.dart';
 import 'tabelas_piscinas.dart';
+import 'tabelas_produtos.dart';
 
 part 'banco.g.dart';
 
@@ -38,6 +39,9 @@ part 'banco.g.dart';
     Equipamentos,
     RegimesFuncionamento,
     TarifasEnergia,
+    CategoriasProduto,
+    Produtos,
+    ImportacoesProdutos,
   ],
 )
 class AquaplinDb extends _$AquaplinDb {
@@ -79,6 +83,13 @@ class AquaplinDb extends _$AquaplinDb {
         await m.createIndex(idxEquipamentosCliente);
         await m.createIndex(idxRegimesEquipamento);
         await m.createIndex(idxTarifasCliente);
+      }
+      if (from < 5) {
+        // Entrega 6: base oficial de produtos.
+        await m.createTable(categoriasProduto);
+        await m.createTable(produtos);
+        await m.createTable(importacoesProdutos);
+        await m.createIndex(idxProdutosBusca);
       }
     },
     beforeOpen: (details) async {
@@ -210,7 +221,7 @@ class AquaplinDb extends _$AquaplinDb {
 }
 
 /// Versão atual da estrutura do banco (gravada em `PRAGMA user_version`).
-const versaoEsquemaAtual = 4;
+const versaoEsquemaAtual = 5;
 
 /// Chaves conhecidas da tabela de configurações.
 abstract final class ChavesConfig {

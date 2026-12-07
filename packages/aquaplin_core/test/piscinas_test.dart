@@ -409,6 +409,9 @@ void main() {
         const DadosCliente(nome: 'Cliente antigo', tipo: TipoCliente.fixo),
       );
       for (final t in [
+        'importacoes_produtos',
+        'produtos',
+        'categorias_produto',
         'tarifas_energia',
         'regimes_funcionamento',
         'equipamentos',
