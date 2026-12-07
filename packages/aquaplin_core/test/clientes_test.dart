@@ -425,6 +425,9 @@ void main() {
     var db = AquaplinDb(NativeDatabase(arquivo));
     final adm = await criarUsuario(db, Perfil.administrador, login: 'emerson');
     for (final t in [
+      'importacoes_produtos',
+      'produtos',
+      'categorias_produto',
       'tarifas_energia',
       'regimes_funcionamento',
       'equipamentos',

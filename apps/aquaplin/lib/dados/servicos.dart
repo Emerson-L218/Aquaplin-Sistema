@@ -140,3 +140,26 @@ final servicoEquipamentosProvider = Provider<ServicoEquipamentos>(
     dispositivoId: ref.watch(dispositivoIdProvider),
   ),
 );
+
+// ---------------------------------------------------------------------------
+// Produtos (Entrega 6)
+// ---------------------------------------------------------------------------
+
+final servicoProdutosProvider = Provider<ServicoProdutos>(
+  (ref) => ServicoProdutos(
+    ref.watch(bancoProvider),
+    dispositivoId: ref.watch(dispositivoIdProvider),
+  ),
+);
+
+/// Muda a cada importação ou alteração de produto, para recarregar listas.
+class VersaoProdutos extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void alterou() => state++;
+}
+
+final versaoProdutosProvider = NotifierProvider<VersaoProdutos, int>(
+  VersaoProdutos.new,
+);

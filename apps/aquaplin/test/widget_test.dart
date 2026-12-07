@@ -3,9 +3,12 @@ import 'dart:io';
 import 'package:aquaplin/dados/banco_local.dart';
 import 'package:aquaplin/dados/servicos.dart';
 import 'package:aquaplin/main.dart';
+import 'package:aquaplin/produtos/tela_importacao_produtos.dart';
 import 'package:aquaplin_core/aquaplin_core.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -27,6 +30,7 @@ Future<AquaplinDb> abrirApp(
   bool admin = true,
   bool entrar = true,
   ServicoCep? cep,
+  List<Override> overrides = const [],
 }) async {
   tester.view.physicalSize = tecnico
       ? const Size(412, 915)
@@ -59,6 +63,7 @@ Future<AquaplinDb> abrirApp(
         pastaBackupsProvider.overrideWithValue(pastaBackups.path),
         hasherProvider.overrideWithValue(hasher),
         servicoCepProvider.overrideWithValue(cep ?? cepFixo),
+        ...overrides,
       ],
       child: AquaplinApp(modoTecnico: tecnico),
     ),
@@ -780,6 +785,206 @@ void main() {
       );
       expect(find.textContaining('Substituído em'), findsOneWidget);
       expect(find.textContaining('Queimou'), findsWidgets);
+    });
+  });
+
+  group('Produtos', () {
+    final planilhaOficial = File(
+      '../../docs/referencias/AquaPlin_Produtos_Marcas.xlsx',
+    ).readAsBytesSync();
+
+    Override arquivoFixo() => escolherPlanilhaProvider.overrideWithValue(
+      () async =>
+          (nome: 'AquaPlin_Produtos_Marcas.xlsx', bytes: planilhaOficial),
+    );
+
+    Future<void> importarPeloServico(WidgetTester tester, AquaplinDb db) async {
+      await tester.runAsync(() async {
+        final adm = await (db.select(db.usuarios)).getSingle();
+        final s = ServicoProdutos(db);
+        final a = await s.analisar(
+          adm.id,
+          planilhaOficial,
+          arquivo: 'AquaPlin_Produtos_Marcas.xlsx',
+        );
+        await s.confirmar(adm.id, a);
+      });
+    }
+
+    Future<void> abrirMenu(WidgetTester tester, String item) async {
+      await tester.tap(find.byKey(const ValueKey('menu.produtos')));
+      await tester.pumpAndSettle();
+      await tocarEsperando(tester, find.byKey(ValueKey('menu.$item')));
+    }
+
+    String totalProdutos(WidgetTester tester) =>
+        tester.widget<Text>(find.byKey(const ValueKey('produtos.total'))).data!;
+
+    testWidgets('importa a planilha oficial com prévia e confirmação', (
+      tester,
+    ) async {
+      final db = await abrirApp(tester, overrides: [arquivoFixo()]);
+      await abrirMenu(tester, 'produtos.base');
+      expect(find.text('A base de produtos ainda está vazia.'), findsOneWidget);
+
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('produtos.importar')),
+      );
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('importacao.escolher')),
+      );
+      await esperar(tester, 30);
+      String contador(String c) =>
+          tester.widget<Text>(find.byKey(ValueKey('importacao.$c'))).data!;
+      expect(contador('novos'), '196');
+      expect(contador('iguais'), '0');
+      expect(contador('rejeitadas'), '0');
+      // Nada foi gravado ainda: é só a prévia.
+      final antes = await tester.runAsync(() => db.select(db.produtos).get());
+      expect(antes, isEmpty);
+
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('importacao.confirmar')),
+      );
+      await esperar(tester, 30);
+      expect(
+        find.textContaining('Importação concluída: 196 produtos novos'),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('importacao.historico')),
+        findsOneWidget,
+      );
+
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('importacao.verProdutos')),
+      );
+      expect(totalProdutos(tester), 'Mostrando 1–100 de 196 produtos');
+
+      await tester.enterText(
+        find.byKey(const ValueKey('produtos.pesquisa')),
+        'barrilha',
+      );
+      await esperar(tester);
+      expect(totalProdutos(tester), isNot(contains('196')));
+      expect(find.textContaining('Barrilha'), findsWidgets);
+    });
+
+    testWidgets('divergência só muda a base se for marcada', (tester) async {
+      final db = await abrirApp(tester, overrides: [arquivoFixo()]);
+      await importarPeloServico(tester, db);
+      // Simula um produto alterado na base (a planilha agora "difere").
+      final alvo = (await tester.runAsync(
+        () => (db.select(db.produtos)..limit(1)).getSingle(),
+      ))!;
+      await tester.runAsync(
+        () => (db.update(db.produtos)..where((t) => t.id.equals(alvo.id)))
+            .write(const ProdutosCompanion(funcao: Value('Texto antigo'))),
+      );
+
+      await abrirMenu(tester, 'produtos.importar');
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('importacao.escolher')),
+      );
+      await esperar(tester, 30);
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('importacao.divergentes')))
+            .data,
+        '1',
+      );
+      expect(
+        find.byKey(const ValueKey('importacao.jaImportado')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Texto antigo'), findsOneWidget);
+
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('importacao.marcarTodas')),
+      );
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('importacao.confirmar')),
+      );
+      await esperar(tester, 30);
+      expect(find.textContaining('1 atualizado'), findsOneWidget);
+      final depois = (await tester.runAsync(
+        () => (db.select(
+          db.produtos,
+        )..where((t) => t.id.equals(alvo.id))).getSingle(),
+      ))!;
+      expect(depois.funcao, alvo.funcao);
+    });
+
+    testWidgets('administrador cadastra produto, define unidade e desativa', (
+      tester,
+    ) async {
+      final db = await abrirApp(tester);
+      await importarPeloServico(tester, db);
+      await abrirMenu(tester, 'produtos.base');
+
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('produtos.cadastrar')),
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('produto.marca')),
+        'Marca Teste',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('produto.categoria')),
+        'Algicida',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('produto.nome')),
+        'Produto Zeta',
+      );
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('produto.gravar')),
+      );
+      await esperar(tester);
+      expect(find.text('Produto cadastrado na base.'), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('produtos.pesquisa')),
+        'zeta',
+      );
+      await esperar(tester);
+      expect(totalProdutos(tester), '1 produto');
+      expect(find.text('manual'), findsOneWidget);
+
+      final chave = chaveProduto('Marca Teste', 'Produto Zeta');
+      await tester.tap(find.byKey(ValueKey('produtos.unidade.$chave')));
+      await tester.pumpAndSettle();
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('produtos.unidade.opcao.kg')),
+      );
+      await esperar(tester);
+      final p = (await tester.runAsync(
+        () => (db.select(
+          db.produtos,
+        )..where((t) => t.chave.equals(chave))).getSingle(),
+      ))!;
+      expect(p.unidadeMedida, 'kg');
+
+      await tocarEsperando(
+        tester,
+        find.byKey(ValueKey('produtos.ativo.$chave')),
+      );
+      await tocarEsperando(tester, find.text('Desativar').last);
+      await esperar(tester);
+      expect(
+        find.text('Nenhum produto encontrado para esta pesquisa.'),
+        findsOneWidget,
+      );
     });
   });
 }

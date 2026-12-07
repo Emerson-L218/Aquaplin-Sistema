@@ -8,6 +8,8 @@ abstract final class Paginas {
   static const clientes = 'cadastro.clientes';
   static const usuarios = 'config.usuarios';
   static const backup = 'config.backup';
+  static const produtos = 'produtos.base';
+  static const importarProdutos = 'produtos.importar';
 }
 
 /// Página aberta na área central de trabalho.
