@@ -425,6 +425,7 @@ void main() {
     var db = AquaplinDb(NativeDatabase(arquivo));
     final adm = await criarUsuario(db, Perfil.administrador, login: 'emerson');
     for (final t in [
+      'piscinas',
       'cliente_temporadas',
       'temporadas',
       'enderecos',
