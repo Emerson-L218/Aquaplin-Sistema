@@ -526,5 +526,113 @@ void main() {
       expect(find.text('CLI-000001'), findsOneWidget);
       expect(find.text('Cliente reativado'), findsOneWidget);
     });
+    testWidgets('cadastra piscina com volume calculado na hora', (
+      tester,
+    ) async {
+      final db = await abrirApp(tester);
+      await criarCliente(tester, db, 'João da Silva');
+      await abrirListaClientes(tester);
+      await tocarEsperando(tester, find.text('João da Silva'));
+      expect(find.textContaining('Nenhuma piscina cadastrada'), findsOneWidget);
+
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('piscinas.adicionar')),
+      );
+      expect(find.text('Nova piscina'), findsOneWidget);
+      expect(find.text('Piscina principal'), findsOneWidget);
+
+      Future<void> digitar(String campo, String valor) async {
+        final alvo = find.byKey(ValueKey('piscina.$campo'));
+        await tester.ensureVisible(alvo);
+        await tester.enterText(alvo, valor);
+        await tester.pump();
+      }
+
+      await digitar('comprimento', '8');
+      await digitar('largura', '4');
+      await digitar('profMin', '1,2');
+      await digitar('profMax', '1,6');
+      expect(find.text('44,80 m³'), findsOneWidget);
+      expect(find.text('44.800 litros'), findsOneWidget);
+      expect(
+        find.text('Profundidade média = (1,20 + 1,60) ÷ 2 = 1,40 m'),
+        findsOneWidget,
+      );
+
+      // Trocar para circular recalcula com o diâmetro.
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('piscina.formato.CIRCULAR')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('piscina.formato.CIRCULAR')));
+      await tester.pump();
+      expect(find.text('Informe o diâmetro.'), findsOneWidget);
+      await digitar('diametro', '4');
+      expect(find.text('17,59 m³'), findsOneWidget);
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('piscina.formato.RETANGULAR')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('piscina.formato.RETANGULAR')),
+      );
+      await tester.pump();
+      expect(find.text('44,80 m³'), findsOneWidget);
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('piscina.marca.Cascata')),
+      );
+      await tester.tap(find.byKey(const ValueKey('piscina.marca.Cascata')));
+      await tester.pump();
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('piscina.salvar')),
+      );
+
+      expect(find.text('Nova piscina'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('piscina.Piscina principal')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Acessórios: Cascata'), findsOneWidget);
+      expect(
+        find.text('Piscina "Piscina principal" cadastrada'),
+        findsOneWidget,
+      );
+      final p = await tester.runAsync(() => db.select(db.piscinas).getSingle());
+      expect(p!.volumeM3, closeTo(44.8, 1e-9));
+      expect(p.formato, 'RETANGULAR');
+      expect(p.diametro, isNull, reason: 'só guarda medidas do formato');
+      expect(p.cascata, isTrue);
+    });
+
+    testWidgets('medidas faltando não deixam salvar a piscina', (tester) async {
+      final db = await abrirApp(tester);
+      await criarCliente(tester, db, 'Maria');
+      await abrirListaClientes(tester);
+      await tocarEsperando(tester, find.text('Maria'));
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('piscinas.adicionar')),
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('piscina.comprimento')),
+        '8',
+      );
+      await tester.pump();
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('piscina.salvar')),
+      );
+      expect(find.text('Confira os dados da piscina'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('piscina.aviso.ok')));
+      await tester.pumpAndSettle();
+      expect(find.text('Nova piscina'), findsOneWidget);
+      expect(
+        (await tester.runAsync(() => db.select(db.piscinas).get()))!,
+        isEmpty,
+      );
+    });
   });
 }

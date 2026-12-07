@@ -9179,6 +9179,2210 @@ class ClienteTemporadasCompanion extends UpdateCompanion<ClienteTemporadaRow> {
   }
 }
 
+class $PiscinasTable extends Piscinas
+    with TableInfo<$PiscinasTable, PiscinaRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PiscinasTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 36,
+      maxTextLength: 36,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _criadoEmMeta = const VerificationMeta(
+    'criadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> criadoEm = GeneratedColumn<DateTime>(
+    'criado_em',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _criadoPorMeta = const VerificationMeta(
+    'criadoPor',
+  );
+  @override
+  late final GeneratedColumn<String> criadoPor = GeneratedColumn<String>(
+    'criado_por',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _atualizadoEmMeta = const VerificationMeta(
+    'atualizadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> atualizadoEm = GeneratedColumn<DateTime>(
+    'atualizado_em',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _atualizadoPorMeta = const VerificationMeta(
+    'atualizadoPor',
+  );
+  @override
+  late final GeneratedColumn<String> atualizadoPor = GeneratedColumn<String>(
+    'atualizado_por',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _arquivadoEmMeta = const VerificationMeta(
+    'arquivadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> arquivadoEm = GeneratedColumn<DateTime>(
+    'arquivado_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _excluidoEmMeta = const VerificationMeta(
+    'excluidoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> excluidoEm = GeneratedColumn<DateTime>(
+    'excluido_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _versaoMeta = const VerificationMeta('versao');
+  @override
+  late final GeneratedColumn<int> versao = GeneratedColumn<int>(
+    'versao',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _dispositivoOrigemMeta = const VerificationMeta(
+    'dispositivoOrigem',
+  );
+  @override
+  late final GeneratedColumn<String> dispositivoOrigem =
+      GeneratedColumn<String>(
+        'dispositivo_origem',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _seqServidorMeta = const VerificationMeta(
+    'seqServidor',
+  );
+  @override
+  late final GeneratedColumn<int> seqServidor = GeneratedColumn<int>(
+    'seq_servidor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _clienteIdMeta = const VerificationMeta(
+    'clienteId',
+  );
+  @override
+  late final GeneratedColumn<String> clienteId = GeneratedColumn<String>(
+    'cliente_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES clientes (id)',
+    ),
+  );
+  static const VerificationMeta _enderecoIdMeta = const VerificationMeta(
+    'enderecoId',
+  );
+  @override
+  late final GeneratedColumn<String> enderecoId = GeneratedColumn<String>(
+    'endereco_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES enderecos (id)',
+    ),
+  );
+  static const VerificationMeta _identificacaoMeta = const VerificationMeta(
+    'identificacao',
+  );
+  @override
+  late final GeneratedColumn<String> identificacao = GeneratedColumn<String>(
+    'identificacao',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 80,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _tipoMeta = const VerificationMeta('tipo');
+  @override
+  late final GeneratedColumn<String> tipo = GeneratedColumn<String>(
+    'tipo',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fabricanteMeta = const VerificationMeta(
+    'fabricante',
+  );
+  @override
+  late final GeneratedColumn<String> fabricante = GeneratedColumn<String>(
+    'fabricante',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _materialMeta = const VerificationMeta(
+    'material',
+  );
+  @override
+  late final GeneratedColumn<String> material = GeneratedColumn<String>(
+    'material',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _formatoMeta = const VerificationMeta(
+    'formato',
+  );
+  @override
+  late final GeneratedColumn<String> formato = GeneratedColumn<String>(
+    'formato',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _comprimentoMeta = const VerificationMeta(
+    'comprimento',
+  );
+  @override
+  late final GeneratedColumn<double> comprimento = GeneratedColumn<double>(
+    'comprimento',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _larguraMeta = const VerificationMeta(
+    'largura',
+  );
+  @override
+  late final GeneratedColumn<double> largura = GeneratedColumn<double>(
+    'largura',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _diametroMeta = const VerificationMeta(
+    'diametro',
+  );
+  @override
+  late final GeneratedColumn<double> diametro = GeneratedColumn<double>(
+    'diametro',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _profundidadeMinimaMeta =
+      const VerificationMeta('profundidadeMinima');
+  @override
+  late final GeneratedColumn<double> profundidadeMinima =
+      GeneratedColumn<double>(
+        'profundidade_minima',
+        aliasedName,
+        true,
+        type: DriftSqlType.double,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _profundidadeMaximaMeta =
+      const VerificationMeta('profundidadeMaxima');
+  @override
+  late final GeneratedColumn<double> profundidadeMaxima =
+      GeneratedColumn<double>(
+        'profundidade_maxima',
+        aliasedName,
+        true,
+        type: DriftSqlType.double,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _profundidadeMediaMeta = const VerificationMeta(
+    'profundidadeMedia',
+  );
+  @override
+  late final GeneratedColumn<double> profundidadeMedia =
+      GeneratedColumn<double>(
+        'profundidade_media',
+        aliasedName,
+        false,
+        type: DriftSqlType.double,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _profundidadeMediaManualMeta =
+      const VerificationMeta('profundidadeMediaManual');
+  @override
+  late final GeneratedColumn<bool> profundidadeMediaManual =
+      GeneratedColumn<bool>(
+        'profundidade_media_manual',
+        aliasedName,
+        false,
+        type: DriftSqlType.bool,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("profundidade_media_manual" IN (0, 1))',
+        ),
+        defaultValue: const Constant(false),
+      );
+  static const VerificationMeta _volumeM3Meta = const VerificationMeta(
+    'volumeM3',
+  );
+  @override
+  late final GeneratedColumn<double> volumeM3 = GeneratedColumn<double>(
+    'volume_m3',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _memoriaCalculoMeta = const VerificationMeta(
+    'memoriaCalculo',
+  );
+  @override
+  late final GeneratedColumn<String> memoriaCalculo = GeneratedColumn<String>(
+    'memoria_calculo',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sistemaTratamentoMeta = const VerificationMeta(
+    'sistemaTratamento',
+  );
+  @override
+  late final GeneratedColumn<String> sistemaTratamento =
+      GeneratedColumn<String>(
+        'sistema_tratamento',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _revestimentoMeta = const VerificationMeta(
+    'revestimento',
+  );
+  @override
+  late final GeneratedColumn<String> revestimento = GeneratedColumn<String>(
+    'revestimento',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tipoAguaMeta = const VerificationMeta(
+    'tipoAgua',
+  );
+  @override
+  late final GeneratedColumn<String> tipoAgua = GeneratedColumn<String>(
+    'tipo_agua',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _filtragemMeta = const VerificationMeta(
+    'filtragem',
+  );
+  @override
+  late final GeneratedColumn<String> filtragem = GeneratedColumn<String>(
+    'filtragem',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _cloracaoMeta = const VerificationMeta(
+    'cloracao',
+  );
+  @override
+  late final GeneratedColumn<String> cloracao = GeneratedColumn<String>(
+    'cloracao',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _aquecimentoMeta = const VerificationMeta(
+    'aquecimento',
+  );
+  @override
+  late final GeneratedColumn<String> aquecimento = GeneratedColumn<String>(
+    'aquecimento',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _hidromassagemMeta = const VerificationMeta(
+    'hidromassagem',
+  );
+  @override
+  late final GeneratedColumn<bool> hidromassagem = GeneratedColumn<bool>(
+    'hidromassagem',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("hidromassagem" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _cascataMeta = const VerificationMeta(
+    'cascata',
+  );
+  @override
+  late final GeneratedColumn<bool> cascata = GeneratedColumn<bool>(
+    'cascata',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("cascata" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _iluminacaoMeta = const VerificationMeta(
+    'iluminacao',
+  );
+  @override
+  late final GeneratedColumn<bool> iluminacao = GeneratedColumn<bool>(
+    'iluminacao',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("iluminacao" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _geradorMeta = const VerificationMeta(
+    'gerador',
+  );
+  @override
+  late final GeneratedColumn<bool> gerador = GeneratedColumn<bool>(
+    'gerador',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("gerador" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _outrosAcessoriosMeta = const VerificationMeta(
+    'outrosAcessorios',
+  );
+  @override
+  late final GeneratedColumn<String> outrosAcessorios = GeneratedColumn<String>(
+    'outros_acessorios',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _observacoesMeta = const VerificationMeta(
+    'observacoes',
+  );
+  @override
+  late final GeneratedColumn<String> observacoes = GeneratedColumn<String>(
+    'observacoes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _motivoArquivamentoMeta =
+      const VerificationMeta('motivoArquivamento');
+  @override
+  late final GeneratedColumn<String> motivoArquivamento =
+      GeneratedColumn<String>(
+        'motivo_arquivamento',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    criadoEm,
+    criadoPor,
+    atualizadoEm,
+    atualizadoPor,
+    arquivadoEm,
+    excluidoEm,
+    versao,
+    dispositivoOrigem,
+    seqServidor,
+    clienteId,
+    enderecoId,
+    identificacao,
+    tipo,
+    fabricante,
+    material,
+    formato,
+    comprimento,
+    largura,
+    diametro,
+    profundidadeMinima,
+    profundidadeMaxima,
+    profundidadeMedia,
+    profundidadeMediaManual,
+    volumeM3,
+    memoriaCalculo,
+    sistemaTratamento,
+    revestimento,
+    tipoAgua,
+    filtragem,
+    cloracao,
+    aquecimento,
+    hidromassagem,
+    cascata,
+    iluminacao,
+    gerador,
+    outrosAcessorios,
+    observacoes,
+    motivoArquivamento,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'piscinas';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PiscinaRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('criado_em')) {
+      context.handle(
+        _criadoEmMeta,
+        criadoEm.isAcceptableOrUnknown(data['criado_em']!, _criadoEmMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_criadoEmMeta);
+    }
+    if (data.containsKey('criado_por')) {
+      context.handle(
+        _criadoPorMeta,
+        criadoPor.isAcceptableOrUnknown(data['criado_por']!, _criadoPorMeta),
+      );
+    }
+    if (data.containsKey('atualizado_em')) {
+      context.handle(
+        _atualizadoEmMeta,
+        atualizadoEm.isAcceptableOrUnknown(
+          data['atualizado_em']!,
+          _atualizadoEmMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_atualizadoEmMeta);
+    }
+    if (data.containsKey('atualizado_por')) {
+      context.handle(
+        _atualizadoPorMeta,
+        atualizadoPor.isAcceptableOrUnknown(
+          data['atualizado_por']!,
+          _atualizadoPorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('arquivado_em')) {
+      context.handle(
+        _arquivadoEmMeta,
+        arquivadoEm.isAcceptableOrUnknown(
+          data['arquivado_em']!,
+          _arquivadoEmMeta,
+        ),
+      );
+    }
+    if (data.containsKey('excluido_em')) {
+      context.handle(
+        _excluidoEmMeta,
+        excluidoEm.isAcceptableOrUnknown(data['excluido_em']!, _excluidoEmMeta),
+      );
+    }
+    if (data.containsKey('versao')) {
+      context.handle(
+        _versaoMeta,
+        versao.isAcceptableOrUnknown(data['versao']!, _versaoMeta),
+      );
+    }
+    if (data.containsKey('dispositivo_origem')) {
+      context.handle(
+        _dispositivoOrigemMeta,
+        dispositivoOrigem.isAcceptableOrUnknown(
+          data['dispositivo_origem']!,
+          _dispositivoOrigemMeta,
+        ),
+      );
+    }
+    if (data.containsKey('seq_servidor')) {
+      context.handle(
+        _seqServidorMeta,
+        seqServidor.isAcceptableOrUnknown(
+          data['seq_servidor']!,
+          _seqServidorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cliente_id')) {
+      context.handle(
+        _clienteIdMeta,
+        clienteId.isAcceptableOrUnknown(data['cliente_id']!, _clienteIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_clienteIdMeta);
+    }
+    if (data.containsKey('endereco_id')) {
+      context.handle(
+        _enderecoIdMeta,
+        enderecoId.isAcceptableOrUnknown(data['endereco_id']!, _enderecoIdMeta),
+      );
+    }
+    if (data.containsKey('identificacao')) {
+      context.handle(
+        _identificacaoMeta,
+        identificacao.isAcceptableOrUnknown(
+          data['identificacao']!,
+          _identificacaoMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_identificacaoMeta);
+    }
+    if (data.containsKey('tipo')) {
+      context.handle(
+        _tipoMeta,
+        tipo.isAcceptableOrUnknown(data['tipo']!, _tipoMeta),
+      );
+    }
+    if (data.containsKey('fabricante')) {
+      context.handle(
+        _fabricanteMeta,
+        fabricante.isAcceptableOrUnknown(data['fabricante']!, _fabricanteMeta),
+      );
+    }
+    if (data.containsKey('material')) {
+      context.handle(
+        _materialMeta,
+        material.isAcceptableOrUnknown(data['material']!, _materialMeta),
+      );
+    }
+    if (data.containsKey('formato')) {
+      context.handle(
+        _formatoMeta,
+        formato.isAcceptableOrUnknown(data['formato']!, _formatoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_formatoMeta);
+    }
+    if (data.containsKey('comprimento')) {
+      context.handle(
+        _comprimentoMeta,
+        comprimento.isAcceptableOrUnknown(
+          data['comprimento']!,
+          _comprimentoMeta,
+        ),
+      );
+    }
+    if (data.containsKey('largura')) {
+      context.handle(
+        _larguraMeta,
+        largura.isAcceptableOrUnknown(data['largura']!, _larguraMeta),
+      );
+    }
+    if (data.containsKey('diametro')) {
+      context.handle(
+        _diametroMeta,
+        diametro.isAcceptableOrUnknown(data['diametro']!, _diametroMeta),
+      );
+    }
+    if (data.containsKey('profundidade_minima')) {
+      context.handle(
+        _profundidadeMinimaMeta,
+        profundidadeMinima.isAcceptableOrUnknown(
+          data['profundidade_minima']!,
+          _profundidadeMinimaMeta,
+        ),
+      );
+    }
+    if (data.containsKey('profundidade_maxima')) {
+      context.handle(
+        _profundidadeMaximaMeta,
+        profundidadeMaxima.isAcceptableOrUnknown(
+          data['profundidade_maxima']!,
+          _profundidadeMaximaMeta,
+        ),
+      );
+    }
+    if (data.containsKey('profundidade_media')) {
+      context.handle(
+        _profundidadeMediaMeta,
+        profundidadeMedia.isAcceptableOrUnknown(
+          data['profundidade_media']!,
+          _profundidadeMediaMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_profundidadeMediaMeta);
+    }
+    if (data.containsKey('profundidade_media_manual')) {
+      context.handle(
+        _profundidadeMediaManualMeta,
+        profundidadeMediaManual.isAcceptableOrUnknown(
+          data['profundidade_media_manual']!,
+          _profundidadeMediaManualMeta,
+        ),
+      );
+    }
+    if (data.containsKey('volume_m3')) {
+      context.handle(
+        _volumeM3Meta,
+        volumeM3.isAcceptableOrUnknown(data['volume_m3']!, _volumeM3Meta),
+      );
+    } else if (isInserting) {
+      context.missing(_volumeM3Meta);
+    }
+    if (data.containsKey('memoria_calculo')) {
+      context.handle(
+        _memoriaCalculoMeta,
+        memoriaCalculo.isAcceptableOrUnknown(
+          data['memoria_calculo']!,
+          _memoriaCalculoMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_memoriaCalculoMeta);
+    }
+    if (data.containsKey('sistema_tratamento')) {
+      context.handle(
+        _sistemaTratamentoMeta,
+        sistemaTratamento.isAcceptableOrUnknown(
+          data['sistema_tratamento']!,
+          _sistemaTratamentoMeta,
+        ),
+      );
+    }
+    if (data.containsKey('revestimento')) {
+      context.handle(
+        _revestimentoMeta,
+        revestimento.isAcceptableOrUnknown(
+          data['revestimento']!,
+          _revestimentoMeta,
+        ),
+      );
+    }
+    if (data.containsKey('tipo_agua')) {
+      context.handle(
+        _tipoAguaMeta,
+        tipoAgua.isAcceptableOrUnknown(data['tipo_agua']!, _tipoAguaMeta),
+      );
+    }
+    if (data.containsKey('filtragem')) {
+      context.handle(
+        _filtragemMeta,
+        filtragem.isAcceptableOrUnknown(data['filtragem']!, _filtragemMeta),
+      );
+    }
+    if (data.containsKey('cloracao')) {
+      context.handle(
+        _cloracaoMeta,
+        cloracao.isAcceptableOrUnknown(data['cloracao']!, _cloracaoMeta),
+      );
+    }
+    if (data.containsKey('aquecimento')) {
+      context.handle(
+        _aquecimentoMeta,
+        aquecimento.isAcceptableOrUnknown(
+          data['aquecimento']!,
+          _aquecimentoMeta,
+        ),
+      );
+    }
+    if (data.containsKey('hidromassagem')) {
+      context.handle(
+        _hidromassagemMeta,
+        hidromassagem.isAcceptableOrUnknown(
+          data['hidromassagem']!,
+          _hidromassagemMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cascata')) {
+      context.handle(
+        _cascataMeta,
+        cascata.isAcceptableOrUnknown(data['cascata']!, _cascataMeta),
+      );
+    }
+    if (data.containsKey('iluminacao')) {
+      context.handle(
+        _iluminacaoMeta,
+        iluminacao.isAcceptableOrUnknown(data['iluminacao']!, _iluminacaoMeta),
+      );
+    }
+    if (data.containsKey('gerador')) {
+      context.handle(
+        _geradorMeta,
+        gerador.isAcceptableOrUnknown(data['gerador']!, _geradorMeta),
+      );
+    }
+    if (data.containsKey('outros_acessorios')) {
+      context.handle(
+        _outrosAcessoriosMeta,
+        outrosAcessorios.isAcceptableOrUnknown(
+          data['outros_acessorios']!,
+          _outrosAcessoriosMeta,
+        ),
+      );
+    }
+    if (data.containsKey('observacoes')) {
+      context.handle(
+        _observacoesMeta,
+        observacoes.isAcceptableOrUnknown(
+          data['observacoes']!,
+          _observacoesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('motivo_arquivamento')) {
+      context.handle(
+        _motivoArquivamentoMeta,
+        motivoArquivamento.isAcceptableOrUnknown(
+          data['motivo_arquivamento']!,
+          _motivoArquivamentoMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PiscinaRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PiscinaRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      criadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}criado_em'],
+      )!,
+      criadoPor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}criado_por'],
+      ),
+      atualizadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}atualizado_em'],
+      )!,
+      atualizadoPor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}atualizado_por'],
+      ),
+      arquivadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}arquivado_em'],
+      ),
+      excluidoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}excluido_em'],
+      ),
+      versao: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}versao'],
+      )!,
+      dispositivoOrigem: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dispositivo_origem'],
+      ),
+      seqServidor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seq_servidor'],
+      ),
+      clienteId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cliente_id'],
+      )!,
+      enderecoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}endereco_id'],
+      ),
+      identificacao: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}identificacao'],
+      )!,
+      tipo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tipo'],
+      ),
+      fabricante: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fabricante'],
+      ),
+      material: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}material'],
+      ),
+      formato: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}formato'],
+      )!,
+      comprimento: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}comprimento'],
+      ),
+      largura: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}largura'],
+      ),
+      diametro: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}diametro'],
+      ),
+      profundidadeMinima: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}profundidade_minima'],
+      ),
+      profundidadeMaxima: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}profundidade_maxima'],
+      ),
+      profundidadeMedia: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}profundidade_media'],
+      )!,
+      profundidadeMediaManual: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}profundidade_media_manual'],
+      )!,
+      volumeM3: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}volume_m3'],
+      )!,
+      memoriaCalculo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}memoria_calculo'],
+      )!,
+      sistemaTratamento: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sistema_tratamento'],
+      ),
+      revestimento: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}revestimento'],
+      ),
+      tipoAgua: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tipo_agua'],
+      ),
+      filtragem: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}filtragem'],
+      ),
+      cloracao: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cloracao'],
+      ),
+      aquecimento: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}aquecimento'],
+      ),
+      hidromassagem: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}hidromassagem'],
+      )!,
+      cascata: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}cascata'],
+      )!,
+      iluminacao: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}iluminacao'],
+      )!,
+      gerador: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}gerador'],
+      )!,
+      outrosAcessorios: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}outros_acessorios'],
+      ),
+      observacoes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}observacoes'],
+      ),
+      motivoArquivamento: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}motivo_arquivamento'],
+      ),
+    );
+  }
+
+  @override
+  $PiscinasTable createAlias(String alias) {
+    return $PiscinasTable(attachedDatabase, alias);
+  }
+}
+
+class PiscinaRow extends DataClass implements Insertable<PiscinaRow> {
+  /// Identificador universal (UUID v7) gerado onde o registro nasce.
+  final String id;
+  final DateTime criadoEm;
+  final String? criadoPor;
+  final DateTime atualizadoEm;
+  final String? atualizadoPor;
+
+  /// Registro arquivado continua existindo e pode ser restaurado.
+  final DateTime? arquivadoEm;
+
+  /// Exclusão lógica (lápide) — usada pela sincronização e auditoria.
+  final DateTime? excluidoEm;
+
+  /// Incrementada a cada alteração; base da detecção de conflitos.
+  final int versao;
+
+  /// Dispositivo onde o registro foi criado.
+  final String? dispositivoOrigem;
+
+  /// Ordem de gravação no banco central (preenchida pelo PC).
+  final int? seqServidor;
+  final String clienteId;
+
+  /// Endereço onde fica a piscina, quando não é o endereço principal do
+  /// cliente (ex.: casa de praia). Nulo = endereço principal.
+  final String? enderecoId;
+
+  /// Nome da piscina dentro do cliente (ex.: "Piscina principal").
+  final String identificacao;
+  final String? tipo;
+  final String? fabricante;
+  final String? material;
+
+  /// `RETANGULAR`, `QUADRADA`, `CIRCULAR` ou `OVAL`.
+  final String formato;
+
+  /// Comprimento (na quadrada, o lado), em metros.
+  final double? comprimento;
+  final double? largura;
+  final double? diametro;
+  final double? profundidadeMinima;
+  final double? profundidadeMaxima;
+
+  /// Profundidade média usada no cálculo (calculada ou informada).
+  final double profundidadeMedia;
+
+  /// Verdadeiro quando a profundidade média foi informada manualmente.
+  final bool profundidadeMediaManual;
+
+  /// Volume calculado, em m³.
+  final double volumeM3;
+
+  /// Conta mostrada ao usuário para conferência.
+  final String memoriaCalculo;
+  final String? sistemaTratamento;
+  final String? revestimento;
+  final String? tipoAgua;
+  final String? filtragem;
+  final String? cloracao;
+  final String? aquecimento;
+  final bool hidromassagem;
+  final bool cascata;
+  final bool iluminacao;
+  final bool gerador;
+  final String? outrosAcessorios;
+  final String? observacoes;
+
+  /// Motivo informado ao desativar.
+  final String? motivoArquivamento;
+  const PiscinaRow({
+    required this.id,
+    required this.criadoEm,
+    this.criadoPor,
+    required this.atualizadoEm,
+    this.atualizadoPor,
+    this.arquivadoEm,
+    this.excluidoEm,
+    required this.versao,
+    this.dispositivoOrigem,
+    this.seqServidor,
+    required this.clienteId,
+    this.enderecoId,
+    required this.identificacao,
+    this.tipo,
+    this.fabricante,
+    this.material,
+    required this.formato,
+    this.comprimento,
+    this.largura,
+    this.diametro,
+    this.profundidadeMinima,
+    this.profundidadeMaxima,
+    required this.profundidadeMedia,
+    required this.profundidadeMediaManual,
+    required this.volumeM3,
+    required this.memoriaCalculo,
+    this.sistemaTratamento,
+    this.revestimento,
+    this.tipoAgua,
+    this.filtragem,
+    this.cloracao,
+    this.aquecimento,
+    required this.hidromassagem,
+    required this.cascata,
+    required this.iluminacao,
+    required this.gerador,
+    this.outrosAcessorios,
+    this.observacoes,
+    this.motivoArquivamento,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['criado_em'] = Variable<DateTime>(criadoEm);
+    if (!nullToAbsent || criadoPor != null) {
+      map['criado_por'] = Variable<String>(criadoPor);
+    }
+    map['atualizado_em'] = Variable<DateTime>(atualizadoEm);
+    if (!nullToAbsent || atualizadoPor != null) {
+      map['atualizado_por'] = Variable<String>(atualizadoPor);
+    }
+    if (!nullToAbsent || arquivadoEm != null) {
+      map['arquivado_em'] = Variable<DateTime>(arquivadoEm);
+    }
+    if (!nullToAbsent || excluidoEm != null) {
+      map['excluido_em'] = Variable<DateTime>(excluidoEm);
+    }
+    map['versao'] = Variable<int>(versao);
+    if (!nullToAbsent || dispositivoOrigem != null) {
+      map['dispositivo_origem'] = Variable<String>(dispositivoOrigem);
+    }
+    if (!nullToAbsent || seqServidor != null) {
+      map['seq_servidor'] = Variable<int>(seqServidor);
+    }
+    map['cliente_id'] = Variable<String>(clienteId);
+    if (!nullToAbsent || enderecoId != null) {
+      map['endereco_id'] = Variable<String>(enderecoId);
+    }
+    map['identificacao'] = Variable<String>(identificacao);
+    if (!nullToAbsent || tipo != null) {
+      map['tipo'] = Variable<String>(tipo);
+    }
+    if (!nullToAbsent || fabricante != null) {
+      map['fabricante'] = Variable<String>(fabricante);
+    }
+    if (!nullToAbsent || material != null) {
+      map['material'] = Variable<String>(material);
+    }
+    map['formato'] = Variable<String>(formato);
+    if (!nullToAbsent || comprimento != null) {
+      map['comprimento'] = Variable<double>(comprimento);
+    }
+    if (!nullToAbsent || largura != null) {
+      map['largura'] = Variable<double>(largura);
+    }
+    if (!nullToAbsent || diametro != null) {
+      map['diametro'] = Variable<double>(diametro);
+    }
+    if (!nullToAbsent || profundidadeMinima != null) {
+      map['profundidade_minima'] = Variable<double>(profundidadeMinima);
+    }
+    if (!nullToAbsent || profundidadeMaxima != null) {
+      map['profundidade_maxima'] = Variable<double>(profundidadeMaxima);
+    }
+    map['profundidade_media'] = Variable<double>(profundidadeMedia);
+    map['profundidade_media_manual'] = Variable<bool>(profundidadeMediaManual);
+    map['volume_m3'] = Variable<double>(volumeM3);
+    map['memoria_calculo'] = Variable<String>(memoriaCalculo);
+    if (!nullToAbsent || sistemaTratamento != null) {
+      map['sistema_tratamento'] = Variable<String>(sistemaTratamento);
+    }
+    if (!nullToAbsent || revestimento != null) {
+      map['revestimento'] = Variable<String>(revestimento);
+    }
+    if (!nullToAbsent || tipoAgua != null) {
+      map['tipo_agua'] = Variable<String>(tipoAgua);
+    }
+    if (!nullToAbsent || filtragem != null) {
+      map['filtragem'] = Variable<String>(filtragem);
+    }
+    if (!nullToAbsent || cloracao != null) {
+      map['cloracao'] = Variable<String>(cloracao);
+    }
+    if (!nullToAbsent || aquecimento != null) {
+      map['aquecimento'] = Variable<String>(aquecimento);
+    }
+    map['hidromassagem'] = Variable<bool>(hidromassagem);
+    map['cascata'] = Variable<bool>(cascata);
+    map['iluminacao'] = Variable<bool>(iluminacao);
+    map['gerador'] = Variable<bool>(gerador);
+    if (!nullToAbsent || outrosAcessorios != null) {
+      map['outros_acessorios'] = Variable<String>(outrosAcessorios);
+    }
+    if (!nullToAbsent || observacoes != null) {
+      map['observacoes'] = Variable<String>(observacoes);
+    }
+    if (!nullToAbsent || motivoArquivamento != null) {
+      map['motivo_arquivamento'] = Variable<String>(motivoArquivamento);
+    }
+    return map;
+  }
+
+  PiscinasCompanion toCompanion(bool nullToAbsent) {
+    return PiscinasCompanion(
+      id: Value(id),
+      criadoEm: Value(criadoEm),
+      criadoPor: criadoPor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(criadoPor),
+      atualizadoEm: Value(atualizadoEm),
+      atualizadoPor: atualizadoPor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(atualizadoPor),
+      arquivadoEm: arquivadoEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(arquivadoEm),
+      excluidoEm: excluidoEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(excluidoEm),
+      versao: Value(versao),
+      dispositivoOrigem: dispositivoOrigem == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dispositivoOrigem),
+      seqServidor: seqServidor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(seqServidor),
+      clienteId: Value(clienteId),
+      enderecoId: enderecoId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(enderecoId),
+      identificacao: Value(identificacao),
+      tipo: tipo == null && nullToAbsent ? const Value.absent() : Value(tipo),
+      fabricante: fabricante == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fabricante),
+      material: material == null && nullToAbsent
+          ? const Value.absent()
+          : Value(material),
+      formato: Value(formato),
+      comprimento: comprimento == null && nullToAbsent
+          ? const Value.absent()
+          : Value(comprimento),
+      largura: largura == null && nullToAbsent
+          ? const Value.absent()
+          : Value(largura),
+      diametro: diametro == null && nullToAbsent
+          ? const Value.absent()
+          : Value(diametro),
+      profundidadeMinima: profundidadeMinima == null && nullToAbsent
+          ? const Value.absent()
+          : Value(profundidadeMinima),
+      profundidadeMaxima: profundidadeMaxima == null && nullToAbsent
+          ? const Value.absent()
+          : Value(profundidadeMaxima),
+      profundidadeMedia: Value(profundidadeMedia),
+      profundidadeMediaManual: Value(profundidadeMediaManual),
+      volumeM3: Value(volumeM3),
+      memoriaCalculo: Value(memoriaCalculo),
+      sistemaTratamento: sistemaTratamento == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sistemaTratamento),
+      revestimento: revestimento == null && nullToAbsent
+          ? const Value.absent()
+          : Value(revestimento),
+      tipoAgua: tipoAgua == null && nullToAbsent
+          ? const Value.absent()
+          : Value(tipoAgua),
+      filtragem: filtragem == null && nullToAbsent
+          ? const Value.absent()
+          : Value(filtragem),
+      cloracao: cloracao == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cloracao),
+      aquecimento: aquecimento == null && nullToAbsent
+          ? const Value.absent()
+          : Value(aquecimento),
+      hidromassagem: Value(hidromassagem),
+      cascata: Value(cascata),
+      iluminacao: Value(iluminacao),
+      gerador: Value(gerador),
+      outrosAcessorios: outrosAcessorios == null && nullToAbsent
+          ? const Value.absent()
+          : Value(outrosAcessorios),
+      observacoes: observacoes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(observacoes),
+      motivoArquivamento: motivoArquivamento == null && nullToAbsent
+          ? const Value.absent()
+          : Value(motivoArquivamento),
+    );
+  }
+
+  factory PiscinaRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PiscinaRow(
+      id: serializer.fromJson<String>(json['id']),
+      criadoEm: serializer.fromJson<DateTime>(json['criadoEm']),
+      criadoPor: serializer.fromJson<String?>(json['criadoPor']),
+      atualizadoEm: serializer.fromJson<DateTime>(json['atualizadoEm']),
+      atualizadoPor: serializer.fromJson<String?>(json['atualizadoPor']),
+      arquivadoEm: serializer.fromJson<DateTime?>(json['arquivadoEm']),
+      excluidoEm: serializer.fromJson<DateTime?>(json['excluidoEm']),
+      versao: serializer.fromJson<int>(json['versao']),
+      dispositivoOrigem: serializer.fromJson<String?>(
+        json['dispositivoOrigem'],
+      ),
+      seqServidor: serializer.fromJson<int?>(json['seqServidor']),
+      clienteId: serializer.fromJson<String>(json['clienteId']),
+      enderecoId: serializer.fromJson<String?>(json['enderecoId']),
+      identificacao: serializer.fromJson<String>(json['identificacao']),
+      tipo: serializer.fromJson<String?>(json['tipo']),
+      fabricante: serializer.fromJson<String?>(json['fabricante']),
+      material: serializer.fromJson<String?>(json['material']),
+      formato: serializer.fromJson<String>(json['formato']),
+      comprimento: serializer.fromJson<double?>(json['comprimento']),
+      largura: serializer.fromJson<double?>(json['largura']),
+      diametro: serializer.fromJson<double?>(json['diametro']),
+      profundidadeMinima: serializer.fromJson<double?>(
+        json['profundidadeMinima'],
+      ),
+      profundidadeMaxima: serializer.fromJson<double?>(
+        json['profundidadeMaxima'],
+      ),
+      profundidadeMedia: serializer.fromJson<double>(json['profundidadeMedia']),
+      profundidadeMediaManual: serializer.fromJson<bool>(
+        json['profundidadeMediaManual'],
+      ),
+      volumeM3: serializer.fromJson<double>(json['volumeM3']),
+      memoriaCalculo: serializer.fromJson<String>(json['memoriaCalculo']),
+      sistemaTratamento: serializer.fromJson<String?>(
+        json['sistemaTratamento'],
+      ),
+      revestimento: serializer.fromJson<String?>(json['revestimento']),
+      tipoAgua: serializer.fromJson<String?>(json['tipoAgua']),
+      filtragem: serializer.fromJson<String?>(json['filtragem']),
+      cloracao: serializer.fromJson<String?>(json['cloracao']),
+      aquecimento: serializer.fromJson<String?>(json['aquecimento']),
+      hidromassagem: serializer.fromJson<bool>(json['hidromassagem']),
+      cascata: serializer.fromJson<bool>(json['cascata']),
+      iluminacao: serializer.fromJson<bool>(json['iluminacao']),
+      gerador: serializer.fromJson<bool>(json['gerador']),
+      outrosAcessorios: serializer.fromJson<String?>(json['outrosAcessorios']),
+      observacoes: serializer.fromJson<String?>(json['observacoes']),
+      motivoArquivamento: serializer.fromJson<String?>(
+        json['motivoArquivamento'],
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'criadoEm': serializer.toJson<DateTime>(criadoEm),
+      'criadoPor': serializer.toJson<String?>(criadoPor),
+      'atualizadoEm': serializer.toJson<DateTime>(atualizadoEm),
+      'atualizadoPor': serializer.toJson<String?>(atualizadoPor),
+      'arquivadoEm': serializer.toJson<DateTime?>(arquivadoEm),
+      'excluidoEm': serializer.toJson<DateTime?>(excluidoEm),
+      'versao': serializer.toJson<int>(versao),
+      'dispositivoOrigem': serializer.toJson<String?>(dispositivoOrigem),
+      'seqServidor': serializer.toJson<int?>(seqServidor),
+      'clienteId': serializer.toJson<String>(clienteId),
+      'enderecoId': serializer.toJson<String?>(enderecoId),
+      'identificacao': serializer.toJson<String>(identificacao),
+      'tipo': serializer.toJson<String?>(tipo),
+      'fabricante': serializer.toJson<String?>(fabricante),
+      'material': serializer.toJson<String?>(material),
+      'formato': serializer.toJson<String>(formato),
+      'comprimento': serializer.toJson<double?>(comprimento),
+      'largura': serializer.toJson<double?>(largura),
+      'diametro': serializer.toJson<double?>(diametro),
+      'profundidadeMinima': serializer.toJson<double?>(profundidadeMinima),
+      'profundidadeMaxima': serializer.toJson<double?>(profundidadeMaxima),
+      'profundidadeMedia': serializer.toJson<double>(profundidadeMedia),
+      'profundidadeMediaManual': serializer.toJson<bool>(
+        profundidadeMediaManual,
+      ),
+      'volumeM3': serializer.toJson<double>(volumeM3),
+      'memoriaCalculo': serializer.toJson<String>(memoriaCalculo),
+      'sistemaTratamento': serializer.toJson<String?>(sistemaTratamento),
+      'revestimento': serializer.toJson<String?>(revestimento),
+      'tipoAgua': serializer.toJson<String?>(tipoAgua),
+      'filtragem': serializer.toJson<String?>(filtragem),
+      'cloracao': serializer.toJson<String?>(cloracao),
+      'aquecimento': serializer.toJson<String?>(aquecimento),
+      'hidromassagem': serializer.toJson<bool>(hidromassagem),
+      'cascata': serializer.toJson<bool>(cascata),
+      'iluminacao': serializer.toJson<bool>(iluminacao),
+      'gerador': serializer.toJson<bool>(gerador),
+      'outrosAcessorios': serializer.toJson<String?>(outrosAcessorios),
+      'observacoes': serializer.toJson<String?>(observacoes),
+      'motivoArquivamento': serializer.toJson<String?>(motivoArquivamento),
+    };
+  }
+
+  PiscinaRow copyWith({
+    String? id,
+    DateTime? criadoEm,
+    Value<String?> criadoPor = const Value.absent(),
+    DateTime? atualizadoEm,
+    Value<String?> atualizadoPor = const Value.absent(),
+    Value<DateTime?> arquivadoEm = const Value.absent(),
+    Value<DateTime?> excluidoEm = const Value.absent(),
+    int? versao,
+    Value<String?> dispositivoOrigem = const Value.absent(),
+    Value<int?> seqServidor = const Value.absent(),
+    String? clienteId,
+    Value<String?> enderecoId = const Value.absent(),
+    String? identificacao,
+    Value<String?> tipo = const Value.absent(),
+    Value<String?> fabricante = const Value.absent(),
+    Value<String?> material = const Value.absent(),
+    String? formato,
+    Value<double?> comprimento = const Value.absent(),
+    Value<double?> largura = const Value.absent(),
+    Value<double?> diametro = const Value.absent(),
+    Value<double?> profundidadeMinima = const Value.absent(),
+    Value<double?> profundidadeMaxima = const Value.absent(),
+    double? profundidadeMedia,
+    bool? profundidadeMediaManual,
+    double? volumeM3,
+    String? memoriaCalculo,
+    Value<String?> sistemaTratamento = const Value.absent(),
+    Value<String?> revestimento = const Value.absent(),
+    Value<String?> tipoAgua = const Value.absent(),
+    Value<String?> filtragem = const Value.absent(),
+    Value<String?> cloracao = const Value.absent(),
+    Value<String?> aquecimento = const Value.absent(),
+    bool? hidromassagem,
+    bool? cascata,
+    bool? iluminacao,
+    bool? gerador,
+    Value<String?> outrosAcessorios = const Value.absent(),
+    Value<String?> observacoes = const Value.absent(),
+    Value<String?> motivoArquivamento = const Value.absent(),
+  }) => PiscinaRow(
+    id: id ?? this.id,
+    criadoEm: criadoEm ?? this.criadoEm,
+    criadoPor: criadoPor.present ? criadoPor.value : this.criadoPor,
+    atualizadoEm: atualizadoEm ?? this.atualizadoEm,
+    atualizadoPor: atualizadoPor.present
+        ? atualizadoPor.value
+        : this.atualizadoPor,
+    arquivadoEm: arquivadoEm.present ? arquivadoEm.value : this.arquivadoEm,
+    excluidoEm: excluidoEm.present ? excluidoEm.value : this.excluidoEm,
+    versao: versao ?? this.versao,
+    dispositivoOrigem: dispositivoOrigem.present
+        ? dispositivoOrigem.value
+        : this.dispositivoOrigem,
+    seqServidor: seqServidor.present ? seqServidor.value : this.seqServidor,
+    clienteId: clienteId ?? this.clienteId,
+    enderecoId: enderecoId.present ? enderecoId.value : this.enderecoId,
+    identificacao: identificacao ?? this.identificacao,
+    tipo: tipo.present ? tipo.value : this.tipo,
+    fabricante: fabricante.present ? fabricante.value : this.fabricante,
+    material: material.present ? material.value : this.material,
+    formato: formato ?? this.formato,
+    comprimento: comprimento.present ? comprimento.value : this.comprimento,
+    largura: largura.present ? largura.value : this.largura,
+    diametro: diametro.present ? diametro.value : this.diametro,
+    profundidadeMinima: profundidadeMinima.present
+        ? profundidadeMinima.value
+        : this.profundidadeMinima,
+    profundidadeMaxima: profundidadeMaxima.present
+        ? profundidadeMaxima.value
+        : this.profundidadeMaxima,
+    profundidadeMedia: profundidadeMedia ?? this.profundidadeMedia,
+    profundidadeMediaManual:
+        profundidadeMediaManual ?? this.profundidadeMediaManual,
+    volumeM3: volumeM3 ?? this.volumeM3,
+    memoriaCalculo: memoriaCalculo ?? this.memoriaCalculo,
+    sistemaTratamento: sistemaTratamento.present
+        ? sistemaTratamento.value
+        : this.sistemaTratamento,
+    revestimento: revestimento.present ? revestimento.value : this.revestimento,
+    tipoAgua: tipoAgua.present ? tipoAgua.value : this.tipoAgua,
+    filtragem: filtragem.present ? filtragem.value : this.filtragem,
+    cloracao: cloracao.present ? cloracao.value : this.cloracao,
+    aquecimento: aquecimento.present ? aquecimento.value : this.aquecimento,
+    hidromassagem: hidromassagem ?? this.hidromassagem,
+    cascata: cascata ?? this.cascata,
+    iluminacao: iluminacao ?? this.iluminacao,
+    gerador: gerador ?? this.gerador,
+    outrosAcessorios: outrosAcessorios.present
+        ? outrosAcessorios.value
+        : this.outrosAcessorios,
+    observacoes: observacoes.present ? observacoes.value : this.observacoes,
+    motivoArquivamento: motivoArquivamento.present
+        ? motivoArquivamento.value
+        : this.motivoArquivamento,
+  );
+  PiscinaRow copyWithCompanion(PiscinasCompanion data) {
+    return PiscinaRow(
+      id: data.id.present ? data.id.value : this.id,
+      criadoEm: data.criadoEm.present ? data.criadoEm.value : this.criadoEm,
+      criadoPor: data.criadoPor.present ? data.criadoPor.value : this.criadoPor,
+      atualizadoEm: data.atualizadoEm.present
+          ? data.atualizadoEm.value
+          : this.atualizadoEm,
+      atualizadoPor: data.atualizadoPor.present
+          ? data.atualizadoPor.value
+          : this.atualizadoPor,
+      arquivadoEm: data.arquivadoEm.present
+          ? data.arquivadoEm.value
+          : this.arquivadoEm,
+      excluidoEm: data.excluidoEm.present
+          ? data.excluidoEm.value
+          : this.excluidoEm,
+      versao: data.versao.present ? data.versao.value : this.versao,
+      dispositivoOrigem: data.dispositivoOrigem.present
+          ? data.dispositivoOrigem.value
+          : this.dispositivoOrigem,
+      seqServidor: data.seqServidor.present
+          ? data.seqServidor.value
+          : this.seqServidor,
+      clienteId: data.clienteId.present ? data.clienteId.value : this.clienteId,
+      enderecoId: data.enderecoId.present
+          ? data.enderecoId.value
+          : this.enderecoId,
+      identificacao: data.identificacao.present
+          ? data.identificacao.value
+          : this.identificacao,
+      tipo: data.tipo.present ? data.tipo.value : this.tipo,
+      fabricante: data.fabricante.present
+          ? data.fabricante.value
+          : this.fabricante,
+      material: data.material.present ? data.material.value : this.material,
+      formato: data.formato.present ? data.formato.value : this.formato,
+      comprimento: data.comprimento.present
+          ? data.comprimento.value
+          : this.comprimento,
+      largura: data.largura.present ? data.largura.value : this.largura,
+      diametro: data.diametro.present ? data.diametro.value : this.diametro,
+      profundidadeMinima: data.profundidadeMinima.present
+          ? data.profundidadeMinima.value
+          : this.profundidadeMinima,
+      profundidadeMaxima: data.profundidadeMaxima.present
+          ? data.profundidadeMaxima.value
+          : this.profundidadeMaxima,
+      profundidadeMedia: data.profundidadeMedia.present
+          ? data.profundidadeMedia.value
+          : this.profundidadeMedia,
+      profundidadeMediaManual: data.profundidadeMediaManual.present
+          ? data.profundidadeMediaManual.value
+          : this.profundidadeMediaManual,
+      volumeM3: data.volumeM3.present ? data.volumeM3.value : this.volumeM3,
+      memoriaCalculo: data.memoriaCalculo.present
+          ? data.memoriaCalculo.value
+          : this.memoriaCalculo,
+      sistemaTratamento: data.sistemaTratamento.present
+          ? data.sistemaTratamento.value
+          : this.sistemaTratamento,
+      revestimento: data.revestimento.present
+          ? data.revestimento.value
+          : this.revestimento,
+      tipoAgua: data.tipoAgua.present ? data.tipoAgua.value : this.tipoAgua,
+      filtragem: data.filtragem.present ? data.filtragem.value : this.filtragem,
+      cloracao: data.cloracao.present ? data.cloracao.value : this.cloracao,
+      aquecimento: data.aquecimento.present
+          ? data.aquecimento.value
+          : this.aquecimento,
+      hidromassagem: data.hidromassagem.present
+          ? data.hidromassagem.value
+          : this.hidromassagem,
+      cascata: data.cascata.present ? data.cascata.value : this.cascata,
+      iluminacao: data.iluminacao.present
+          ? data.iluminacao.value
+          : this.iluminacao,
+      gerador: data.gerador.present ? data.gerador.value : this.gerador,
+      outrosAcessorios: data.outrosAcessorios.present
+          ? data.outrosAcessorios.value
+          : this.outrosAcessorios,
+      observacoes: data.observacoes.present
+          ? data.observacoes.value
+          : this.observacoes,
+      motivoArquivamento: data.motivoArquivamento.present
+          ? data.motivoArquivamento.value
+          : this.motivoArquivamento,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PiscinaRow(')
+          ..write('id: $id, ')
+          ..write('criadoEm: $criadoEm, ')
+          ..write('criadoPor: $criadoPor, ')
+          ..write('atualizadoEm: $atualizadoEm, ')
+          ..write('atualizadoPor: $atualizadoPor, ')
+          ..write('arquivadoEm: $arquivadoEm, ')
+          ..write('excluidoEm: $excluidoEm, ')
+          ..write('versao: $versao, ')
+          ..write('dispositivoOrigem: $dispositivoOrigem, ')
+          ..write('seqServidor: $seqServidor, ')
+          ..write('clienteId: $clienteId, ')
+          ..write('enderecoId: $enderecoId, ')
+          ..write('identificacao: $identificacao, ')
+          ..write('tipo: $tipo, ')
+          ..write('fabricante: $fabricante, ')
+          ..write('material: $material, ')
+          ..write('formato: $formato, ')
+          ..write('comprimento: $comprimento, ')
+          ..write('largura: $largura, ')
+          ..write('diametro: $diametro, ')
+          ..write('profundidadeMinima: $profundidadeMinima, ')
+          ..write('profundidadeMaxima: $profundidadeMaxima, ')
+          ..write('profundidadeMedia: $profundidadeMedia, ')
+          ..write('profundidadeMediaManual: $profundidadeMediaManual, ')
+          ..write('volumeM3: $volumeM3, ')
+          ..write('memoriaCalculo: $memoriaCalculo, ')
+          ..write('sistemaTratamento: $sistemaTratamento, ')
+          ..write('revestimento: $revestimento, ')
+          ..write('tipoAgua: $tipoAgua, ')
+          ..write('filtragem: $filtragem, ')
+          ..write('cloracao: $cloracao, ')
+          ..write('aquecimento: $aquecimento, ')
+          ..write('hidromassagem: $hidromassagem, ')
+          ..write('cascata: $cascata, ')
+          ..write('iluminacao: $iluminacao, ')
+          ..write('gerador: $gerador, ')
+          ..write('outrosAcessorios: $outrosAcessorios, ')
+          ..write('observacoes: $observacoes, ')
+          ..write('motivoArquivamento: $motivoArquivamento')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    id,
+    criadoEm,
+    criadoPor,
+    atualizadoEm,
+    atualizadoPor,
+    arquivadoEm,
+    excluidoEm,
+    versao,
+    dispositivoOrigem,
+    seqServidor,
+    clienteId,
+    enderecoId,
+    identificacao,
+    tipo,
+    fabricante,
+    material,
+    formato,
+    comprimento,
+    largura,
+    diametro,
+    profundidadeMinima,
+    profundidadeMaxima,
+    profundidadeMedia,
+    profundidadeMediaManual,
+    volumeM3,
+    memoriaCalculo,
+    sistemaTratamento,
+    revestimento,
+    tipoAgua,
+    filtragem,
+    cloracao,
+    aquecimento,
+    hidromassagem,
+    cascata,
+    iluminacao,
+    gerador,
+    outrosAcessorios,
+    observacoes,
+    motivoArquivamento,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PiscinaRow &&
+          other.id == this.id &&
+          other.criadoEm == this.criadoEm &&
+          other.criadoPor == this.criadoPor &&
+          other.atualizadoEm == this.atualizadoEm &&
+          other.atualizadoPor == this.atualizadoPor &&
+          other.arquivadoEm == this.arquivadoEm &&
+          other.excluidoEm == this.excluidoEm &&
+          other.versao == this.versao &&
+          other.dispositivoOrigem == this.dispositivoOrigem &&
+          other.seqServidor == this.seqServidor &&
+          other.clienteId == this.clienteId &&
+          other.enderecoId == this.enderecoId &&
+          other.identificacao == this.identificacao &&
+          other.tipo == this.tipo &&
+          other.fabricante == this.fabricante &&
+          other.material == this.material &&
+          other.formato == this.formato &&
+          other.comprimento == this.comprimento &&
+          other.largura == this.largura &&
+          other.diametro == this.diametro &&
+          other.profundidadeMinima == this.profundidadeMinima &&
+          other.profundidadeMaxima == this.profundidadeMaxima &&
+          other.profundidadeMedia == this.profundidadeMedia &&
+          other.profundidadeMediaManual == this.profundidadeMediaManual &&
+          other.volumeM3 == this.volumeM3 &&
+          other.memoriaCalculo == this.memoriaCalculo &&
+          other.sistemaTratamento == this.sistemaTratamento &&
+          other.revestimento == this.revestimento &&
+          other.tipoAgua == this.tipoAgua &&
+          other.filtragem == this.filtragem &&
+          other.cloracao == this.cloracao &&
+          other.aquecimento == this.aquecimento &&
+          other.hidromassagem == this.hidromassagem &&
+          other.cascata == this.cascata &&
+          other.iluminacao == this.iluminacao &&
+          other.gerador == this.gerador &&
+          other.outrosAcessorios == this.outrosAcessorios &&
+          other.observacoes == this.observacoes &&
+          other.motivoArquivamento == this.motivoArquivamento);
+}
+
+class PiscinasCompanion extends UpdateCompanion<PiscinaRow> {
+  final Value<String> id;
+  final Value<DateTime> criadoEm;
+  final Value<String?> criadoPor;
+  final Value<DateTime> atualizadoEm;
+  final Value<String?> atualizadoPor;
+  final Value<DateTime?> arquivadoEm;
+  final Value<DateTime?> excluidoEm;
+  final Value<int> versao;
+  final Value<String?> dispositivoOrigem;
+  final Value<int?> seqServidor;
+  final Value<String> clienteId;
+  final Value<String?> enderecoId;
+  final Value<String> identificacao;
+  final Value<String?> tipo;
+  final Value<String?> fabricante;
+  final Value<String?> material;
+  final Value<String> formato;
+  final Value<double?> comprimento;
+  final Value<double?> largura;
+  final Value<double?> diametro;
+  final Value<double?> profundidadeMinima;
+  final Value<double?> profundidadeMaxima;
+  final Value<double> profundidadeMedia;
+  final Value<bool> profundidadeMediaManual;
+  final Value<double> volumeM3;
+  final Value<String> memoriaCalculo;
+  final Value<String?> sistemaTratamento;
+  final Value<String?> revestimento;
+  final Value<String?> tipoAgua;
+  final Value<String?> filtragem;
+  final Value<String?> cloracao;
+  final Value<String?> aquecimento;
+  final Value<bool> hidromassagem;
+  final Value<bool> cascata;
+  final Value<bool> iluminacao;
+  final Value<bool> gerador;
+  final Value<String?> outrosAcessorios;
+  final Value<String?> observacoes;
+  final Value<String?> motivoArquivamento;
+  final Value<int> rowid;
+  const PiscinasCompanion({
+    this.id = const Value.absent(),
+    this.criadoEm = const Value.absent(),
+    this.criadoPor = const Value.absent(),
+    this.atualizadoEm = const Value.absent(),
+    this.atualizadoPor = const Value.absent(),
+    this.arquivadoEm = const Value.absent(),
+    this.excluidoEm = const Value.absent(),
+    this.versao = const Value.absent(),
+    this.dispositivoOrigem = const Value.absent(),
+    this.seqServidor = const Value.absent(),
+    this.clienteId = const Value.absent(),
+    this.enderecoId = const Value.absent(),
+    this.identificacao = const Value.absent(),
+    this.tipo = const Value.absent(),
+    this.fabricante = const Value.absent(),
+    this.material = const Value.absent(),
+    this.formato = const Value.absent(),
+    this.comprimento = const Value.absent(),
+    this.largura = const Value.absent(),
+    this.diametro = const Value.absent(),
+    this.profundidadeMinima = const Value.absent(),
+    this.profundidadeMaxima = const Value.absent(),
+    this.profundidadeMedia = const Value.absent(),
+    this.profundidadeMediaManual = const Value.absent(),
+    this.volumeM3 = const Value.absent(),
+    this.memoriaCalculo = const Value.absent(),
+    this.sistemaTratamento = const Value.absent(),
+    this.revestimento = const Value.absent(),
+    this.tipoAgua = const Value.absent(),
+    this.filtragem = const Value.absent(),
+    this.cloracao = const Value.absent(),
+    this.aquecimento = const Value.absent(),
+    this.hidromassagem = const Value.absent(),
+    this.cascata = const Value.absent(),
+    this.iluminacao = const Value.absent(),
+    this.gerador = const Value.absent(),
+    this.outrosAcessorios = const Value.absent(),
+    this.observacoes = const Value.absent(),
+    this.motivoArquivamento = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PiscinasCompanion.insert({
+    required String id,
+    required DateTime criadoEm,
+    this.criadoPor = const Value.absent(),
+    required DateTime atualizadoEm,
+    this.atualizadoPor = const Value.absent(),
+    this.arquivadoEm = const Value.absent(),
+    this.excluidoEm = const Value.absent(),
+    this.versao = const Value.absent(),
+    this.dispositivoOrigem = const Value.absent(),
+    this.seqServidor = const Value.absent(),
+    required String clienteId,
+    this.enderecoId = const Value.absent(),
+    required String identificacao,
+    this.tipo = const Value.absent(),
+    this.fabricante = const Value.absent(),
+    this.material = const Value.absent(),
+    required String formato,
+    this.comprimento = const Value.absent(),
+    this.largura = const Value.absent(),
+    this.diametro = const Value.absent(),
+    this.profundidadeMinima = const Value.absent(),
+    this.profundidadeMaxima = const Value.absent(),
+    required double profundidadeMedia,
+    this.profundidadeMediaManual = const Value.absent(),
+    required double volumeM3,
+    required String memoriaCalculo,
+    this.sistemaTratamento = const Value.absent(),
+    this.revestimento = const Value.absent(),
+    this.tipoAgua = const Value.absent(),
+    this.filtragem = const Value.absent(),
+    this.cloracao = const Value.absent(),
+    this.aquecimento = const Value.absent(),
+    this.hidromassagem = const Value.absent(),
+    this.cascata = const Value.absent(),
+    this.iluminacao = const Value.absent(),
+    this.gerador = const Value.absent(),
+    this.outrosAcessorios = const Value.absent(),
+    this.observacoes = const Value.absent(),
+    this.motivoArquivamento = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       criadoEm = Value(criadoEm),
+       atualizadoEm = Value(atualizadoEm),
+       clienteId = Value(clienteId),
+       identificacao = Value(identificacao),
+       formato = Value(formato),
+       profundidadeMedia = Value(profundidadeMedia),
+       volumeM3 = Value(volumeM3),
+       memoriaCalculo = Value(memoriaCalculo);
+  static Insertable<PiscinaRow> custom({
+    Expression<String>? id,
+    Expression<DateTime>? criadoEm,
+    Expression<String>? criadoPor,
+    Expression<DateTime>? atualizadoEm,
+    Expression<String>? atualizadoPor,
+    Expression<DateTime>? arquivadoEm,
+    Expression<DateTime>? excluidoEm,
+    Expression<int>? versao,
+    Expression<String>? dispositivoOrigem,
+    Expression<int>? seqServidor,
+    Expression<String>? clienteId,
+    Expression<String>? enderecoId,
+    Expression<String>? identificacao,
+    Expression<String>? tipo,
+    Expression<String>? fabricante,
+    Expression<String>? material,
+    Expression<String>? formato,
+    Expression<double>? comprimento,
+    Expression<double>? largura,
+    Expression<double>? diametro,
+    Expression<double>? profundidadeMinima,
+    Expression<double>? profundidadeMaxima,
+    Expression<double>? profundidadeMedia,
+    Expression<bool>? profundidadeMediaManual,
+    Expression<double>? volumeM3,
+    Expression<String>? memoriaCalculo,
+    Expression<String>? sistemaTratamento,
+    Expression<String>? revestimento,
+    Expression<String>? tipoAgua,
+    Expression<String>? filtragem,
+    Expression<String>? cloracao,
+    Expression<String>? aquecimento,
+    Expression<bool>? hidromassagem,
+    Expression<bool>? cascata,
+    Expression<bool>? iluminacao,
+    Expression<bool>? gerador,
+    Expression<String>? outrosAcessorios,
+    Expression<String>? observacoes,
+    Expression<String>? motivoArquivamento,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (criadoEm != null) 'criado_em': criadoEm,
+      if (criadoPor != null) 'criado_por': criadoPor,
+      if (atualizadoEm != null) 'atualizado_em': atualizadoEm,
+      if (atualizadoPor != null) 'atualizado_por': atualizadoPor,
+      if (arquivadoEm != null) 'arquivado_em': arquivadoEm,
+      if (excluidoEm != null) 'excluido_em': excluidoEm,
+      if (versao != null) 'versao': versao,
+      if (dispositivoOrigem != null) 'dispositivo_origem': dispositivoOrigem,
+      if (seqServidor != null) 'seq_servidor': seqServidor,
+      if (clienteId != null) 'cliente_id': clienteId,
+      if (enderecoId != null) 'endereco_id': enderecoId,
+      if (identificacao != null) 'identificacao': identificacao,
+      if (tipo != null) 'tipo': tipo,
+      if (fabricante != null) 'fabricante': fabricante,
+      if (material != null) 'material': material,
+      if (formato != null) 'formato': formato,
+      if (comprimento != null) 'comprimento': comprimento,
+      if (largura != null) 'largura': largura,
+      if (diametro != null) 'diametro': diametro,
+      if (profundidadeMinima != null) 'profundidade_minima': profundidadeMinima,
+      if (profundidadeMaxima != null) 'profundidade_maxima': profundidadeMaxima,
+      if (profundidadeMedia != null) 'profundidade_media': profundidadeMedia,
+      if (profundidadeMediaManual != null)
+        'profundidade_media_manual': profundidadeMediaManual,
+      if (volumeM3 != null) 'volume_m3': volumeM3,
+      if (memoriaCalculo != null) 'memoria_calculo': memoriaCalculo,
+      if (sistemaTratamento != null) 'sistema_tratamento': sistemaTratamento,
+      if (revestimento != null) 'revestimento': revestimento,
+      if (tipoAgua != null) 'tipo_agua': tipoAgua,
+      if (filtragem != null) 'filtragem': filtragem,
+      if (cloracao != null) 'cloracao': cloracao,
+      if (aquecimento != null) 'aquecimento': aquecimento,
+      if (hidromassagem != null) 'hidromassagem': hidromassagem,
+      if (cascata != null) 'cascata': cascata,
+      if (iluminacao != null) 'iluminacao': iluminacao,
+      if (gerador != null) 'gerador': gerador,
+      if (outrosAcessorios != null) 'outros_acessorios': outrosAcessorios,
+      if (observacoes != null) 'observacoes': observacoes,
+      if (motivoArquivamento != null) 'motivo_arquivamento': motivoArquivamento,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PiscinasCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? criadoEm,
+    Value<String?>? criadoPor,
+    Value<DateTime>? atualizadoEm,
+    Value<String?>? atualizadoPor,
+    Value<DateTime?>? arquivadoEm,
+    Value<DateTime?>? excluidoEm,
+    Value<int>? versao,
+    Value<String?>? dispositivoOrigem,
+    Value<int?>? seqServidor,
+    Value<String>? clienteId,
+    Value<String?>? enderecoId,
+    Value<String>? identificacao,
+    Value<String?>? tipo,
+    Value<String?>? fabricante,
+    Value<String?>? material,
+    Value<String>? formato,
+    Value<double?>? comprimento,
+    Value<double?>? largura,
+    Value<double?>? diametro,
+    Value<double?>? profundidadeMinima,
+    Value<double?>? profundidadeMaxima,
+    Value<double>? profundidadeMedia,
+    Value<bool>? profundidadeMediaManual,
+    Value<double>? volumeM3,
+    Value<String>? memoriaCalculo,
+    Value<String?>? sistemaTratamento,
+    Value<String?>? revestimento,
+    Value<String?>? tipoAgua,
+    Value<String?>? filtragem,
+    Value<String?>? cloracao,
+    Value<String?>? aquecimento,
+    Value<bool>? hidromassagem,
+    Value<bool>? cascata,
+    Value<bool>? iluminacao,
+    Value<bool>? gerador,
+    Value<String?>? outrosAcessorios,
+    Value<String?>? observacoes,
+    Value<String?>? motivoArquivamento,
+    Value<int>? rowid,
+  }) {
+    return PiscinasCompanion(
+      id: id ?? this.id,
+      criadoEm: criadoEm ?? this.criadoEm,
+      criadoPor: criadoPor ?? this.criadoPor,
+      atualizadoEm: atualizadoEm ?? this.atualizadoEm,
+      atualizadoPor: atualizadoPor ?? this.atualizadoPor,
+      arquivadoEm: arquivadoEm ?? this.arquivadoEm,
+      excluidoEm: excluidoEm ?? this.excluidoEm,
+      versao: versao ?? this.versao,
+      dispositivoOrigem: dispositivoOrigem ?? this.dispositivoOrigem,
+      seqServidor: seqServidor ?? this.seqServidor,
+      clienteId: clienteId ?? this.clienteId,
+      enderecoId: enderecoId ?? this.enderecoId,
+      identificacao: identificacao ?? this.identificacao,
+      tipo: tipo ?? this.tipo,
+      fabricante: fabricante ?? this.fabricante,
+      material: material ?? this.material,
+      formato: formato ?? this.formato,
+      comprimento: comprimento ?? this.comprimento,
+      largura: largura ?? this.largura,
+      diametro: diametro ?? this.diametro,
+      profundidadeMinima: profundidadeMinima ?? this.profundidadeMinima,
+      profundidadeMaxima: profundidadeMaxima ?? this.profundidadeMaxima,
+      profundidadeMedia: profundidadeMedia ?? this.profundidadeMedia,
+      profundidadeMediaManual:
+          profundidadeMediaManual ?? this.profundidadeMediaManual,
+      volumeM3: volumeM3 ?? this.volumeM3,
+      memoriaCalculo: memoriaCalculo ?? this.memoriaCalculo,
+      sistemaTratamento: sistemaTratamento ?? this.sistemaTratamento,
+      revestimento: revestimento ?? this.revestimento,
+      tipoAgua: tipoAgua ?? this.tipoAgua,
+      filtragem: filtragem ?? this.filtragem,
+      cloracao: cloracao ?? this.cloracao,
+      aquecimento: aquecimento ?? this.aquecimento,
+      hidromassagem: hidromassagem ?? this.hidromassagem,
+      cascata: cascata ?? this.cascata,
+      iluminacao: iluminacao ?? this.iluminacao,
+      gerador: gerador ?? this.gerador,
+      outrosAcessorios: outrosAcessorios ?? this.outrosAcessorios,
+      observacoes: observacoes ?? this.observacoes,
+      motivoArquivamento: motivoArquivamento ?? this.motivoArquivamento,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (criadoEm.present) {
+      map['criado_em'] = Variable<DateTime>(criadoEm.value);
+    }
+    if (criadoPor.present) {
+      map['criado_por'] = Variable<String>(criadoPor.value);
+    }
+    if (atualizadoEm.present) {
+      map['atualizado_em'] = Variable<DateTime>(atualizadoEm.value);
+    }
+    if (atualizadoPor.present) {
+      map['atualizado_por'] = Variable<String>(atualizadoPor.value);
+    }
+    if (arquivadoEm.present) {
+      map['arquivado_em'] = Variable<DateTime>(arquivadoEm.value);
+    }
+    if (excluidoEm.present) {
+      map['excluido_em'] = Variable<DateTime>(excluidoEm.value);
+    }
+    if (versao.present) {
+      map['versao'] = Variable<int>(versao.value);
+    }
+    if (dispositivoOrigem.present) {
+      map['dispositivo_origem'] = Variable<String>(dispositivoOrigem.value);
+    }
+    if (seqServidor.present) {
+      map['seq_servidor'] = Variable<int>(seqServidor.value);
+    }
+    if (clienteId.present) {
+      map['cliente_id'] = Variable<String>(clienteId.value);
+    }
+    if (enderecoId.present) {
+      map['endereco_id'] = Variable<String>(enderecoId.value);
+    }
+    if (identificacao.present) {
+      map['identificacao'] = Variable<String>(identificacao.value);
+    }
+    if (tipo.present) {
+      map['tipo'] = Variable<String>(tipo.value);
+    }
+    if (fabricante.present) {
+      map['fabricante'] = Variable<String>(fabricante.value);
+    }
+    if (material.present) {
+      map['material'] = Variable<String>(material.value);
+    }
+    if (formato.present) {
+      map['formato'] = Variable<String>(formato.value);
+    }
+    if (comprimento.present) {
+      map['comprimento'] = Variable<double>(comprimento.value);
+    }
+    if (largura.present) {
+      map['largura'] = Variable<double>(largura.value);
+    }
+    if (diametro.present) {
+      map['diametro'] = Variable<double>(diametro.value);
+    }
+    if (profundidadeMinima.present) {
+      map['profundidade_minima'] = Variable<double>(profundidadeMinima.value);
+    }
+    if (profundidadeMaxima.present) {
+      map['profundidade_maxima'] = Variable<double>(profundidadeMaxima.value);
+    }
+    if (profundidadeMedia.present) {
+      map['profundidade_media'] = Variable<double>(profundidadeMedia.value);
+    }
+    if (profundidadeMediaManual.present) {
+      map['profundidade_media_manual'] = Variable<bool>(
+        profundidadeMediaManual.value,
+      );
+    }
+    if (volumeM3.present) {
+      map['volume_m3'] = Variable<double>(volumeM3.value);
+    }
+    if (memoriaCalculo.present) {
+      map['memoria_calculo'] = Variable<String>(memoriaCalculo.value);
+    }
+    if (sistemaTratamento.present) {
+      map['sistema_tratamento'] = Variable<String>(sistemaTratamento.value);
+    }
+    if (revestimento.present) {
+      map['revestimento'] = Variable<String>(revestimento.value);
+    }
+    if (tipoAgua.present) {
+      map['tipo_agua'] = Variable<String>(tipoAgua.value);
+    }
+    if (filtragem.present) {
+      map['filtragem'] = Variable<String>(filtragem.value);
+    }
+    if (cloracao.present) {
+      map['cloracao'] = Variable<String>(cloracao.value);
+    }
+    if (aquecimento.present) {
+      map['aquecimento'] = Variable<String>(aquecimento.value);
+    }
+    if (hidromassagem.present) {
+      map['hidromassagem'] = Variable<bool>(hidromassagem.value);
+    }
+    if (cascata.present) {
+      map['cascata'] = Variable<bool>(cascata.value);
+    }
+    if (iluminacao.present) {
+      map['iluminacao'] = Variable<bool>(iluminacao.value);
+    }
+    if (gerador.present) {
+      map['gerador'] = Variable<bool>(gerador.value);
+    }
+    if (outrosAcessorios.present) {
+      map['outros_acessorios'] = Variable<String>(outrosAcessorios.value);
+    }
+    if (observacoes.present) {
+      map['observacoes'] = Variable<String>(observacoes.value);
+    }
+    if (motivoArquivamento.present) {
+      map['motivo_arquivamento'] = Variable<String>(motivoArquivamento.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PiscinasCompanion(')
+          ..write('id: $id, ')
+          ..write('criadoEm: $criadoEm, ')
+          ..write('criadoPor: $criadoPor, ')
+          ..write('atualizadoEm: $atualizadoEm, ')
+          ..write('atualizadoPor: $atualizadoPor, ')
+          ..write('arquivadoEm: $arquivadoEm, ')
+          ..write('excluidoEm: $excluidoEm, ')
+          ..write('versao: $versao, ')
+          ..write('dispositivoOrigem: $dispositivoOrigem, ')
+          ..write('seqServidor: $seqServidor, ')
+          ..write('clienteId: $clienteId, ')
+          ..write('enderecoId: $enderecoId, ')
+          ..write('identificacao: $identificacao, ')
+          ..write('tipo: $tipo, ')
+          ..write('fabricante: $fabricante, ')
+          ..write('material: $material, ')
+          ..write('formato: $formato, ')
+          ..write('comprimento: $comprimento, ')
+          ..write('largura: $largura, ')
+          ..write('diametro: $diametro, ')
+          ..write('profundidadeMinima: $profundidadeMinima, ')
+          ..write('profundidadeMaxima: $profundidadeMaxima, ')
+          ..write('profundidadeMedia: $profundidadeMedia, ')
+          ..write('profundidadeMediaManual: $profundidadeMediaManual, ')
+          ..write('volumeM3: $volumeM3, ')
+          ..write('memoriaCalculo: $memoriaCalculo, ')
+          ..write('sistemaTratamento: $sistemaTratamento, ')
+          ..write('revestimento: $revestimento, ')
+          ..write('tipoAgua: $tipoAgua, ')
+          ..write('filtragem: $filtragem, ')
+          ..write('cloracao: $cloracao, ')
+          ..write('aquecimento: $aquecimento, ')
+          ..write('hidromassagem: $hidromassagem, ')
+          ..write('cascata: $cascata, ')
+          ..write('iluminacao: $iluminacao, ')
+          ..write('gerador: $gerador, ')
+          ..write('outrosAcessorios: $outrosAcessorios, ')
+          ..write('observacoes: $observacoes, ')
+          ..write('motivoArquivamento: $motivoArquivamento, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AquaplinDb extends GeneratedDatabase {
   _$AquaplinDb(QueryExecutor e) : super(e);
   $AquaplinDbManager get managers => $AquaplinDbManager(this);
@@ -9201,6 +11405,7 @@ abstract class _$AquaplinDb extends GeneratedDatabase {
   late final $TemporadasTable temporadas = $TemporadasTable(this);
   late final $ClienteTemporadasTable clienteTemporadas =
       $ClienteTemporadasTable(this);
+  late final $PiscinasTable piscinas = $PiscinasTable(this);
   late final Index idxClientesBusca = Index(
     'idx_clientes_busca',
     'CREATE INDEX idx_clientes_busca ON clientes (indice_busca)',
@@ -9212,6 +11417,10 @@ abstract class _$AquaplinDb extends GeneratedDatabase {
   late final Index idxClienteTemporada = Index(
     'idx_cliente_temporada',
     'CREATE UNIQUE INDEX idx_cliente_temporada ON cliente_temporadas (cliente_id, temporada_id)',
+  );
+  late final Index idxPiscinasCliente = Index(
+    'idx_piscinas_cliente',
+    'CREATE INDEX idx_piscinas_cliente ON piscinas (cliente_id)',
   );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -9233,9 +11442,11 @@ abstract class _$AquaplinDb extends GeneratedDatabase {
     enderecos,
     temporadas,
     clienteTemporadas,
+    piscinas,
     idxClientesBusca,
     idxEnderecosCliente,
     idxClienteTemporada,
+    idxPiscinasCliente,
   ];
 }
 
@@ -13404,6 +15615,24 @@ final class $$ClientesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$PiscinasTable, List<PiscinaRow>>
+  _piscinasRefsTable(_$AquaplinDb db) => MultiTypedResultKey.fromTable(
+    db.piscinas,
+    aliasName: 'clientes__id__piscinas__cliente_id',
+  );
+
+  $$PiscinasTableProcessedTableManager get piscinasRefs {
+    final manager = $$PiscinasTableTableManager(
+      $_db,
+      $_db.piscinas,
+    ).filter((f) => f.clienteId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_piscinasRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$ClientesTableFilterComposer
@@ -13561,6 +15790,31 @@ class $$ClientesTableFilterComposer
           }) => $$ClienteTemporadasTableFilterComposer(
             $db: $db,
             $table: $db.clienteTemporadas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> piscinasRefs(
+    Expression<bool> Function($$PiscinasTableFilterComposer f) f,
+  ) {
+    final $$PiscinasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.piscinas,
+      getReferencedColumn: (t) => t.clienteId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PiscinasTableFilterComposer(
+            $db: $db,
+            $table: $db.piscinas,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -13826,6 +16080,31 @@ class $$ClientesTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> piscinasRefs<T extends Object>(
+    Expression<T> Function($$PiscinasTableAnnotationComposer a) f,
+  ) {
+    final $$PiscinasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.piscinas,
+      getReferencedColumn: (t) => t.clienteId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PiscinasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.piscinas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ClientesTableTableManager
@@ -13844,6 +16123,7 @@ class $$ClientesTableTableManager
           PrefetchHooks Function({
             bool enderecosRefs,
             bool clienteTemporadasRefs,
+            bool piscinasRefs,
           })
         > {
   $$ClientesTableTableManager(_$AquaplinDb db, $ClientesTable table)
@@ -13962,12 +16242,17 @@ class $$ClientesTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({enderecosRefs = false, clienteTemporadasRefs = false}) {
+              ({
+                enderecosRefs = false,
+                clienteTemporadasRefs = false,
+                piscinasRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (enderecosRefs) db.enderecos,
                     if (clienteTemporadasRefs) db.clienteTemporadas,
+                    if (piscinasRefs) db.piscinas,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -14012,6 +16297,26 @@ class $$ClientesTableTableManager
                           referencedColumn: 'cliente_id',
                           typedResults: items,
                         ),
+                      if (piscinasRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ClienteRow,
+                          $ClientesTable,
+                          PiscinaRow,
+                          $PiscinasTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ClientesTableReferences
+                              ._piscinasRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ClientesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).piscinasRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'cliente_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -14032,7 +16337,11 @@ typedef $$ClientesTableProcessedTableManager =
       $$ClientesTableUpdateCompanionBuilder,
       (ClienteRow, $$ClientesTableReferences),
       ClienteRow,
-      PrefetchHooks Function({bool enderecosRefs, bool clienteTemporadasRefs})
+      PrefetchHooks Function({
+        bool enderecosRefs,
+        bool clienteTemporadasRefs,
+        bool piscinasRefs,
+      })
     >;
 typedef $$EnderecosTableCreateCompanionBuilder = EnderecosCompanion Function({
   required String id,
@@ -14099,6 +16408,24 @@ final class $$EnderecosTableReferences
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$PiscinasTable, List<PiscinaRow>>
+  _piscinasRefsTable(_$AquaplinDb db) => MultiTypedResultKey.fromTable(
+    db.piscinas,
+    aliasName: 'enderecos__id__piscinas__endereco_id',
+  );
+
+  $$PiscinasTableProcessedTableManager get piscinasRefs {
+    final manager = $$PiscinasTableTableManager(
+      $_db,
+      $_db.piscinas,
+    ).filter((f) => f.enderecoId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_piscinasRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
     );
   }
 }
@@ -14228,6 +16555,31 @@ class $$EnderecosTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> piscinasRefs(
+    Expression<bool> Function($$PiscinasTableFilterComposer f) f,
+  ) {
+    final $$PiscinasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.piscinas,
+      getReferencedColumn: (t) => t.enderecoId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PiscinasTableFilterComposer(
+            $db: $db,
+            $table: $db.piscinas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 }
 
@@ -14465,6 +16817,31 @@ class $$EnderecosTableAnnotationComposer
     );
     return composer;
   }
+
+  Expression<T> piscinasRefs<T extends Object>(
+    Expression<T> Function($$PiscinasTableAnnotationComposer a) f,
+  ) {
+    final $$PiscinasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.piscinas,
+      getReferencedColumn: (t) => t.enderecoId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PiscinasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.piscinas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$EnderecosTableTableManager
@@ -14480,7 +16857,7 @@ class $$EnderecosTableTableManager
           $$EnderecosTableUpdateCompanionBuilder,
           (EnderecoRow, $$EnderecosTableReferences),
           EnderecoRow,
-          PrefetchHooks Function({bool clienteId})
+          PrefetchHooks Function({bool clienteId, bool piscinasRefs})
         > {
   $$EnderecosTableTableManager(_$AquaplinDb db, $EnderecosTable table)
     : super(
@@ -14593,10 +16970,10 @@ class $$EnderecosTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({clienteId = false}) {
+          prefetchHooksCallback: ({clienteId = false, piscinasRefs = false}) {
             return PrefetchHooks(
               db: db,
-              explicitlyWatchedTables: [],
+              explicitlyWatchedTables: [if (piscinasRefs) db.piscinas],
               addJoins:
                   <
                     T extends TableManagerState<
@@ -14628,7 +17005,28 @@ class $$EnderecosTableTableManager
                     return state;
                   },
               getPrefetchedDataCallback: (items) async {
-                return [];
+                return [
+                  if (piscinasRefs)
+                    await $_getPrefetchedDataByColumns<
+                      EnderecoRow,
+                      $EnderecosTable,
+                      PiscinaRow,
+                      $PiscinasTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$EnderecosTableReferences
+                          ._piscinasRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$EnderecosTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).piscinasRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'endereco_id',
+                      typedResults: items,
+                    ),
+                ];
               },
             );
           },
@@ -14648,7 +17046,7 @@ typedef $$EnderecosTableProcessedTableManager =
       $$EnderecosTableUpdateCompanionBuilder,
       (EnderecoRow, $$EnderecosTableReferences),
       EnderecoRow,
-      PrefetchHooks Function({bool clienteId})
+      PrefetchHooks Function({bool clienteId, bool piscinasRefs})
     >;
 typedef $$TemporadasTableCreateCompanionBuilder = TemporadasCompanion Function({
   required String id,
@@ -15740,6 +18138,1093 @@ typedef $$ClienteTemporadasTableProcessedTableManager =
       ClienteTemporadaRow,
       PrefetchHooks Function({bool clienteId, bool temporadaId})
     >;
+typedef $$PiscinasTableCreateCompanionBuilder = PiscinasCompanion Function({
+  required String id,
+  required DateTime criadoEm,
+  Value<String?> criadoPor,
+  required DateTime atualizadoEm,
+  Value<String?> atualizadoPor,
+  Value<DateTime?> arquivadoEm,
+  Value<DateTime?> excluidoEm,
+  Value<int> versao,
+  Value<String?> dispositivoOrigem,
+  Value<int?> seqServidor,
+  required String clienteId,
+  Value<String?> enderecoId,
+  required String identificacao,
+  Value<String?> tipo,
+  Value<String?> fabricante,
+  Value<String?> material,
+  required String formato,
+  Value<double?> comprimento,
+  Value<double?> largura,
+  Value<double?> diametro,
+  Value<double?> profundidadeMinima,
+  Value<double?> profundidadeMaxima,
+  required double profundidadeMedia,
+  Value<bool> profundidadeMediaManual,
+  required double volumeM3,
+  required String memoriaCalculo,
+  Value<String?> sistemaTratamento,
+  Value<String?> revestimento,
+  Value<String?> tipoAgua,
+  Value<String?> filtragem,
+  Value<String?> cloracao,
+  Value<String?> aquecimento,
+  Value<bool> hidromassagem,
+  Value<bool> cascata,
+  Value<bool> iluminacao,
+  Value<bool> gerador,
+  Value<String?> outrosAcessorios,
+  Value<String?> observacoes,
+  Value<String?> motivoArquivamento,
+  Value<int> rowid,
+});
+typedef $$PiscinasTableUpdateCompanionBuilder = PiscinasCompanion Function({
+  Value<String> id,
+  Value<DateTime> criadoEm,
+  Value<String?> criadoPor,
+  Value<DateTime> atualizadoEm,
+  Value<String?> atualizadoPor,
+  Value<DateTime?> arquivadoEm,
+  Value<DateTime?> excluidoEm,
+  Value<int> versao,
+  Value<String?> dispositivoOrigem,
+  Value<int?> seqServidor,
+  Value<String> clienteId,
+  Value<String?> enderecoId,
+  Value<String> identificacao,
+  Value<String?> tipo,
+  Value<String?> fabricante,
+  Value<String?> material,
+  Value<String> formato,
+  Value<double?> comprimento,
+  Value<double?> largura,
+  Value<double?> diametro,
+  Value<double?> profundidadeMinima,
+  Value<double?> profundidadeMaxima,
+  Value<double> profundidadeMedia,
+  Value<bool> profundidadeMediaManual,
+  Value<double> volumeM3,
+  Value<String> memoriaCalculo,
+  Value<String?> sistemaTratamento,
+  Value<String?> revestimento,
+  Value<String?> tipoAgua,
+  Value<String?> filtragem,
+  Value<String?> cloracao,
+  Value<String?> aquecimento,
+  Value<bool> hidromassagem,
+  Value<bool> cascata,
+  Value<bool> iluminacao,
+  Value<bool> gerador,
+  Value<String?> outrosAcessorios,
+  Value<String?> observacoes,
+  Value<String?> motivoArquivamento,
+  Value<int> rowid,
+});
+
+final class $$PiscinasTableReferences
+    extends BaseReferences<_$AquaplinDb, $PiscinasTable, PiscinaRow> {
+  $$PiscinasTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ClientesTable _clienteIdTable(_$AquaplinDb db) =>
+      db.clientes.createAlias('piscinas__cliente_id__clientes__id');
+
+  $$ClientesTableProcessedTableManager get clienteId {
+    final $_column = $_itemColumn<String>('cliente_id')!;
+
+    final manager = $$ClientesTableTableManager(
+      $_db,
+      $_db.clientes,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_clienteIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $EnderecosTable _enderecoIdTable(_$AquaplinDb db) =>
+      db.enderecos.createAlias('piscinas__endereco_id__enderecos__id');
+
+  $$EnderecosTableProcessedTableManager? get enderecoId {
+    final $_column = $_itemColumn<String>('endereco_id');
+    if ($_column == null) return null;
+    final manager = $$EnderecosTableTableManager(
+      $_db,
+      $_db.enderecos,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_enderecoIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PiscinasTableFilterComposer
+    extends Composer<_$AquaplinDb, $PiscinasTable> {
+  $$PiscinasTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get criadoEm => $composableBuilder(
+    column: $table.criadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get criadoPor => $composableBuilder(
+    column: $table.criadoPor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get versao => $composableBuilder(
+    column: $table.versao,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get identificacao => $composableBuilder(
+    column: $table.identificacao,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fabricante => $composableBuilder(
+    column: $table.fabricante,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get material => $composableBuilder(
+    column: $table.material,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get formato => $composableBuilder(
+    column: $table.formato,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get comprimento => $composableBuilder(
+    column: $table.comprimento,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get largura => $composableBuilder(
+    column: $table.largura,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get diametro => $composableBuilder(
+    column: $table.diametro,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get profundidadeMinima => $composableBuilder(
+    column: $table.profundidadeMinima,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get profundidadeMaxima => $composableBuilder(
+    column: $table.profundidadeMaxima,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get profundidadeMedia => $composableBuilder(
+    column: $table.profundidadeMedia,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get profundidadeMediaManual => $composableBuilder(
+    column: $table.profundidadeMediaManual,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get volumeM3 => $composableBuilder(
+    column: $table.volumeM3,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get memoriaCalculo => $composableBuilder(
+    column: $table.memoriaCalculo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sistemaTratamento => $composableBuilder(
+    column: $table.sistemaTratamento,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get revestimento => $composableBuilder(
+    column: $table.revestimento,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tipoAgua => $composableBuilder(
+    column: $table.tipoAgua,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get filtragem => $composableBuilder(
+    column: $table.filtragem,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get cloracao => $composableBuilder(
+    column: $table.cloracao,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get aquecimento => $composableBuilder(
+    column: $table.aquecimento,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get hidromassagem => $composableBuilder(
+    column: $table.hidromassagem,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get cascata => $composableBuilder(
+    column: $table.cascata,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get iluminacao => $composableBuilder(
+    column: $table.iluminacao,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get gerador => $composableBuilder(
+    column: $table.gerador,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get outrosAcessorios => $composableBuilder(
+    column: $table.outrosAcessorios,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get observacoes => $composableBuilder(
+    column: $table.observacoes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get motivoArquivamento => $composableBuilder(
+    column: $table.motivoArquivamento,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ClientesTableFilterComposer get clienteId {
+    final $$ClientesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.clienteId,
+      referencedTable: $db.clientes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ClientesTableFilterComposer(
+            $db: $db,
+            $table: $db.clientes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$EnderecosTableFilterComposer get enderecoId {
+    final $$EnderecosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.enderecoId,
+      referencedTable: $db.enderecos,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EnderecosTableFilterComposer(
+            $db: $db,
+            $table: $db.enderecos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PiscinasTableOrderingComposer
+    extends Composer<_$AquaplinDb, $PiscinasTable> {
+  $$PiscinasTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get criadoEm => $composableBuilder(
+    column: $table.criadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get criadoPor => $composableBuilder(
+    column: $table.criadoPor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get versao => $composableBuilder(
+    column: $table.versao,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get identificacao => $composableBuilder(
+    column: $table.identificacao,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fabricante => $composableBuilder(
+    column: $table.fabricante,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get material => $composableBuilder(
+    column: $table.material,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get formato => $composableBuilder(
+    column: $table.formato,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get comprimento => $composableBuilder(
+    column: $table.comprimento,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get largura => $composableBuilder(
+    column: $table.largura,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get diametro => $composableBuilder(
+    column: $table.diametro,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get profundidadeMinima => $composableBuilder(
+    column: $table.profundidadeMinima,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get profundidadeMaxima => $composableBuilder(
+    column: $table.profundidadeMaxima,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get profundidadeMedia => $composableBuilder(
+    column: $table.profundidadeMedia,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get profundidadeMediaManual => $composableBuilder(
+    column: $table.profundidadeMediaManual,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get volumeM3 => $composableBuilder(
+    column: $table.volumeM3,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get memoriaCalculo => $composableBuilder(
+    column: $table.memoriaCalculo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sistemaTratamento => $composableBuilder(
+    column: $table.sistemaTratamento,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get revestimento => $composableBuilder(
+    column: $table.revestimento,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tipoAgua => $composableBuilder(
+    column: $table.tipoAgua,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get filtragem => $composableBuilder(
+    column: $table.filtragem,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get cloracao => $composableBuilder(
+    column: $table.cloracao,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get aquecimento => $composableBuilder(
+    column: $table.aquecimento,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get hidromassagem => $composableBuilder(
+    column: $table.hidromassagem,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get cascata => $composableBuilder(
+    column: $table.cascata,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get iluminacao => $composableBuilder(
+    column: $table.iluminacao,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get gerador => $composableBuilder(
+    column: $table.gerador,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get outrosAcessorios => $composableBuilder(
+    column: $table.outrosAcessorios,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get observacoes => $composableBuilder(
+    column: $table.observacoes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get motivoArquivamento => $composableBuilder(
+    column: $table.motivoArquivamento,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ClientesTableOrderingComposer get clienteId {
+    final $$ClientesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.clienteId,
+      referencedTable: $db.clientes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ClientesTableOrderingComposer(
+            $db: $db,
+            $table: $db.clientes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$EnderecosTableOrderingComposer get enderecoId {
+    final $$EnderecosTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.enderecoId,
+      referencedTable: $db.enderecos,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EnderecosTableOrderingComposer(
+            $db: $db,
+            $table: $db.enderecos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PiscinasTableAnnotationComposer
+    extends Composer<_$AquaplinDb, $PiscinasTable> {
+  $$PiscinasTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get criadoEm =>
+      $composableBuilder(column: $table.criadoEm, builder: (column) => column);
+
+  GeneratedColumn<String> get criadoPor =>
+      $composableBuilder(column: $table.criadoPor, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get versao =>
+      $composableBuilder(column: $table.versao, builder: (column) => column);
+
+  GeneratedColumn<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get identificacao => $composableBuilder(
+    column: $table.identificacao,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get tipo =>
+      $composableBuilder(column: $table.tipo, builder: (column) => column);
+
+  GeneratedColumn<String> get fabricante => $composableBuilder(
+    column: $table.fabricante,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get material =>
+      $composableBuilder(column: $table.material, builder: (column) => column);
+
+  GeneratedColumn<String> get formato =>
+      $composableBuilder(column: $table.formato, builder: (column) => column);
+
+  GeneratedColumn<double> get comprimento => $composableBuilder(
+    column: $table.comprimento,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get largura =>
+      $composableBuilder(column: $table.largura, builder: (column) => column);
+
+  GeneratedColumn<double> get diametro =>
+      $composableBuilder(column: $table.diametro, builder: (column) => column);
+
+  GeneratedColumn<double> get profundidadeMinima => $composableBuilder(
+    column: $table.profundidadeMinima,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get profundidadeMaxima => $composableBuilder(
+    column: $table.profundidadeMaxima,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get profundidadeMedia => $composableBuilder(
+    column: $table.profundidadeMedia,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get profundidadeMediaManual => $composableBuilder(
+    column: $table.profundidadeMediaManual,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get volumeM3 =>
+      $composableBuilder(column: $table.volumeM3, builder: (column) => column);
+
+  GeneratedColumn<String> get memoriaCalculo => $composableBuilder(
+    column: $table.memoriaCalculo,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sistemaTratamento => $composableBuilder(
+    column: $table.sistemaTratamento,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get revestimento => $composableBuilder(
+    column: $table.revestimento,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get tipoAgua =>
+      $composableBuilder(column: $table.tipoAgua, builder: (column) => column);
+
+  GeneratedColumn<String> get filtragem =>
+      $composableBuilder(column: $table.filtragem, builder: (column) => column);
+
+  GeneratedColumn<String> get cloracao =>
+      $composableBuilder(column: $table.cloracao, builder: (column) => column);
+
+  GeneratedColumn<String> get aquecimento => $composableBuilder(
+    column: $table.aquecimento,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get hidromassagem => $composableBuilder(
+    column: $table.hidromassagem,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get cascata =>
+      $composableBuilder(column: $table.cascata, builder: (column) => column);
+
+  GeneratedColumn<bool> get iluminacao => $composableBuilder(
+    column: $table.iluminacao,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get gerador =>
+      $composableBuilder(column: $table.gerador, builder: (column) => column);
+
+  GeneratedColumn<String> get outrosAcessorios => $composableBuilder(
+    column: $table.outrosAcessorios,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get observacoes => $composableBuilder(
+    column: $table.observacoes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get motivoArquivamento => $composableBuilder(
+    column: $table.motivoArquivamento,
+    builder: (column) => column,
+  );
+
+  $$ClientesTableAnnotationComposer get clienteId {
+    final $$ClientesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.clienteId,
+      referencedTable: $db.clientes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ClientesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.clientes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$EnderecosTableAnnotationComposer get enderecoId {
+    final $$EnderecosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.enderecoId,
+      referencedTable: $db.enderecos,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EnderecosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.enderecos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PiscinasTableTableManager
+    extends
+        RootTableManager<
+          _$AquaplinDb,
+          $PiscinasTable,
+          PiscinaRow,
+          $$PiscinasTableFilterComposer,
+          $$PiscinasTableOrderingComposer,
+          $$PiscinasTableAnnotationComposer,
+          $$PiscinasTableCreateCompanionBuilder,
+          $$PiscinasTableUpdateCompanionBuilder,
+          (PiscinaRow, $$PiscinasTableReferences),
+          PiscinaRow,
+          PrefetchHooks Function({bool clienteId, bool enderecoId})
+        > {
+  $$PiscinasTableTableManager(_$AquaplinDb db, $PiscinasTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PiscinasTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PiscinasTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PiscinasTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> criadoEm = const Value.absent(),
+                Value<String?> criadoPor = const Value.absent(),
+                Value<DateTime> atualizadoEm = const Value.absent(),
+                Value<String?> atualizadoPor = const Value.absent(),
+                Value<DateTime?> arquivadoEm = const Value.absent(),
+                Value<DateTime?> excluidoEm = const Value.absent(),
+                Value<int> versao = const Value.absent(),
+                Value<String?> dispositivoOrigem = const Value.absent(),
+                Value<int?> seqServidor = const Value.absent(),
+                Value<String> clienteId = const Value.absent(),
+                Value<String?> enderecoId = const Value.absent(),
+                Value<String> identificacao = const Value.absent(),
+                Value<String?> tipo = const Value.absent(),
+                Value<String?> fabricante = const Value.absent(),
+                Value<String?> material = const Value.absent(),
+                Value<String> formato = const Value.absent(),
+                Value<double?> comprimento = const Value.absent(),
+                Value<double?> largura = const Value.absent(),
+                Value<double?> diametro = const Value.absent(),
+                Value<double?> profundidadeMinima = const Value.absent(),
+                Value<double?> profundidadeMaxima = const Value.absent(),
+                Value<double> profundidadeMedia = const Value.absent(),
+                Value<bool> profundidadeMediaManual = const Value.absent(),
+                Value<double> volumeM3 = const Value.absent(),
+                Value<String> memoriaCalculo = const Value.absent(),
+                Value<String?> sistemaTratamento = const Value.absent(),
+                Value<String?> revestimento = const Value.absent(),
+                Value<String?> tipoAgua = const Value.absent(),
+                Value<String?> filtragem = const Value.absent(),
+                Value<String?> cloracao = const Value.absent(),
+                Value<String?> aquecimento = const Value.absent(),
+                Value<bool> hidromassagem = const Value.absent(),
+                Value<bool> cascata = const Value.absent(),
+                Value<bool> iluminacao = const Value.absent(),
+                Value<bool> gerador = const Value.absent(),
+                Value<String?> outrosAcessorios = const Value.absent(),
+                Value<String?> observacoes = const Value.absent(),
+                Value<String?> motivoArquivamento = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PiscinasCompanion(
+                id: id,
+                criadoEm: criadoEm,
+                criadoPor: criadoPor,
+                atualizadoEm: atualizadoEm,
+                atualizadoPor: atualizadoPor,
+                arquivadoEm: arquivadoEm,
+                excluidoEm: excluidoEm,
+                versao: versao,
+                dispositivoOrigem: dispositivoOrigem,
+                seqServidor: seqServidor,
+                clienteId: clienteId,
+                enderecoId: enderecoId,
+                identificacao: identificacao,
+                tipo: tipo,
+                fabricante: fabricante,
+                material: material,
+                formato: formato,
+                comprimento: comprimento,
+                largura: largura,
+                diametro: diametro,
+                profundidadeMinima: profundidadeMinima,
+                profundidadeMaxima: profundidadeMaxima,
+                profundidadeMedia: profundidadeMedia,
+                profundidadeMediaManual: profundidadeMediaManual,
+                volumeM3: volumeM3,
+                memoriaCalculo: memoriaCalculo,
+                sistemaTratamento: sistemaTratamento,
+                revestimento: revestimento,
+                tipoAgua: tipoAgua,
+                filtragem: filtragem,
+                cloracao: cloracao,
+                aquecimento: aquecimento,
+                hidromassagem: hidromassagem,
+                cascata: cascata,
+                iluminacao: iluminacao,
+                gerador: gerador,
+                outrosAcessorios: outrosAcessorios,
+                observacoes: observacoes,
+                motivoArquivamento: motivoArquivamento,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime criadoEm,
+                Value<String?> criadoPor = const Value.absent(),
+                required DateTime atualizadoEm,
+                Value<String?> atualizadoPor = const Value.absent(),
+                Value<DateTime?> arquivadoEm = const Value.absent(),
+                Value<DateTime?> excluidoEm = const Value.absent(),
+                Value<int> versao = const Value.absent(),
+                Value<String?> dispositivoOrigem = const Value.absent(),
+                Value<int?> seqServidor = const Value.absent(),
+                required String clienteId,
+                Value<String?> enderecoId = const Value.absent(),
+                required String identificacao,
+                Value<String?> tipo = const Value.absent(),
+                Value<String?> fabricante = const Value.absent(),
+                Value<String?> material = const Value.absent(),
+                required String formato,
+                Value<double?> comprimento = const Value.absent(),
+                Value<double?> largura = const Value.absent(),
+                Value<double?> diametro = const Value.absent(),
+                Value<double?> profundidadeMinima = const Value.absent(),
+                Value<double?> profundidadeMaxima = const Value.absent(),
+                required double profundidadeMedia,
+                Value<bool> profundidadeMediaManual = const Value.absent(),
+                required double volumeM3,
+                required String memoriaCalculo,
+                Value<String?> sistemaTratamento = const Value.absent(),
+                Value<String?> revestimento = const Value.absent(),
+                Value<String?> tipoAgua = const Value.absent(),
+                Value<String?> filtragem = const Value.absent(),
+                Value<String?> cloracao = const Value.absent(),
+                Value<String?> aquecimento = const Value.absent(),
+                Value<bool> hidromassagem = const Value.absent(),
+                Value<bool> cascata = const Value.absent(),
+                Value<bool> iluminacao = const Value.absent(),
+                Value<bool> gerador = const Value.absent(),
+                Value<String?> outrosAcessorios = const Value.absent(),
+                Value<String?> observacoes = const Value.absent(),
+                Value<String?> motivoArquivamento = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PiscinasCompanion.insert(
+                id: id,
+                criadoEm: criadoEm,
+                criadoPor: criadoPor,
+                atualizadoEm: atualizadoEm,
+                atualizadoPor: atualizadoPor,
+                arquivadoEm: arquivadoEm,
+                excluidoEm: excluidoEm,
+                versao: versao,
+                dispositivoOrigem: dispositivoOrigem,
+                seqServidor: seqServidor,
+                clienteId: clienteId,
+                enderecoId: enderecoId,
+                identificacao: identificacao,
+                tipo: tipo,
+                fabricante: fabricante,
+                material: material,
+                formato: formato,
+                comprimento: comprimento,
+                largura: largura,
+                diametro: diametro,
+                profundidadeMinima: profundidadeMinima,
+                profundidadeMaxima: profundidadeMaxima,
+                profundidadeMedia: profundidadeMedia,
+                profundidadeMediaManual: profundidadeMediaManual,
+                volumeM3: volumeM3,
+                memoriaCalculo: memoriaCalculo,
+                sistemaTratamento: sistemaTratamento,
+                revestimento: revestimento,
+                tipoAgua: tipoAgua,
+                filtragem: filtragem,
+                cloracao: cloracao,
+                aquecimento: aquecimento,
+                hidromassagem: hidromassagem,
+                cascata: cascata,
+                iluminacao: iluminacao,
+                gerador: gerador,
+                outrosAcessorios: outrosAcessorios,
+                observacoes: observacoes,
+                motivoArquivamento: motivoArquivamento,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PiscinasTable, PiscinaRow>(table),
+                  $$PiscinasTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({clienteId = false, enderecoId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (clienteId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.clienteId,
+                        referencedTable: $$PiscinasTableReferences
+                            ._clienteIdTable(db),
+                        referencedColumn: $$PiscinasTableReferences
+                            ._clienteIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (enderecoId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.enderecoId,
+                        referencedTable: $$PiscinasTableReferences
+                            ._enderecoIdTable(db),
+                        referencedColumn: $$PiscinasTableReferences
+                            ._enderecoIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PiscinasTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AquaplinDb,
+      $PiscinasTable,
+      PiscinaRow,
+      $$PiscinasTableFilterComposer,
+      $$PiscinasTableOrderingComposer,
+      $$PiscinasTableAnnotationComposer,
+      $$PiscinasTableCreateCompanionBuilder,
+      $$PiscinasTableUpdateCompanionBuilder,
+      (PiscinaRow, $$PiscinasTableReferences),
+      PiscinaRow,
+      PrefetchHooks Function({bool clienteId, bool enderecoId})
+    >;
 
 class $AquaplinDbManager {
   final _$AquaplinDb _db;
@@ -15774,4 +19259,6 @@ class $AquaplinDbManager {
       $$TemporadasTableTableManager(_db, _db.temporadas);
   $$ClienteTemporadasTableTableManager get clienteTemporadas =>
       $$ClienteTemporadasTableTableManager(_db, _db.clienteTemporadas);
+  $$PiscinasTableTableManager get piscinas =>
+      $$PiscinasTableTableManager(_db, _db.piscinas);
 }

@@ -5,6 +5,7 @@ import '../modulos/registro_modulos.dart';
 import '../seguranca/permissoes.dart';
 import 'tabelas.dart';
 import 'tabelas_clientes.dart';
+import 'tabelas_piscinas.dart';
 
 part 'banco.g.dart';
 
@@ -30,6 +31,7 @@ part 'banco.g.dart';
     Enderecos,
     Temporadas,
     ClienteTemporadas,
+    Piscinas,
   ],
 )
 class AquaplinDb extends _$AquaplinDb {
@@ -55,6 +57,11 @@ class AquaplinDb extends _$AquaplinDb {
         await m.createIndex(idxClientesBusca);
         await m.createIndex(idxEnderecosCliente);
         await m.createIndex(idxClienteTemporada);
+      }
+      if (from < 3) {
+        // Entrega 4: piscinas.
+        await m.createTable(piscinas);
+        await m.createIndex(idxPiscinasCliente);
       }
     },
     beforeOpen: (details) async {
@@ -168,7 +175,7 @@ class AquaplinDb extends _$AquaplinDb {
 }
 
 /// Versão atual da estrutura do banco (gravada em `PRAGMA user_version`).
-const versaoEsquemaAtual = 2;
+const versaoEsquemaAtual = 3;
 
 /// Chaves conhecidas da tabela de configurações.
 abstract final class ChavesConfig {

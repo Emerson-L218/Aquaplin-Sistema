@@ -194,10 +194,14 @@ class AvisoDuplicidade {
 
 /// Linha do histórico de alterações do cliente.
 class ItemHistorico {
-  ItemHistorico(this.registro, this.usuarioNome);
+  ItemHistorico(this.registro, this.usuarioNome, {this.contexto});
 
   final AuditoriaRow registro;
   final String? usuarioNome;
+
+  /// Parte da ficha a que a alteração se refere (ex.: 'Piscina "Principal"');
+  /// nulo para o cadastro do cliente.
+  final String? contexto;
 }
 
 /// Contagem de clientes para os indicadores.
@@ -597,8 +601,20 @@ class ServicoClientes {
     await _permissoes.exigir(executorId, P.clientesExcluir);
     await _db.transaction(() async {
       final atual = await _ficha(clienteId);
-      // Piscinas, equipamentos, estoque e serviços (próximas entregas)
-      // acrescentarão aqui a verificação de vínculos que impedem a exclusão.
+      final piscinas = await _db.piscinas
+          .count(
+            where: (p) => p.clienteId.equals(clienteId) & p.excluidoEm.isNull(),
+          )
+          .getSingle();
+      if (piscinas > 0) {
+        throw ErroRegra(
+          'Este cliente tem piscinas cadastradas. Para não perder dados, '
+          'arquive o cliente em vez de excluir (ou exclua antes as piscinas '
+          'cadastradas por engano).',
+        );
+      }
+      // Equipamentos, estoque e serviços (próximas entregas) acrescentarão
+      // aqui a verificação de vínculos que impedem a exclusão.
       await (_db.update(
         _db.clientes,
       )..where((t) => t.id.equals(clienteId))).write(

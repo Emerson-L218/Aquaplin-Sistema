@@ -1,7 +1,7 @@
 /// Versão do AquaPlin Sistemas exibida na interface.
 ///
 /// Mantenha igual ao campo `version` de `apps/aquaplin/pubspec.yaml`.
-const versaoSistema = '0.3.1';
+const versaoSistema = '0.4.0';
 
 /// Entrega do plano de implementação a que esta versão corresponde.
-const entregaAtual = 3;
+const entregaAtual = 4;

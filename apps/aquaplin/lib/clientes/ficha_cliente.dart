@@ -9,6 +9,7 @@ import '../shell/estado_shell.dart';
 import '../tema.dart';
 import '../ui/formatos.dart';
 import '../ui/painel.dart';
+import 'piscinas_cliente.dart';
 
 /// Ficha do cliente (layout "Cadastro de Cliente" do print aprovado).
 /// Sem [clienteId], abre um cadastro novo.
@@ -82,10 +83,7 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
     }
     try {
       final ficha = await _servico.ficha(_executor, widget.clienteId!);
-      final historico = await _servico.historicoAlteracoes(
-        _executor,
-        widget.clienteId!,
-      );
+      final historico = await _historicoCompleto();
       if (!mounted) return;
       setState(() {
         _ficha = ficha;
@@ -101,6 +99,23 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
         });
       }
     }
+  }
+
+  /// Histórico do cadastro e das piscinas, do mais recente ao mais antigo.
+  Future<List<ItemHistorico>> _historicoCompleto() async {
+    final id = widget.clienteId!;
+    final itens = [
+      ...await _servico.historicoAlteracoes(_executor, id),
+      ...await ref
+          .read(servicoPiscinasProvider)
+          .historicoDoCliente(_executor, id),
+    ]..sort((a, b) => b.registro.seq.compareTo(a.registro.seq));
+    return itens;
+  }
+
+  Future<void> _recarregarHistorico() async {
+    final h = await _historicoCompleto();
+    if (mounted) setState(() => _historico = h);
   }
 
   void _preencher(DadosCliente d) {
@@ -406,6 +421,22 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
               ),
               const SizedBox(height: 12),
               _botoes(sessao, editavel),
+              const SizedBox(height: 12),
+              if (ficha != null)
+                SecaoPiscinas(
+                  key: ValueKey('piscinas.${ficha.cliente.id}'),
+                  clienteId: ficha.cliente.id,
+                  clienteArquivado: ficha.arquivado,
+                  aoAlterar: _recarregarHistorico,
+                )
+              else
+                const Secao(
+                  titulo: 'Piscinas do cliente',
+                  child: Text(
+                    'Salve o cliente para cadastrar as piscinas.',
+                    style: TextStyle(color: CoresAquaplin.textoSecundario),
+                  ),
+                ),
               if (ficha != null) ...[
                 const SizedBox(height: 12),
                 _HistoricoAlteracoes(itens: _historico),
@@ -818,17 +849,53 @@ class _HistoricoAlteracoes extends StatelessWidget {
     'cidade': 'Cidade',
     'uf': 'UF',
     'referencia': 'Referência',
+    // Piscinas
+    'identificacao': 'Nome',
+    'fabricante': 'Fabricante',
+    'material': 'Material',
+    'formato': 'Formato',
+    'comprimento': 'Comprimento (m)',
+    'largura': 'Largura (m)',
+    'diametro': 'Diâmetro (m)',
+    'profundidade_minima': 'Profundidade mínima (m)',
+    'profundidade_maxima': 'Profundidade máxima (m)',
+    'profundidade_media': 'Profundidade média (m)',
+    'profundidade_media_manual': 'Média informada à mão',
+    'volume_m3': 'Volume (m³)',
+    'sistema_tratamento': 'Sistema de tratamento',
+    'revestimento': 'Revestimento',
+    'tipo_agua': 'Tipo de água',
+    'filtragem': 'Filtragem',
+    'cloracao': 'Cloração',
+    'aquecimento': 'Aquecimento',
+    'hidromassagem': 'Hidromassagem',
+    'cascata': 'Cascata',
+    'iluminacao': 'Iluminação',
+    'gerador': 'Gerador',
+    'outros_acessorios': 'Outros acessórios',
+    'local': 'Local',
   };
 
-  static String _descricao(AuditoriaRow r) => switch (r.operacao) {
-    OperacaoAuditoria.criacao => 'Cadastro criado',
-    OperacaoAuditoria.arquivamento => 'Cliente arquivado',
-    OperacaoAuditoria.restauracao => 'Cliente reativado',
-    OperacaoAuditoria.exclusao => 'Cadastro excluído',
-    _ =>
-      '${_nomesCampos[r.campo] ?? r.campo}: '
-          '${r.valorAnterior ?? '(vazio)'} → ${r.valorNovo ?? '(vazio)'}',
-  };
+  static String _descricao(ItemHistorico i) {
+    final r = i.registro;
+    final piscina = r.tabela == 'piscinas';
+    final texto = switch (r.operacao) {
+      OperacaoAuditoria.criacao => piscina ? 'cadastrada' : 'Cadastro criado',
+      OperacaoAuditoria.arquivamento =>
+        piscina ? 'desativada' : 'Cliente arquivado',
+      OperacaoAuditoria.restauracao =>
+        piscina ? 'reativada' : 'Cliente reativado',
+      OperacaoAuditoria.exclusao => piscina ? 'excluída' : 'Cadastro excluído',
+      _ =>
+        '${_nomesCampos[r.campo] ?? r.campo}: '
+            '${r.valorAnterior ?? '(vazio)'} → ${r.valorNovo ?? '(vazio)'}',
+    };
+    final contexto = i.contexto;
+    if (contexto == null) return texto;
+    return r.operacao == OperacaoAuditoria.alteracao
+        ? '$contexto – $texto'
+        : '$contexto $texto';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -857,7 +924,7 @@ class _HistoricoAlteracoes extends StatelessWidget {
                         ),
                         Expanded(
                           child: Text(
-                            _descricao(i.registro),
+                            _descricao(i),
                             style: const TextStyle(fontSize: 13),
                           ),
                         ),

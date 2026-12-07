@@ -10,7 +10,7 @@ mesmos identificadores.
 
 ## Situação
 
-Entrega 3 (cadastro de clientes) — veja a seção 2.8 do planejamento para as próximas entregas.
+Entrega 4 (piscinas e cálculo de volume) — veja a seção 2.8 do planejamento para as próximas entregas.
 
 ## Estrutura
 

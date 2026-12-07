@@ -118,3 +118,14 @@ final contagemClientesProvider = FutureProvider<ContagemClientes?>((ref) {
   if (sessao == null || !sessao.pode(P.clientesVer)) return null;
   return ref.watch(servicoClientesProvider).contagem(sessao.usuarioId);
 });
+
+// ---------------------------------------------------------------------------
+// Piscinas (Entrega 4)
+// ---------------------------------------------------------------------------
+
+final servicoPiscinasProvider = Provider<ServicoPiscinas>(
+  (ref) => ServicoPiscinas(
+    ref.watch(bancoProvider),
+    dispositivoId: ref.watch(dispositivoIdProvider),
+  ),
+);
