@@ -129,3 +129,14 @@ final servicoPiscinasProvider = Provider<ServicoPiscinas>(
     dispositivoId: ref.watch(dispositivoIdProvider),
   ),
 );
+
+// ---------------------------------------------------------------------------
+// Equipamentos (Entrega 5)
+// ---------------------------------------------------------------------------
+
+final servicoEquipamentosProvider = Provider<ServicoEquipamentos>(
+  (ref) => ServicoEquipamentos(
+    ref.watch(bancoProvider),
+    dispositivoId: ref.watch(dispositivoIdProvider),
+  ),
+);

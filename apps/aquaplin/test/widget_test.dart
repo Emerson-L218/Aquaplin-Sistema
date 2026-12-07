@@ -81,6 +81,17 @@ Future<void> fazerLogin(WidgetTester tester, String login, String senha) async {
   await tester.pumpAndSettle();
 }
 
+/// Deixa terminar trabalho assíncrono real (banco) disparado pela tela.
+Future<void> esperar(WidgetTester tester, [int vezes = 15]) async {
+  for (var i = 0; i < vezes; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 60)),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  await tester.pumpAndSettle();
+}
+
 /// Executa um toque que dispara trabalho assíncrono real (banco, hash).
 Future<void> tocarEsperando(WidgetTester tester, Finder alvo) async {
   await tester.ensureVisible(alvo);
@@ -633,6 +644,142 @@ void main() {
         (await tester.runAsync(() => db.select(db.piscinas).get()))!,
         isEmpty,
       );
+    });
+    testWidgets('cadastra motor com consumo estimado e tarifa', (tester) async {
+      final db = await abrirApp(tester);
+      await criarCliente(tester, db, 'João da Silva');
+      await abrirListaClientes(tester);
+      await tocarEsperando(tester, find.text('João da Silva'));
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('equipamentos.adicionar')),
+      );
+      expect(find.text('Novo equipamento'), findsOneWidget);
+
+      Future<void> digitar(String campo, String valor) async {
+        final alvo = find.byKey(ValueKey('equipamento.$campo'));
+        await tester.ensureVisible(alvo);
+        await tester.enterText(alvo, valor);
+        await tester.pump();
+      }
+
+      await digitar('identificacao', 'Motor da piscina');
+      await tester.tap(find.byKey(const ValueKey('equipamento.categoria')));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Elétricos › Motores'),
+        100,
+        scrollable: find
+            .ancestor(
+              of: find.text('Hidráulicos › Filtros').last,
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.ensureVisible(find.text('Elétricos › Motores').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Elétricos › Motores').last);
+      await tester.pumpAndSettle();
+      await digitar('potencia', '1000');
+      expect(find.text('= 1,000 kW'), findsOneWidget);
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('equipamento.temHorario')),
+      );
+      await tester.tap(find.byKey(const ValueKey('equipamento.temHorario')));
+      await tester.pump();
+      await digitar('horasDia', '8');
+      expect(find.text('240,00 kWh/mês'), findsOneWidget);
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('equipamento.salvar')),
+      );
+
+      expect(find.text('Novo equipamento'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('equipamento.Motor da piscina')),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('consumo.total'))).data,
+        '240,00 kWh/mês',
+      );
+      await esperar(tester);
+      expect(
+        find.text('Equipamento "Motor da piscina" cadastrado'),
+        findsOneWidget,
+      );
+
+      await tester.ensureVisible(find.byKey(const ValueKey('consumo.tarifa')));
+      await tester.enterText(
+        find.byKey(const ValueKey('consumo.tarifa')),
+        '0,85',
+      );
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('consumo.salvarTarifa')),
+      );
+      expect(find.text('Custo mensal estimado: R\$ 204,00'), findsOneWidget);
+      final e = await tester.runAsync(
+        () => db.select(db.equipamentos).getSingle(),
+      );
+      expect(e!.potenciaUnidade, 'W');
+      final r = await tester.runAsync(
+        () => db.select(db.regimesFuncionamento).getSingle(),
+      );
+      expect(r!.horasDia, 8);
+      expect(r.diasMes, 30);
+    });
+
+    testWidgets('substituir motor guarda o antigo', (tester) async {
+      final db = await abrirApp(tester);
+      final clienteId = await criarCliente(tester, db, 'Maria');
+      await tester.runAsync(() async {
+        final adm = await db.select(db.usuarios).getSingle();
+        final s = ServicoEquipamentos(db);
+        await s.criar(
+          adm.id,
+          clienteId,
+          DadosEquipamento(
+            identificacao: 'Motor da cascata',
+            categoriaId: idFixo('categoria-equipamento/ELETRICO/Motores'),
+            potencia: 0.5,
+            unidadePotencia: UnidadePotencia.cv,
+          ),
+          regime: const DadosRegime(horasDia: 2, diasMes: 30),
+        );
+      });
+      await abrirListaClientes(tester);
+      await tocarEsperando(tester, find.text('Maria'));
+      final mais = find.byKey(
+        const ValueKey('equipamento.mais.Motor da cascata'),
+      );
+      await tester.ensureVisible(mais);
+      await tester.pumpAndSettle();
+      await tester.tap(mais);
+      await tester.pumpAndSettle();
+      await tocarEsperando(tester, find.text('Substituir por outro'));
+      expect(find.text('Substituir "Motor da cascata"'), findsOneWidget);
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('equipamento.motivo')),
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('equipamento.motivo')),
+        'Queimou',
+      );
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('equipamento.salvar')),
+      );
+      final todos = await tester.runAsync(
+        () => db.select(db.equipamentos).get(),
+      );
+      expect(todos!.map((e) => e.situacao).toSet(), {'EM_USO', 'SUBSTITUIDO'});
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('equipamentos.foraDeUso')),
+      );
+      expect(find.textContaining('Substituído em'), findsOneWidget);
+      expect(find.textContaining('Queimou'), findsWidgets);
     });
   });
 }

@@ -606,14 +606,20 @@ class ServicoClientes {
             where: (p) => p.clienteId.equals(clienteId) & p.excluidoEm.isNull(),
           )
           .getSingle();
-      if (piscinas > 0) {
+      final equipamentos = await _db.equipamentos
+          .count(
+            where: (e) => e.clienteId.equals(clienteId) & e.excluidoEm.isNull(),
+          )
+          .getSingle();
+      if (piscinas + equipamentos > 0) {
         throw ErroRegra(
-          'Este cliente tem piscinas cadastradas. Para não perder dados, '
-          'arquive o cliente em vez de excluir (ou exclua antes as piscinas '
-          'cadastradas por engano).',
+          'Este cliente tem piscinas ou equipamentos cadastrados. Para não '
+          'perder dados, '
+          'arquive o cliente em vez de excluir (ou exclua antes o que foi '
+          'cadastrado por engano).',
         );
       }
-      // Equipamentos, estoque e serviços (próximas entregas) acrescentarão
+      // Estoque e serviços (próximas entregas) acrescentarão
       // aqui a verificação de vínculos que impedem a exclusão.
       await (_db.update(
         _db.clientes,
