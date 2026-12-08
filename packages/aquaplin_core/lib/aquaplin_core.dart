@@ -27,6 +27,7 @@ export 'src/produtos/leitor_xlsx.dart';
 export 'src/estoque/servico_estoque.dart';
 export 'src/produtos/servico_produtos.dart';
 export 'src/servicos/servico_anexos.dart';
+export 'src/relatorios/servico_relatorios.dart';
 export 'src/servicos/servico_atendimentos.dart';
 export 'src/servicos/tipos_servico.dart';
 export 'src/seguranca/permissoes.dart';

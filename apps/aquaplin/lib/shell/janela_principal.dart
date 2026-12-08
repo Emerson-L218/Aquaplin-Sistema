@@ -10,6 +10,7 @@ import '../configuracoes/tela_usuarios.dart';
 import '../dados/banco_local.dart';
 import '../dados/servicos.dart';
 import '../estoque/tela_pendencias.dart';
+import '../relatorios/tela_relatorios.dart';
 import '../produtos/tela_importacao_produtos.dart';
 import '../produtos/tela_produtos.dart';
 import '../plataforma.dart';
@@ -49,6 +50,8 @@ class JanelaPrincipal extends ConsumerWidget {
                       Paginas.produtos => const TelaProdutos(),
                       Paginas.importarProdutos =>
                         const TelaImportacaoProdutos(),
+                      Paginas.relatoriosConsumo =>
+                        const TelaRelatoriosConsumo(),
                       Paginas.pendenciasEstoque =>
                         const TelaPendenciasEstoque(),
                       _ => const PaginaInicio(),
