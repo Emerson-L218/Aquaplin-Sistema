@@ -129,6 +129,53 @@ class Dispositivos extends Table with ColunasPadrao {
   TextColumn get usuarioId => text().nullable().references(Usuarios, #id)();
   DateTimeColumn get ultimaSincronizacao => dateTime().nullable()();
   DateTimeColumn get revogadoEm => dateTime().nullable()();
+
+  /// Chave secreta (base64, 32 bytes) que cifra a comunicação com este
+  /// celular. Só existe no PC e no próprio celular.
+  TextColumn get chave => text().nullable()();
+
+  /// Chave temporária derivada do código de pareamento (base64), usada só
+  /// até o celular se conectar pela primeira vez.
+  TextColumn get chavePareamento => text().nullable()();
+  DateTimeColumn get pareamentoExpiraEm => dateTime().nullable()();
+}
+
+/// Fila de envio do celular: cada ação do técnico vira uma operação com ID
+/// único, gravada junto com a própria ação. Só sai da fila quando o PC
+/// confirma.
+@DataClassName('OperacaoFilaRow')
+class FilaSincronizacao extends Table {
+  TextColumn get opId => text()();
+  TextColumn get tipo => text()();
+  TextColumn get usuarioId => text()();
+
+  /// Dados da operação em JSON.
+  TextColumn get dados => text()();
+  DateTimeColumn get criadaEm => dateTime()();
+
+  /// `PENDENTE`, `CONFIRMADA` ou `REJEITADA`.
+  TextColumn get situacao => text().withDefault(const Constant('PENDENTE'))();
+  DateTimeColumn get confirmadaEm => dateTime().nullable()();
+  TextColumn get erro => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {opId};
+}
+
+/// Operações já recebidas pelo PC (reenvio do mesmo ID é ignorado).
+@DataClassName('OperacaoRecebidaRow')
+class OperacoesRecebidas extends Table {
+  TextColumn get opId => text()();
+  TextColumn get dispositivoId => text()();
+  TextColumn get tipo => text()();
+  DateTimeColumn get recebidaEm => dateTime()();
+
+  /// `APLICADA` ou `REJEITADA`.
+  TextColumn get situacao => text()();
+  TextColumn get erro => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {opId};
 }
 
 // ---------------------------------------------------------------------------

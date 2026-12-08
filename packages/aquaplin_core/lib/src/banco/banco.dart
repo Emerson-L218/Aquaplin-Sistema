@@ -59,6 +59,8 @@ part 'banco.g.dart';
     AplicacoesProduto,
     Manutencoes,
     Anexos,
+    FilaSincronizacao,
+    OperacoesRecebidas,
   ],
 )
 class AquaplinDb extends _$AquaplinDb {
@@ -150,6 +152,14 @@ class AquaplinDb extends _$AquaplinDb {
         ]) {
           await m.createIndex(i);
         }
+      }
+      if (from < 8) {
+        // Entrega 10: sincronização com o celular do técnico.
+        await m.addColumn(dispositivos, dispositivos.chave);
+        await m.addColumn(dispositivos, dispositivos.chavePareamento);
+        await m.addColumn(dispositivos, dispositivos.pareamentoExpiraEm);
+        await m.createTable(filaSincronizacao);
+        await m.createTable(operacoesRecebidas);
       }
     },
     beforeOpen: (details) async {
@@ -296,7 +306,7 @@ class AquaplinDb extends _$AquaplinDb {
 }
 
 /// Versão atual da estrutura do banco (gravada em `PRAGMA user_version`).
-const versaoEsquemaAtual = 7;
+const versaoEsquemaAtual = 8;
 
 /// Chaves conhecidas da tabela de configurações.
 abstract final class ChavesConfig {

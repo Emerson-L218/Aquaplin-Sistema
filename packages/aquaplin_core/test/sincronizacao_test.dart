@@ -1,0 +1,243 @@
+import 'dart:io';
+
+import 'package:aquaplin_core/aquaplin_core.dart';
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:test/test.dart';
+
+import 'nucleo_test.dart' show criarUsuario;
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  late AquaplinDb pc;
+  late AquaplinDb celular;
+  late Directory pastaPc;
+  late Directory pastaCel;
+  late ServidorSincronizacao servidor;
+  late SincronizacaoCentral central;
+  late ClienteSincronizacao cliente;
+  late String adm;
+  late String tecnico;
+  late String clienteId;
+  late String cloro;
+  late String limpeza;
+  late String endereco;
+
+  setUp(() async {
+    pc = AquaplinDb(NativeDatabase.memory());
+    celular = AquaplinDb(NativeDatabase.memory());
+    pastaPc = await Directory.systemTemp.createTemp('pc');
+    pastaCel = await Directory.systemTemp.createTemp('cel');
+    adm = await criarUsuario(pc, Perfil.administrador);
+    tecnico = await criarUsuario(pc, Perfil.tecnico, login: 'tec');
+    clienteId = await ServicoClientes(
+      pc,
+    ).criar(adm, const DadosCliente(nome: 'João', tipo: TipoCliente.fixo));
+    cloro = await ServicoProdutos(pc).cadastrarManual(
+      adm,
+      const DadosProduto(
+        marca: 'M',
+        categoria: 'Cloro',
+        nome: 'Cloro',
+        unidade: 'kg',
+      ),
+    );
+    await ServicoEstoque(
+      pc,
+    ).registrarEstoqueInicial(adm, clienteId, cloro, 5, data: DateTime(2026));
+    limpeza = (await ServicoAtendimentos(
+      pc,
+    ).tipos(adm)).firstWhere((t) => t.nome == 'Limpeza').id;
+    central = SincronizacaoCentral(pc, pastaAnexos: pastaPc.path);
+    servidor = await ServidorSincronizacao.iniciar(
+      central,
+      porta: 0,
+      endereco: InternetAddress.loopbackIPv4,
+    );
+    endereco = '127.0.0.1:${servidor.porta}';
+    cliente = ClienteSincronizacao(celular, pastaAnexos: pastaCel.path);
+  });
+
+  tearDown(() async {
+    await servidor.parar();
+    await pc.close();
+    await celular.close();
+    await pastaPc.delete(recursive: true);
+    await pastaCel.delete(recursive: true);
+  });
+
+  Future<void> parear() async {
+    final p = await central.iniciarPareamento(adm, tecnico, 'Celular teste');
+    await cliente.parear(endereco, p.codigo.toLowerCase(), 'Moto G');
+  }
+
+  test('cifra: chave errada não abre e código é normalizado', () async {
+    final chave = CifraSync.novaChave();
+    final c = await CifraSync.cifrarJson({'a': 1}, chave);
+    expect(await CifraSync.decifrarJson(c, chave), {'a': 1});
+    expect(
+      () => CifraSync.decifrar(c, CifraSync.novaChave()),
+      throwsA(isA<ChaveInvalida>()),
+    );
+    final codigo = CifraSync.novoCodigo();
+    expect(codigo, matches(RegExp(r'^[A-Z2-9]{5}-[A-Z2-9]{5}$')));
+    expect(
+      await CifraSync.chaveDoCodigo(codigo.replaceAll('-', ' ').toLowerCase()),
+      await CifraSync.chaveDoCodigo(codigo),
+    );
+  });
+
+  test('pareamento baixa os dados sem valores nem senhas de outros', () async {
+    await parear();
+    expect(await cliente.usuarioDoCelular(), tecnico);
+    final clientes = await celular.select(celular.clientes).get();
+    expect(clientes.single.nome, 'João');
+    final usuarios = await celular.select(celular.usuarios).get();
+    expect(usuarios, hasLength(2));
+    expect(usuarios.firstWhere((u) => u.id == adm).hashSenha, '');
+    expect(usuarios.firstWhere((u) => u.id == tecnico).hashSenha, isNotEmpty);
+    expect(await ServicoEstoque(celular).saldo(tecnico, clienteId, cloro), 5);
+    final ds = await central.dispositivos(adm);
+    expect(ds.single.dispositivo.nome, 'Moto G');
+    expect(ds.single.dispositivo.chave, isNotNull);
+    // O código só vale uma vez.
+    final outro = ClienteSincronizacao(
+      AquaplinDb(NativeDatabase.memory()),
+      pastaAnexos: pastaCel.path,
+    );
+    expect(
+      () => outro.parear(endereco, 'AAAAA-BBBBB', 'x'),
+      throwsA(isA<FalhaSincronizacao>()),
+    );
+  });
+
+  test('serviço feito sem rede chega ao PC uma vez só', () async {
+    await parear();
+    final servicos = ServicoAtendimentosComFila(celular);
+    final r = await servicos.registrar(
+      tecnico,
+      clienteId,
+      DadosServico(
+        tipoId: limpeza,
+        natureza: NaturezaServico.rotina,
+        data: DateTime(2026, 2, 1),
+        descricao: 'Limpeza',
+        tecnicoId: tecnico,
+      ),
+      aplicacoes: [AplicacaoDados(produtoId: cloro, quantidade: 2)],
+    );
+    await ServicoEstoqueComFila(celular).registrarSaida(
+      tecnico,
+      clienteId,
+      cloro,
+      MotivoMovimentacao.aplicacao,
+      1,
+    );
+    expect(await cliente.fila.contarPendentes(), 2);
+    // No celular o saldo já desconta.
+    expect(await ServicoEstoque(celular).saldo(tecnico, clienteId, cloro), 2);
+
+    final res = await cliente.sincronizar();
+    expect(res.confirmadas, 2);
+    expect(res.pendentes, 0);
+    // Reenvio (ex.: resposta perdida): nada duplica.
+    for (var i = 0; i < 4; i++) {
+      final cel = await celular
+          .customSelect('SELECT count(*) AS n FROM fila_sincronizacao')
+          .getSingle();
+      expect(cel.read<int>('n'), 2);
+      await celular.customStatement(
+        "UPDATE fila_sincronizacao SET situacao = 'PENDENTE'",
+      );
+      await cliente.sincronizar();
+    }
+    expect(await ServicoEstoque(pc).saldo(adm, clienteId, cloro), 2);
+    final lista = await ServicoAtendimentos(pc).listar(adm, clienteId);
+    expect(lista.single.servico.id, r.servicoId);
+    expect(await ServicoEstoque(celular).saldo(tecnico, clienteId, cloro), 2);
+    expect(await celular.select(celular.servicos).get(), hasLength(1));
+  });
+
+  test('foto vai para o PC antes da operação', () async {
+    await parear();
+    final r = await ServicoAtendimentosComFila(celular).registrar(
+      tecnico,
+      clienteId,
+      DadosServico(
+        tipoId: limpeza,
+        natureza: NaturezaServico.rotina,
+        data: DateTime(2026, 2, 1),
+      ),
+    );
+    await ServicoAnexosComFila(celular, pasta: pastaCel.path).adicionar(
+      tecnico,
+      clienteId: clienteId,
+      entidade: EntidadeAnexo.servico,
+      entidadeId: r.servicoId,
+      nomeArquivo: 'antes.jpg',
+      bytes: List.generate(5000, (i) => i % 256),
+      legenda: 'Antes',
+    );
+    final res = await cliente.sincronizar();
+    expect(res.confirmadas, 2);
+    final anexos = await ServicoAnexos(
+      pc,
+      pasta: pastaPc.path,
+    ).listar(adm, clienteId);
+    expect(anexos.single.legenda, 'Antes');
+    final a = anexos.single;
+    expect(
+      await ServicoAnexos(
+        pc,
+        pasta: pastaPc.path,
+      ).lerArquivo(a.hash, a.extensao),
+      hasLength(5000),
+    );
+  });
+
+  test('operação recusada pelo PC fica visível no celular', () async {
+    await parear();
+    // Operação forjada em nome de outro usuário.
+    await FilaOperacoes(celular).enfileirar(
+      TipoOperacao.situacaoServico,
+      adm,
+      {'servicoId': 'x', 'situacao': 'CONCLUIDO'},
+    );
+    final res = await cliente.sincronizar();
+    expect(res.rejeitadas, hasLength(1));
+    expect(res.rejeitadas.single.$2, contains('outro usuário'));
+    expect((await cliente.estado()).rejeitadas, 1);
+  });
+
+  test('celular desconectado no PC não sincroniza mais', () async {
+    await parear();
+    final d = (await central.dispositivos(adm)).single.dispositivo;
+    await central.revogar(adm, d.id);
+    expect(
+      () => cliente.sincronizar(),
+      throwsA(
+        isA<FalhaSincronizacao>().having((f) => f.revogado, 'revogado', true),
+      ),
+    );
+    // Técnico não administra celulares.
+    expect(
+      () => central.iniciarPareamento(tecnico, tecnico, ''),
+      throwsA(isA<AcessoNegado>()),
+    );
+  });
+
+  test('sem PC ligado a mensagem é clara', () async {
+    await parear();
+    await servidor.parar();
+    expect(
+      () => cliente.sincronizar(),
+      throwsA(
+        isA<FalhaSincronizacao>().having(
+          (f) => f.mensagem,
+          'mensagem',
+          contains('Wi-Fi'),
+        ),
+      ),
+    );
+  });
+}

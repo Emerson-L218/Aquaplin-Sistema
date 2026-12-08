@@ -487,16 +487,24 @@ class ServicoAtendimentos {
   Future<String> registrarManutencao(
     String executorId,
     String equipamentoId,
-    DadosManutencao dados,
-  ) async {
+    DadosManutencao dados, {
+    String? id,
+  }) async {
     await _permissoes.exigir(executorId, P.servicosRegistrar);
     if (dados.descricao.trim().isEmpty) {
       throw ErroRegra('Descreva o que foi feito.');
     }
     return _db.transaction(() async {
+      if (id != null &&
+          await (_db.select(
+                _db.manutencoes,
+              )..where((m) => m.id.equals(id))).getSingleOrNull() !=
+              null) {
+        return id;
+      }
       final e = await _equipamento(equipamentoId);
       await _clienteAtivo(e.clienteId);
-      return _inserirManutencao(executorId, equipamentoId, dados);
+      return _inserirManutencao(executorId, equipamentoId, dados, id: id);
     });
   }
 
@@ -743,14 +751,15 @@ class ServicoAtendimentos {
     String equipamentoId,
     DadosManutencao d, {
     String? servicoId,
+    String? id,
   }) async {
-    final id = novoId();
+    final novo = id ?? novoId();
     final agora = _agora();
     await _db
         .into(_db.manutencoes)
         .insert(
           ManutencoesCompanion.insert(
-            id: id,
+            id: novo,
             criadoEm: agora,
             criadoPor: Value(executorId),
             atualizadoEm: agora,
@@ -766,12 +775,12 @@ class ServicoAtendimentos {
         );
     await _auditoria.registrarOperacao(
       tabela: _tabelaManutencoes,
-      registroId: id,
+      registroId: novo,
       operacao: OperacaoAuditoria.criacao,
       usuarioId: executorId,
       dispositivoId: dispositivoId,
     );
-    return id;
+    return novo;
   }
 
   Future<void> _clienteAtivo(String clienteId) async {

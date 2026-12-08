@@ -2858,6 +2858,37 @@ class $DispositivosTable extends Dispositivos
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _chaveMeta = const VerificationMeta('chave');
+  @override
+  late final GeneratedColumn<String> chave = GeneratedColumn<String>(
+    'chave',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _chavePareamentoMeta = const VerificationMeta(
+    'chavePareamento',
+  );
+  @override
+  late final GeneratedColumn<String> chavePareamento = GeneratedColumn<String>(
+    'chave_pareamento',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pareamentoExpiraEmMeta =
+      const VerificationMeta('pareamentoExpiraEm');
+  @override
+  late final GeneratedColumn<DateTime> pareamentoExpiraEm =
+      GeneratedColumn<DateTime>(
+        'pareamento_expira_em',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2875,6 +2906,9 @@ class $DispositivosTable extends Dispositivos
     usuarioId,
     ultimaSincronizacao,
     revogadoEm,
+    chave,
+    chavePareamento,
+    pareamentoExpiraEm,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3003,6 +3037,30 @@ class $DispositivosTable extends Dispositivos
         revogadoEm.isAcceptableOrUnknown(data['revogado_em']!, _revogadoEmMeta),
       );
     }
+    if (data.containsKey('chave')) {
+      context.handle(
+        _chaveMeta,
+        chave.isAcceptableOrUnknown(data['chave']!, _chaveMeta),
+      );
+    }
+    if (data.containsKey('chave_pareamento')) {
+      context.handle(
+        _chavePareamentoMeta,
+        chavePareamento.isAcceptableOrUnknown(
+          data['chave_pareamento']!,
+          _chavePareamentoMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pareamento_expira_em')) {
+      context.handle(
+        _pareamentoExpiraEmMeta,
+        pareamentoExpiraEm.isAcceptableOrUnknown(
+          data['pareamento_expira_em']!,
+          _pareamentoExpiraEmMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3072,6 +3130,18 @@ class $DispositivosTable extends Dispositivos
         DriftSqlType.dateTime,
         data['${effectivePrefix}revogado_em'],
       ),
+      chave: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}chave'],
+      ),
+      chavePareamento: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}chave_pareamento'],
+      ),
+      pareamentoExpiraEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}pareamento_expira_em'],
+      ),
     );
   }
 
@@ -3110,6 +3180,15 @@ class DispositivoRow extends DataClass implements Insertable<DispositivoRow> {
   final String? usuarioId;
   final DateTime? ultimaSincronizacao;
   final DateTime? revogadoEm;
+
+  /// Chave secreta (base64, 32 bytes) que cifra a comunicação com este
+  /// celular. Só existe no PC e no próprio celular.
+  final String? chave;
+
+  /// Chave temporária derivada do código de pareamento (base64), usada só
+  /// até o celular se conectar pela primeira vez.
+  final String? chavePareamento;
+  final DateTime? pareamentoExpiraEm;
   const DispositivoRow({
     required this.id,
     required this.criadoEm,
@@ -3126,6 +3205,9 @@ class DispositivoRow extends DataClass implements Insertable<DispositivoRow> {
     this.usuarioId,
     this.ultimaSincronizacao,
     this.revogadoEm,
+    this.chave,
+    this.chavePareamento,
+    this.pareamentoExpiraEm,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3162,6 +3244,15 @@ class DispositivoRow extends DataClass implements Insertable<DispositivoRow> {
     }
     if (!nullToAbsent || revogadoEm != null) {
       map['revogado_em'] = Variable<DateTime>(revogadoEm);
+    }
+    if (!nullToAbsent || chave != null) {
+      map['chave'] = Variable<String>(chave);
+    }
+    if (!nullToAbsent || chavePareamento != null) {
+      map['chave_pareamento'] = Variable<String>(chavePareamento);
+    }
+    if (!nullToAbsent || pareamentoExpiraEm != null) {
+      map['pareamento_expira_em'] = Variable<DateTime>(pareamentoExpiraEm);
     }
     return map;
   }
@@ -3201,6 +3292,15 @@ class DispositivoRow extends DataClass implements Insertable<DispositivoRow> {
       revogadoEm: revogadoEm == null && nullToAbsent
           ? const Value.absent()
           : Value(revogadoEm),
+      chave: chave == null && nullToAbsent
+          ? const Value.absent()
+          : Value(chave),
+      chavePareamento: chavePareamento == null && nullToAbsent
+          ? const Value.absent()
+          : Value(chavePareamento),
+      pareamentoExpiraEm: pareamentoExpiraEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pareamentoExpiraEm),
     );
   }
 
@@ -3229,6 +3329,11 @@ class DispositivoRow extends DataClass implements Insertable<DispositivoRow> {
         json['ultimaSincronizacao'],
       ),
       revogadoEm: serializer.fromJson<DateTime?>(json['revogadoEm']),
+      chave: serializer.fromJson<String?>(json['chave']),
+      chavePareamento: serializer.fromJson<String?>(json['chavePareamento']),
+      pareamentoExpiraEm: serializer.fromJson<DateTime?>(
+        json['pareamentoExpiraEm'],
+      ),
     );
   }
   @override
@@ -3250,6 +3355,9 @@ class DispositivoRow extends DataClass implements Insertable<DispositivoRow> {
       'usuarioId': serializer.toJson<String?>(usuarioId),
       'ultimaSincronizacao': serializer.toJson<DateTime?>(ultimaSincronizacao),
       'revogadoEm': serializer.toJson<DateTime?>(revogadoEm),
+      'chave': serializer.toJson<String?>(chave),
+      'chavePareamento': serializer.toJson<String?>(chavePareamento),
+      'pareamentoExpiraEm': serializer.toJson<DateTime?>(pareamentoExpiraEm),
     };
   }
 
@@ -3269,6 +3377,9 @@ class DispositivoRow extends DataClass implements Insertable<DispositivoRow> {
     Value<String?> usuarioId = const Value.absent(),
     Value<DateTime?> ultimaSincronizacao = const Value.absent(),
     Value<DateTime?> revogadoEm = const Value.absent(),
+    Value<String?> chave = const Value.absent(),
+    Value<String?> chavePareamento = const Value.absent(),
+    Value<DateTime?> pareamentoExpiraEm = const Value.absent(),
   }) => DispositivoRow(
     id: id ?? this.id,
     criadoEm: criadoEm ?? this.criadoEm,
@@ -3291,6 +3402,13 @@ class DispositivoRow extends DataClass implements Insertable<DispositivoRow> {
         ? ultimaSincronizacao.value
         : this.ultimaSincronizacao,
     revogadoEm: revogadoEm.present ? revogadoEm.value : this.revogadoEm,
+    chave: chave.present ? chave.value : this.chave,
+    chavePareamento: chavePareamento.present
+        ? chavePareamento.value
+        : this.chavePareamento,
+    pareamentoExpiraEm: pareamentoExpiraEm.present
+        ? pareamentoExpiraEm.value
+        : this.pareamentoExpiraEm,
   );
   DispositivoRow copyWithCompanion(DispositivosCompanion data) {
     return DispositivoRow(
@@ -3325,6 +3443,13 @@ class DispositivoRow extends DataClass implements Insertable<DispositivoRow> {
       revogadoEm: data.revogadoEm.present
           ? data.revogadoEm.value
           : this.revogadoEm,
+      chave: data.chave.present ? data.chave.value : this.chave,
+      chavePareamento: data.chavePareamento.present
+          ? data.chavePareamento.value
+          : this.chavePareamento,
+      pareamentoExpiraEm: data.pareamentoExpiraEm.present
+          ? data.pareamentoExpiraEm.value
+          : this.pareamentoExpiraEm,
     );
   }
 
@@ -3345,7 +3470,10 @@ class DispositivoRow extends DataClass implements Insertable<DispositivoRow> {
           ..write('tipo: $tipo, ')
           ..write('usuarioId: $usuarioId, ')
           ..write('ultimaSincronizacao: $ultimaSincronizacao, ')
-          ..write('revogadoEm: $revogadoEm')
+          ..write('revogadoEm: $revogadoEm, ')
+          ..write('chave: $chave, ')
+          ..write('chavePareamento: $chavePareamento, ')
+          ..write('pareamentoExpiraEm: $pareamentoExpiraEm')
           ..write(')'))
         .toString();
   }
@@ -3367,6 +3495,9 @@ class DispositivoRow extends DataClass implements Insertable<DispositivoRow> {
     usuarioId,
     ultimaSincronizacao,
     revogadoEm,
+    chave,
+    chavePareamento,
+    pareamentoExpiraEm,
   );
   @override
   bool operator ==(Object other) =>
@@ -3386,7 +3517,10 @@ class DispositivoRow extends DataClass implements Insertable<DispositivoRow> {
           other.tipo == this.tipo &&
           other.usuarioId == this.usuarioId &&
           other.ultimaSincronizacao == this.ultimaSincronizacao &&
-          other.revogadoEm == this.revogadoEm);
+          other.revogadoEm == this.revogadoEm &&
+          other.chave == this.chave &&
+          other.chavePareamento == this.chavePareamento &&
+          other.pareamentoExpiraEm == this.pareamentoExpiraEm);
 }
 
 class DispositivosCompanion extends UpdateCompanion<DispositivoRow> {
@@ -3405,6 +3539,9 @@ class DispositivosCompanion extends UpdateCompanion<DispositivoRow> {
   final Value<String?> usuarioId;
   final Value<DateTime?> ultimaSincronizacao;
   final Value<DateTime?> revogadoEm;
+  final Value<String?> chave;
+  final Value<String?> chavePareamento;
+  final Value<DateTime?> pareamentoExpiraEm;
   final Value<int> rowid;
   const DispositivosCompanion({
     this.id = const Value.absent(),
@@ -3422,6 +3559,9 @@ class DispositivosCompanion extends UpdateCompanion<DispositivoRow> {
     this.usuarioId = const Value.absent(),
     this.ultimaSincronizacao = const Value.absent(),
     this.revogadoEm = const Value.absent(),
+    this.chave = const Value.absent(),
+    this.chavePareamento = const Value.absent(),
+    this.pareamentoExpiraEm = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   DispositivosCompanion.insert({
@@ -3440,6 +3580,9 @@ class DispositivosCompanion extends UpdateCompanion<DispositivoRow> {
     this.usuarioId = const Value.absent(),
     this.ultimaSincronizacao = const Value.absent(),
     this.revogadoEm = const Value.absent(),
+    this.chave = const Value.absent(),
+    this.chavePareamento = const Value.absent(),
+    this.pareamentoExpiraEm = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        criadoEm = Value(criadoEm),
@@ -3462,6 +3605,9 @@ class DispositivosCompanion extends UpdateCompanion<DispositivoRow> {
     Expression<String>? usuarioId,
     Expression<DateTime>? ultimaSincronizacao,
     Expression<DateTime>? revogadoEm,
+    Expression<String>? chave,
+    Expression<String>? chavePareamento,
+    Expression<DateTime>? pareamentoExpiraEm,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3481,6 +3627,10 @@ class DispositivosCompanion extends UpdateCompanion<DispositivoRow> {
       if (ultimaSincronizacao != null)
         'ultima_sincronizacao': ultimaSincronizacao,
       if (revogadoEm != null) 'revogado_em': revogadoEm,
+      if (chave != null) 'chave': chave,
+      if (chavePareamento != null) 'chave_pareamento': chavePareamento,
+      if (pareamentoExpiraEm != null)
+        'pareamento_expira_em': pareamentoExpiraEm,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3501,6 +3651,9 @@ class DispositivosCompanion extends UpdateCompanion<DispositivoRow> {
     Value<String?>? usuarioId,
     Value<DateTime?>? ultimaSincronizacao,
     Value<DateTime?>? revogadoEm,
+    Value<String?>? chave,
+    Value<String?>? chavePareamento,
+    Value<DateTime?>? pareamentoExpiraEm,
     Value<int>? rowid,
   }) {
     return DispositivosCompanion(
@@ -3519,6 +3672,9 @@ class DispositivosCompanion extends UpdateCompanion<DispositivoRow> {
       usuarioId: usuarioId ?? this.usuarioId,
       ultimaSincronizacao: ultimaSincronizacao ?? this.ultimaSincronizacao,
       revogadoEm: revogadoEm ?? this.revogadoEm,
+      chave: chave ?? this.chave,
+      chavePareamento: chavePareamento ?? this.chavePareamento,
+      pareamentoExpiraEm: pareamentoExpiraEm ?? this.pareamentoExpiraEm,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3573,6 +3729,17 @@ class DispositivosCompanion extends UpdateCompanion<DispositivoRow> {
     if (revogadoEm.present) {
       map['revogado_em'] = Variable<DateTime>(revogadoEm.value);
     }
+    if (chave.present) {
+      map['chave'] = Variable<String>(chave.value);
+    }
+    if (chavePareamento.present) {
+      map['chave_pareamento'] = Variable<String>(chavePareamento.value);
+    }
+    if (pareamentoExpiraEm.present) {
+      map['pareamento_expira_em'] = Variable<DateTime>(
+        pareamentoExpiraEm.value,
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3597,6 +3764,9 @@ class DispositivosCompanion extends UpdateCompanion<DispositivoRow> {
           ..write('usuarioId: $usuarioId, ')
           ..write('ultimaSincronizacao: $ultimaSincronizacao, ')
           ..write('revogadoEm: $revogadoEm, ')
+          ..write('chave: $chave, ')
+          ..write('chavePareamento: $chavePareamento, ')
+          ..write('pareamentoExpiraEm: $pareamentoExpiraEm, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -32345,6 +32515,940 @@ class AnexosCompanion extends UpdateCompanion<AnexoRow> {
   }
 }
 
+class $FilaSincronizacaoTable extends FilaSincronizacao
+    with TableInfo<$FilaSincronizacaoTable, OperacaoFilaRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FilaSincronizacaoTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _opIdMeta = const VerificationMeta('opId');
+  @override
+  late final GeneratedColumn<String> opId = GeneratedColumn<String>(
+    'op_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _tipoMeta = const VerificationMeta('tipo');
+  @override
+  late final GeneratedColumn<String> tipo = GeneratedColumn<String>(
+    'tipo',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _usuarioIdMeta = const VerificationMeta(
+    'usuarioId',
+  );
+  @override
+  late final GeneratedColumn<String> usuarioId = GeneratedColumn<String>(
+    'usuario_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dadosMeta = const VerificationMeta('dados');
+  @override
+  late final GeneratedColumn<String> dados = GeneratedColumn<String>(
+    'dados',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _criadaEmMeta = const VerificationMeta(
+    'criadaEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> criadaEm = GeneratedColumn<DateTime>(
+    'criada_em',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _situacaoMeta = const VerificationMeta(
+    'situacao',
+  );
+  @override
+  late final GeneratedColumn<String> situacao = GeneratedColumn<String>(
+    'situacao',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('PENDENTE'),
+  );
+  static const VerificationMeta _confirmadaEmMeta = const VerificationMeta(
+    'confirmadaEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> confirmadaEm = GeneratedColumn<DateTime>(
+    'confirmada_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _erroMeta = const VerificationMeta('erro');
+  @override
+  late final GeneratedColumn<String> erro = GeneratedColumn<String>(
+    'erro',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    opId,
+    tipo,
+    usuarioId,
+    dados,
+    criadaEm,
+    situacao,
+    confirmadaEm,
+    erro,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'fila_sincronizacao';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OperacaoFilaRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('op_id')) {
+      context.handle(
+        _opIdMeta,
+        opId.isAcceptableOrUnknown(data['op_id']!, _opIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_opIdMeta);
+    }
+    if (data.containsKey('tipo')) {
+      context.handle(
+        _tipoMeta,
+        tipo.isAcceptableOrUnknown(data['tipo']!, _tipoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tipoMeta);
+    }
+    if (data.containsKey('usuario_id')) {
+      context.handle(
+        _usuarioIdMeta,
+        usuarioId.isAcceptableOrUnknown(data['usuario_id']!, _usuarioIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_usuarioIdMeta);
+    }
+    if (data.containsKey('dados')) {
+      context.handle(
+        _dadosMeta,
+        dados.isAcceptableOrUnknown(data['dados']!, _dadosMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dadosMeta);
+    }
+    if (data.containsKey('criada_em')) {
+      context.handle(
+        _criadaEmMeta,
+        criadaEm.isAcceptableOrUnknown(data['criada_em']!, _criadaEmMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_criadaEmMeta);
+    }
+    if (data.containsKey('situacao')) {
+      context.handle(
+        _situacaoMeta,
+        situacao.isAcceptableOrUnknown(data['situacao']!, _situacaoMeta),
+      );
+    }
+    if (data.containsKey('confirmada_em')) {
+      context.handle(
+        _confirmadaEmMeta,
+        confirmadaEm.isAcceptableOrUnknown(
+          data['confirmada_em']!,
+          _confirmadaEmMeta,
+        ),
+      );
+    }
+    if (data.containsKey('erro')) {
+      context.handle(
+        _erroMeta,
+        erro.isAcceptableOrUnknown(data['erro']!, _erroMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {opId};
+  @override
+  OperacaoFilaRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OperacaoFilaRow(
+      opId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}op_id'],
+      )!,
+      tipo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tipo'],
+      )!,
+      usuarioId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}usuario_id'],
+      )!,
+      dados: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dados'],
+      )!,
+      criadaEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}criada_em'],
+      )!,
+      situacao: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}situacao'],
+      )!,
+      confirmadaEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}confirmada_em'],
+      ),
+      erro: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}erro'],
+      ),
+    );
+  }
+
+  @override
+  $FilaSincronizacaoTable createAlias(String alias) {
+    return $FilaSincronizacaoTable(attachedDatabase, alias);
+  }
+}
+
+class OperacaoFilaRow extends DataClass implements Insertable<OperacaoFilaRow> {
+  final String opId;
+  final String tipo;
+  final String usuarioId;
+
+  /// Dados da operação em JSON.
+  final String dados;
+  final DateTime criadaEm;
+
+  /// `PENDENTE`, `CONFIRMADA` ou `REJEITADA`.
+  final String situacao;
+  final DateTime? confirmadaEm;
+  final String? erro;
+  const OperacaoFilaRow({
+    required this.opId,
+    required this.tipo,
+    required this.usuarioId,
+    required this.dados,
+    required this.criadaEm,
+    required this.situacao,
+    this.confirmadaEm,
+    this.erro,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['op_id'] = Variable<String>(opId);
+    map['tipo'] = Variable<String>(tipo);
+    map['usuario_id'] = Variable<String>(usuarioId);
+    map['dados'] = Variable<String>(dados);
+    map['criada_em'] = Variable<DateTime>(criadaEm);
+    map['situacao'] = Variable<String>(situacao);
+    if (!nullToAbsent || confirmadaEm != null) {
+      map['confirmada_em'] = Variable<DateTime>(confirmadaEm);
+    }
+    if (!nullToAbsent || erro != null) {
+      map['erro'] = Variable<String>(erro);
+    }
+    return map;
+  }
+
+  FilaSincronizacaoCompanion toCompanion(bool nullToAbsent) {
+    return FilaSincronizacaoCompanion(
+      opId: Value(opId),
+      tipo: Value(tipo),
+      usuarioId: Value(usuarioId),
+      dados: Value(dados),
+      criadaEm: Value(criadaEm),
+      situacao: Value(situacao),
+      confirmadaEm: confirmadaEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(confirmadaEm),
+      erro: erro == null && nullToAbsent ? const Value.absent() : Value(erro),
+    );
+  }
+
+  factory OperacaoFilaRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OperacaoFilaRow(
+      opId: serializer.fromJson<String>(json['opId']),
+      tipo: serializer.fromJson<String>(json['tipo']),
+      usuarioId: serializer.fromJson<String>(json['usuarioId']),
+      dados: serializer.fromJson<String>(json['dados']),
+      criadaEm: serializer.fromJson<DateTime>(json['criadaEm']),
+      situacao: serializer.fromJson<String>(json['situacao']),
+      confirmadaEm: serializer.fromJson<DateTime?>(json['confirmadaEm']),
+      erro: serializer.fromJson<String?>(json['erro']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'opId': serializer.toJson<String>(opId),
+      'tipo': serializer.toJson<String>(tipo),
+      'usuarioId': serializer.toJson<String>(usuarioId),
+      'dados': serializer.toJson<String>(dados),
+      'criadaEm': serializer.toJson<DateTime>(criadaEm),
+      'situacao': serializer.toJson<String>(situacao),
+      'confirmadaEm': serializer.toJson<DateTime?>(confirmadaEm),
+      'erro': serializer.toJson<String?>(erro),
+    };
+  }
+
+  OperacaoFilaRow copyWith({
+    String? opId,
+    String? tipo,
+    String? usuarioId,
+    String? dados,
+    DateTime? criadaEm,
+    String? situacao,
+    Value<DateTime?> confirmadaEm = const Value.absent(),
+    Value<String?> erro = const Value.absent(),
+  }) => OperacaoFilaRow(
+    opId: opId ?? this.opId,
+    tipo: tipo ?? this.tipo,
+    usuarioId: usuarioId ?? this.usuarioId,
+    dados: dados ?? this.dados,
+    criadaEm: criadaEm ?? this.criadaEm,
+    situacao: situacao ?? this.situacao,
+    confirmadaEm: confirmadaEm.present ? confirmadaEm.value : this.confirmadaEm,
+    erro: erro.present ? erro.value : this.erro,
+  );
+  OperacaoFilaRow copyWithCompanion(FilaSincronizacaoCompanion data) {
+    return OperacaoFilaRow(
+      opId: data.opId.present ? data.opId.value : this.opId,
+      tipo: data.tipo.present ? data.tipo.value : this.tipo,
+      usuarioId: data.usuarioId.present ? data.usuarioId.value : this.usuarioId,
+      dados: data.dados.present ? data.dados.value : this.dados,
+      criadaEm: data.criadaEm.present ? data.criadaEm.value : this.criadaEm,
+      situacao: data.situacao.present ? data.situacao.value : this.situacao,
+      confirmadaEm: data.confirmadaEm.present
+          ? data.confirmadaEm.value
+          : this.confirmadaEm,
+      erro: data.erro.present ? data.erro.value : this.erro,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OperacaoFilaRow(')
+          ..write('opId: $opId, ')
+          ..write('tipo: $tipo, ')
+          ..write('usuarioId: $usuarioId, ')
+          ..write('dados: $dados, ')
+          ..write('criadaEm: $criadaEm, ')
+          ..write('situacao: $situacao, ')
+          ..write('confirmadaEm: $confirmadaEm, ')
+          ..write('erro: $erro')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    opId,
+    tipo,
+    usuarioId,
+    dados,
+    criadaEm,
+    situacao,
+    confirmadaEm,
+    erro,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OperacaoFilaRow &&
+          other.opId == this.opId &&
+          other.tipo == this.tipo &&
+          other.usuarioId == this.usuarioId &&
+          other.dados == this.dados &&
+          other.criadaEm == this.criadaEm &&
+          other.situacao == this.situacao &&
+          other.confirmadaEm == this.confirmadaEm &&
+          other.erro == this.erro);
+}
+
+class FilaSincronizacaoCompanion extends UpdateCompanion<OperacaoFilaRow> {
+  final Value<String> opId;
+  final Value<String> tipo;
+  final Value<String> usuarioId;
+  final Value<String> dados;
+  final Value<DateTime> criadaEm;
+  final Value<String> situacao;
+  final Value<DateTime?> confirmadaEm;
+  final Value<String?> erro;
+  final Value<int> rowid;
+  const FilaSincronizacaoCompanion({
+    this.opId = const Value.absent(),
+    this.tipo = const Value.absent(),
+    this.usuarioId = const Value.absent(),
+    this.dados = const Value.absent(),
+    this.criadaEm = const Value.absent(),
+    this.situacao = const Value.absent(),
+    this.confirmadaEm = const Value.absent(),
+    this.erro = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FilaSincronizacaoCompanion.insert({
+    required String opId,
+    required String tipo,
+    required String usuarioId,
+    required String dados,
+    required DateTime criadaEm,
+    this.situacao = const Value.absent(),
+    this.confirmadaEm = const Value.absent(),
+    this.erro = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : opId = Value(opId),
+       tipo = Value(tipo),
+       usuarioId = Value(usuarioId),
+       dados = Value(dados),
+       criadaEm = Value(criadaEm);
+  static Insertable<OperacaoFilaRow> custom({
+    Expression<String>? opId,
+    Expression<String>? tipo,
+    Expression<String>? usuarioId,
+    Expression<String>? dados,
+    Expression<DateTime>? criadaEm,
+    Expression<String>? situacao,
+    Expression<DateTime>? confirmadaEm,
+    Expression<String>? erro,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (opId != null) 'op_id': opId,
+      if (tipo != null) 'tipo': tipo,
+      if (usuarioId != null) 'usuario_id': usuarioId,
+      if (dados != null) 'dados': dados,
+      if (criadaEm != null) 'criada_em': criadaEm,
+      if (situacao != null) 'situacao': situacao,
+      if (confirmadaEm != null) 'confirmada_em': confirmadaEm,
+      if (erro != null) 'erro': erro,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FilaSincronizacaoCompanion copyWith({
+    Value<String>? opId,
+    Value<String>? tipo,
+    Value<String>? usuarioId,
+    Value<String>? dados,
+    Value<DateTime>? criadaEm,
+    Value<String>? situacao,
+    Value<DateTime?>? confirmadaEm,
+    Value<String?>? erro,
+    Value<int>? rowid,
+  }) {
+    return FilaSincronizacaoCompanion(
+      opId: opId ?? this.opId,
+      tipo: tipo ?? this.tipo,
+      usuarioId: usuarioId ?? this.usuarioId,
+      dados: dados ?? this.dados,
+      criadaEm: criadaEm ?? this.criadaEm,
+      situacao: situacao ?? this.situacao,
+      confirmadaEm: confirmadaEm ?? this.confirmadaEm,
+      erro: erro ?? this.erro,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (opId.present) {
+      map['op_id'] = Variable<String>(opId.value);
+    }
+    if (tipo.present) {
+      map['tipo'] = Variable<String>(tipo.value);
+    }
+    if (usuarioId.present) {
+      map['usuario_id'] = Variable<String>(usuarioId.value);
+    }
+    if (dados.present) {
+      map['dados'] = Variable<String>(dados.value);
+    }
+    if (criadaEm.present) {
+      map['criada_em'] = Variable<DateTime>(criadaEm.value);
+    }
+    if (situacao.present) {
+      map['situacao'] = Variable<String>(situacao.value);
+    }
+    if (confirmadaEm.present) {
+      map['confirmada_em'] = Variable<DateTime>(confirmadaEm.value);
+    }
+    if (erro.present) {
+      map['erro'] = Variable<String>(erro.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FilaSincronizacaoCompanion(')
+          ..write('opId: $opId, ')
+          ..write('tipo: $tipo, ')
+          ..write('usuarioId: $usuarioId, ')
+          ..write('dados: $dados, ')
+          ..write('criadaEm: $criadaEm, ')
+          ..write('situacao: $situacao, ')
+          ..write('confirmadaEm: $confirmadaEm, ')
+          ..write('erro: $erro, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $OperacoesRecebidasTable extends OperacoesRecebidas
+    with TableInfo<$OperacoesRecebidasTable, OperacaoRecebidaRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OperacoesRecebidasTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _opIdMeta = const VerificationMeta('opId');
+  @override
+  late final GeneratedColumn<String> opId = GeneratedColumn<String>(
+    'op_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dispositivoIdMeta = const VerificationMeta(
+    'dispositivoId',
+  );
+  @override
+  late final GeneratedColumn<String> dispositivoId = GeneratedColumn<String>(
+    'dispositivo_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _tipoMeta = const VerificationMeta('tipo');
+  @override
+  late final GeneratedColumn<String> tipo = GeneratedColumn<String>(
+    'tipo',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recebidaEmMeta = const VerificationMeta(
+    'recebidaEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> recebidaEm = GeneratedColumn<DateTime>(
+    'recebida_em',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _situacaoMeta = const VerificationMeta(
+    'situacao',
+  );
+  @override
+  late final GeneratedColumn<String> situacao = GeneratedColumn<String>(
+    'situacao',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _erroMeta = const VerificationMeta('erro');
+  @override
+  late final GeneratedColumn<String> erro = GeneratedColumn<String>(
+    'erro',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    opId,
+    dispositivoId,
+    tipo,
+    recebidaEm,
+    situacao,
+    erro,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'operacoes_recebidas';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OperacaoRecebidaRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('op_id')) {
+      context.handle(
+        _opIdMeta,
+        opId.isAcceptableOrUnknown(data['op_id']!, _opIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_opIdMeta);
+    }
+    if (data.containsKey('dispositivo_id')) {
+      context.handle(
+        _dispositivoIdMeta,
+        dispositivoId.isAcceptableOrUnknown(
+          data['dispositivo_id']!,
+          _dispositivoIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dispositivoIdMeta);
+    }
+    if (data.containsKey('tipo')) {
+      context.handle(
+        _tipoMeta,
+        tipo.isAcceptableOrUnknown(data['tipo']!, _tipoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tipoMeta);
+    }
+    if (data.containsKey('recebida_em')) {
+      context.handle(
+        _recebidaEmMeta,
+        recebidaEm.isAcceptableOrUnknown(data['recebida_em']!, _recebidaEmMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recebidaEmMeta);
+    }
+    if (data.containsKey('situacao')) {
+      context.handle(
+        _situacaoMeta,
+        situacao.isAcceptableOrUnknown(data['situacao']!, _situacaoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_situacaoMeta);
+    }
+    if (data.containsKey('erro')) {
+      context.handle(
+        _erroMeta,
+        erro.isAcceptableOrUnknown(data['erro']!, _erroMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {opId};
+  @override
+  OperacaoRecebidaRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OperacaoRecebidaRow(
+      opId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}op_id'],
+      )!,
+      dispositivoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dispositivo_id'],
+      )!,
+      tipo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tipo'],
+      )!,
+      recebidaEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}recebida_em'],
+      )!,
+      situacao: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}situacao'],
+      )!,
+      erro: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}erro'],
+      ),
+    );
+  }
+
+  @override
+  $OperacoesRecebidasTable createAlias(String alias) {
+    return $OperacoesRecebidasTable(attachedDatabase, alias);
+  }
+}
+
+class OperacaoRecebidaRow extends DataClass
+    implements Insertable<OperacaoRecebidaRow> {
+  final String opId;
+  final String dispositivoId;
+  final String tipo;
+  final DateTime recebidaEm;
+
+  /// `APLICADA` ou `REJEITADA`.
+  final String situacao;
+  final String? erro;
+  const OperacaoRecebidaRow({
+    required this.opId,
+    required this.dispositivoId,
+    required this.tipo,
+    required this.recebidaEm,
+    required this.situacao,
+    this.erro,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['op_id'] = Variable<String>(opId);
+    map['dispositivo_id'] = Variable<String>(dispositivoId);
+    map['tipo'] = Variable<String>(tipo);
+    map['recebida_em'] = Variable<DateTime>(recebidaEm);
+    map['situacao'] = Variable<String>(situacao);
+    if (!nullToAbsent || erro != null) {
+      map['erro'] = Variable<String>(erro);
+    }
+    return map;
+  }
+
+  OperacoesRecebidasCompanion toCompanion(bool nullToAbsent) {
+    return OperacoesRecebidasCompanion(
+      opId: Value(opId),
+      dispositivoId: Value(dispositivoId),
+      tipo: Value(tipo),
+      recebidaEm: Value(recebidaEm),
+      situacao: Value(situacao),
+      erro: erro == null && nullToAbsent ? const Value.absent() : Value(erro),
+    );
+  }
+
+  factory OperacaoRecebidaRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OperacaoRecebidaRow(
+      opId: serializer.fromJson<String>(json['opId']),
+      dispositivoId: serializer.fromJson<String>(json['dispositivoId']),
+      tipo: serializer.fromJson<String>(json['tipo']),
+      recebidaEm: serializer.fromJson<DateTime>(json['recebidaEm']),
+      situacao: serializer.fromJson<String>(json['situacao']),
+      erro: serializer.fromJson<String?>(json['erro']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'opId': serializer.toJson<String>(opId),
+      'dispositivoId': serializer.toJson<String>(dispositivoId),
+      'tipo': serializer.toJson<String>(tipo),
+      'recebidaEm': serializer.toJson<DateTime>(recebidaEm),
+      'situacao': serializer.toJson<String>(situacao),
+      'erro': serializer.toJson<String?>(erro),
+    };
+  }
+
+  OperacaoRecebidaRow copyWith({
+    String? opId,
+    String? dispositivoId,
+    String? tipo,
+    DateTime? recebidaEm,
+    String? situacao,
+    Value<String?> erro = const Value.absent(),
+  }) => OperacaoRecebidaRow(
+    opId: opId ?? this.opId,
+    dispositivoId: dispositivoId ?? this.dispositivoId,
+    tipo: tipo ?? this.tipo,
+    recebidaEm: recebidaEm ?? this.recebidaEm,
+    situacao: situacao ?? this.situacao,
+    erro: erro.present ? erro.value : this.erro,
+  );
+  OperacaoRecebidaRow copyWithCompanion(OperacoesRecebidasCompanion data) {
+    return OperacaoRecebidaRow(
+      opId: data.opId.present ? data.opId.value : this.opId,
+      dispositivoId: data.dispositivoId.present
+          ? data.dispositivoId.value
+          : this.dispositivoId,
+      tipo: data.tipo.present ? data.tipo.value : this.tipo,
+      recebidaEm: data.recebidaEm.present
+          ? data.recebidaEm.value
+          : this.recebidaEm,
+      situacao: data.situacao.present ? data.situacao.value : this.situacao,
+      erro: data.erro.present ? data.erro.value : this.erro,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OperacaoRecebidaRow(')
+          ..write('opId: $opId, ')
+          ..write('dispositivoId: $dispositivoId, ')
+          ..write('tipo: $tipo, ')
+          ..write('recebidaEm: $recebidaEm, ')
+          ..write('situacao: $situacao, ')
+          ..write('erro: $erro')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(opId, dispositivoId, tipo, recebidaEm, situacao, erro);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OperacaoRecebidaRow &&
+          other.opId == this.opId &&
+          other.dispositivoId == this.dispositivoId &&
+          other.tipo == this.tipo &&
+          other.recebidaEm == this.recebidaEm &&
+          other.situacao == this.situacao &&
+          other.erro == this.erro);
+}
+
+class OperacoesRecebidasCompanion extends UpdateCompanion<OperacaoRecebidaRow> {
+  final Value<String> opId;
+  final Value<String> dispositivoId;
+  final Value<String> tipo;
+  final Value<DateTime> recebidaEm;
+  final Value<String> situacao;
+  final Value<String?> erro;
+  final Value<int> rowid;
+  const OperacoesRecebidasCompanion({
+    this.opId = const Value.absent(),
+    this.dispositivoId = const Value.absent(),
+    this.tipo = const Value.absent(),
+    this.recebidaEm = const Value.absent(),
+    this.situacao = const Value.absent(),
+    this.erro = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OperacoesRecebidasCompanion.insert({
+    required String opId,
+    required String dispositivoId,
+    required String tipo,
+    required DateTime recebidaEm,
+    required String situacao,
+    this.erro = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : opId = Value(opId),
+       dispositivoId = Value(dispositivoId),
+       tipo = Value(tipo),
+       recebidaEm = Value(recebidaEm),
+       situacao = Value(situacao);
+  static Insertable<OperacaoRecebidaRow> custom({
+    Expression<String>? opId,
+    Expression<String>? dispositivoId,
+    Expression<String>? tipo,
+    Expression<DateTime>? recebidaEm,
+    Expression<String>? situacao,
+    Expression<String>? erro,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (opId != null) 'op_id': opId,
+      if (dispositivoId != null) 'dispositivo_id': dispositivoId,
+      if (tipo != null) 'tipo': tipo,
+      if (recebidaEm != null) 'recebida_em': recebidaEm,
+      if (situacao != null) 'situacao': situacao,
+      if (erro != null) 'erro': erro,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OperacoesRecebidasCompanion copyWith({
+    Value<String>? opId,
+    Value<String>? dispositivoId,
+    Value<String>? tipo,
+    Value<DateTime>? recebidaEm,
+    Value<String>? situacao,
+    Value<String?>? erro,
+    Value<int>? rowid,
+  }) {
+    return OperacoesRecebidasCompanion(
+      opId: opId ?? this.opId,
+      dispositivoId: dispositivoId ?? this.dispositivoId,
+      tipo: tipo ?? this.tipo,
+      recebidaEm: recebidaEm ?? this.recebidaEm,
+      situacao: situacao ?? this.situacao,
+      erro: erro ?? this.erro,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (opId.present) {
+      map['op_id'] = Variable<String>(opId.value);
+    }
+    if (dispositivoId.present) {
+      map['dispositivo_id'] = Variable<String>(dispositivoId.value);
+    }
+    if (tipo.present) {
+      map['tipo'] = Variable<String>(tipo.value);
+    }
+    if (recebidaEm.present) {
+      map['recebida_em'] = Variable<DateTime>(recebidaEm.value);
+    }
+    if (situacao.present) {
+      map['situacao'] = Variable<String>(situacao.value);
+    }
+    if (erro.present) {
+      map['erro'] = Variable<String>(erro.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OperacoesRecebidasCompanion(')
+          ..write('opId: $opId, ')
+          ..write('dispositivoId: $dispositivoId, ')
+          ..write('tipo: $tipo, ')
+          ..write('recebidaEm: $recebidaEm, ')
+          ..write('situacao: $situacao, ')
+          ..write('erro: $erro, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AquaplinDb extends GeneratedDatabase {
   _$AquaplinDb(QueryExecutor e) : super(e);
   $AquaplinDbManager get managers => $AquaplinDbManager(this);
@@ -32400,6 +33504,10 @@ abstract class _$AquaplinDb extends GeneratedDatabase {
       $AplicacoesProdutoTable(this);
   late final $ManutencoesTable manutencoes = $ManutencoesTable(this);
   late final $AnexosTable anexos = $AnexosTable(this);
+  late final $FilaSincronizacaoTable filaSincronizacao =
+      $FilaSincronizacaoTable(this);
+  late final $OperacoesRecebidasTable operacoesRecebidas =
+      $OperacoesRecebidasTable(this);
   late final Index idxClientesBusca = Index(
     'idx_clientes_busca',
     'CREATE INDEX idx_clientes_busca ON clientes (indice_busca)',
@@ -32538,6 +33646,8 @@ abstract class _$AquaplinDb extends GeneratedDatabase {
     aplicacoesProduto,
     manutencoes,
     anexos,
+    filaSincronizacao,
+    operacoesRecebidas,
     idxClientesBusca,
     idxEnderecosCliente,
     idxClienteTemporada,
@@ -35300,6 +36410,9 @@ typedef $$DispositivosTableCreateCompanionBuilder =
       Value<String?> usuarioId,
       Value<DateTime?> ultimaSincronizacao,
       Value<DateTime?> revogadoEm,
+      Value<String?> chave,
+      Value<String?> chavePareamento,
+      Value<DateTime?> pareamentoExpiraEm,
       Value<int> rowid,
     });
 typedef $$DispositivosTableUpdateCompanionBuilder =
@@ -35319,6 +36432,9 @@ typedef $$DispositivosTableUpdateCompanionBuilder =
       Value<String?> usuarioId,
       Value<DateTime?> ultimaSincronizacao,
       Value<DateTime?> revogadoEm,
+      Value<String?> chave,
+      Value<String?> chavePareamento,
+      Value<DateTime?> pareamentoExpiraEm,
       Value<int> rowid,
     });
 
@@ -35420,6 +36536,21 @@ class $$DispositivosTableFilterComposer
 
   ColumnFilters<DateTime> get revogadoEm => $composableBuilder(
     column: $table.revogadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get chave => $composableBuilder(
+    column: $table.chave,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get chavePareamento => $composableBuilder(
+    column: $table.chavePareamento,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get pareamentoExpiraEm => $composableBuilder(
+    column: $table.pareamentoExpiraEm,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -35526,6 +36657,21 @@ class $$DispositivosTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get chave => $composableBuilder(
+    column: $table.chave,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get chavePareamento => $composableBuilder(
+    column: $table.chavePareamento,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get pareamentoExpiraEm => $composableBuilder(
+    column: $table.pareamentoExpiraEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$UsuariosTableOrderingComposer get usuarioId {
     final $$UsuariosTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -35617,6 +36763,19 @@ class $$DispositivosTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get chave =>
+      $composableBuilder(column: $table.chave, builder: (column) => column);
+
+  GeneratedColumn<String> get chavePareamento => $composableBuilder(
+    column: $table.chavePareamento,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get pareamentoExpiraEm => $composableBuilder(
+    column: $table.pareamentoExpiraEm,
+    builder: (column) => column,
+  );
+
   $$UsuariosTableAnnotationComposer get usuarioId {
     final $$UsuariosTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -35684,6 +36843,9 @@ class $$DispositivosTableTableManager
                 Value<String?> usuarioId = const Value.absent(),
                 Value<DateTime?> ultimaSincronizacao = const Value.absent(),
                 Value<DateTime?> revogadoEm = const Value.absent(),
+                Value<String?> chave = const Value.absent(),
+                Value<String?> chavePareamento = const Value.absent(),
+                Value<DateTime?> pareamentoExpiraEm = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DispositivosCompanion(
                 id: id,
@@ -35701,6 +36863,9 @@ class $$DispositivosTableTableManager
                 usuarioId: usuarioId,
                 ultimaSincronizacao: ultimaSincronizacao,
                 revogadoEm: revogadoEm,
+                chave: chave,
+                chavePareamento: chavePareamento,
+                pareamentoExpiraEm: pareamentoExpiraEm,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -35720,6 +36885,9 @@ class $$DispositivosTableTableManager
                 Value<String?> usuarioId = const Value.absent(),
                 Value<DateTime?> ultimaSincronizacao = const Value.absent(),
                 Value<DateTime?> revogadoEm = const Value.absent(),
+                Value<String?> chave = const Value.absent(),
+                Value<String?> chavePareamento = const Value.absent(),
+                Value<DateTime?> pareamentoExpiraEm = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DispositivosCompanion.insert(
                 id: id,
@@ -35737,6 +36905,9 @@ class $$DispositivosTableTableManager
                 usuarioId: usuarioId,
                 ultimaSincronizacao: ultimaSincronizacao,
                 revogadoEm: revogadoEm,
+                chave: chave,
+                chavePareamento: chavePareamento,
+                pareamentoExpiraEm: pareamentoExpiraEm,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -56454,6 +57625,530 @@ typedef $$AnexosTableProcessedTableManager =
       AnexoRow,
       PrefetchHooks Function({bool clienteId})
     >;
+typedef $$FilaSincronizacaoTableCreateCompanionBuilder =
+    FilaSincronizacaoCompanion Function({
+      required String opId,
+      required String tipo,
+      required String usuarioId,
+      required String dados,
+      required DateTime criadaEm,
+      Value<String> situacao,
+      Value<DateTime?> confirmadaEm,
+      Value<String?> erro,
+      Value<int> rowid,
+    });
+typedef $$FilaSincronizacaoTableUpdateCompanionBuilder =
+    FilaSincronizacaoCompanion Function({
+      Value<String> opId,
+      Value<String> tipo,
+      Value<String> usuarioId,
+      Value<String> dados,
+      Value<DateTime> criadaEm,
+      Value<String> situacao,
+      Value<DateTime?> confirmadaEm,
+      Value<String?> erro,
+      Value<int> rowid,
+    });
+
+class $$FilaSincronizacaoTableFilterComposer
+    extends Composer<_$AquaplinDb, $FilaSincronizacaoTable> {
+  $$FilaSincronizacaoTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get opId => $composableBuilder(
+    column: $table.opId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get usuarioId => $composableBuilder(
+    column: $table.usuarioId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dados => $composableBuilder(
+    column: $table.dados,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get criadaEm => $composableBuilder(
+    column: $table.criadaEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get situacao => $composableBuilder(
+    column: $table.situacao,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get confirmadaEm => $composableBuilder(
+    column: $table.confirmadaEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get erro => $composableBuilder(
+    column: $table.erro,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FilaSincronizacaoTableOrderingComposer
+    extends Composer<_$AquaplinDb, $FilaSincronizacaoTable> {
+  $$FilaSincronizacaoTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get opId => $composableBuilder(
+    column: $table.opId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get usuarioId => $composableBuilder(
+    column: $table.usuarioId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dados => $composableBuilder(
+    column: $table.dados,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get criadaEm => $composableBuilder(
+    column: $table.criadaEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get situacao => $composableBuilder(
+    column: $table.situacao,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get confirmadaEm => $composableBuilder(
+    column: $table.confirmadaEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get erro => $composableBuilder(
+    column: $table.erro,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FilaSincronizacaoTableAnnotationComposer
+    extends Composer<_$AquaplinDb, $FilaSincronizacaoTable> {
+  $$FilaSincronizacaoTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get opId =>
+      $composableBuilder(column: $table.opId, builder: (column) => column);
+
+  GeneratedColumn<String> get tipo =>
+      $composableBuilder(column: $table.tipo, builder: (column) => column);
+
+  GeneratedColumn<String> get usuarioId =>
+      $composableBuilder(column: $table.usuarioId, builder: (column) => column);
+
+  GeneratedColumn<String> get dados =>
+      $composableBuilder(column: $table.dados, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get criadaEm =>
+      $composableBuilder(column: $table.criadaEm, builder: (column) => column);
+
+  GeneratedColumn<String> get situacao =>
+      $composableBuilder(column: $table.situacao, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get confirmadaEm => $composableBuilder(
+    column: $table.confirmadaEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get erro =>
+      $composableBuilder(column: $table.erro, builder: (column) => column);
+}
+
+class $$FilaSincronizacaoTableTableManager
+    extends
+        RootTableManager<
+          _$AquaplinDb,
+          $FilaSincronizacaoTable,
+          OperacaoFilaRow,
+          $$FilaSincronizacaoTableFilterComposer,
+          $$FilaSincronizacaoTableOrderingComposer,
+          $$FilaSincronizacaoTableAnnotationComposer,
+          $$FilaSincronizacaoTableCreateCompanionBuilder,
+          $$FilaSincronizacaoTableUpdateCompanionBuilder,
+          (
+            OperacaoFilaRow,
+            BaseReferences<
+              _$AquaplinDb,
+              $FilaSincronizacaoTable,
+              OperacaoFilaRow
+            >,
+          ),
+          OperacaoFilaRow,
+          PrefetchHooks Function()
+        > {
+  $$FilaSincronizacaoTableTableManager(
+    _$AquaplinDb db,
+    $FilaSincronizacaoTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FilaSincronizacaoTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FilaSincronizacaoTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FilaSincronizacaoTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> opId = const Value.absent(),
+                Value<String> tipo = const Value.absent(),
+                Value<String> usuarioId = const Value.absent(),
+                Value<String> dados = const Value.absent(),
+                Value<DateTime> criadaEm = const Value.absent(),
+                Value<String> situacao = const Value.absent(),
+                Value<DateTime?> confirmadaEm = const Value.absent(),
+                Value<String?> erro = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FilaSincronizacaoCompanion(
+                opId: opId,
+                tipo: tipo,
+                usuarioId: usuarioId,
+                dados: dados,
+                criadaEm: criadaEm,
+                situacao: situacao,
+                confirmadaEm: confirmadaEm,
+                erro: erro,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String opId,
+                required String tipo,
+                required String usuarioId,
+                required String dados,
+                required DateTime criadaEm,
+                Value<String> situacao = const Value.absent(),
+                Value<DateTime?> confirmadaEm = const Value.absent(),
+                Value<String?> erro = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FilaSincronizacaoCompanion.insert(
+                opId: opId,
+                tipo: tipo,
+                usuarioId: usuarioId,
+                dados: dados,
+                criadaEm: criadaEm,
+                situacao: situacao,
+                confirmadaEm: confirmadaEm,
+                erro: erro,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FilaSincronizacaoTable, OperacaoFilaRow>(table),
+                  BaseReferences<
+                    _$AquaplinDb,
+                    $FilaSincronizacaoTable,
+                    OperacaoFilaRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FilaSincronizacaoTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AquaplinDb,
+      $FilaSincronizacaoTable,
+      OperacaoFilaRow,
+      $$FilaSincronizacaoTableFilterComposer,
+      $$FilaSincronizacaoTableOrderingComposer,
+      $$FilaSincronizacaoTableAnnotationComposer,
+      $$FilaSincronizacaoTableCreateCompanionBuilder,
+      $$FilaSincronizacaoTableUpdateCompanionBuilder,
+      (
+        OperacaoFilaRow,
+        BaseReferences<_$AquaplinDb, $FilaSincronizacaoTable, OperacaoFilaRow>,
+      ),
+      OperacaoFilaRow,
+      PrefetchHooks Function()
+    >;
+typedef $$OperacoesRecebidasTableCreateCompanionBuilder =
+    OperacoesRecebidasCompanion Function({
+      required String opId,
+      required String dispositivoId,
+      required String tipo,
+      required DateTime recebidaEm,
+      required String situacao,
+      Value<String?> erro,
+      Value<int> rowid,
+    });
+typedef $$OperacoesRecebidasTableUpdateCompanionBuilder =
+    OperacoesRecebidasCompanion Function({
+      Value<String> opId,
+      Value<String> dispositivoId,
+      Value<String> tipo,
+      Value<DateTime> recebidaEm,
+      Value<String> situacao,
+      Value<String?> erro,
+      Value<int> rowid,
+    });
+
+class $$OperacoesRecebidasTableFilterComposer
+    extends Composer<_$AquaplinDb, $OperacoesRecebidasTable> {
+  $$OperacoesRecebidasTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get opId => $composableBuilder(
+    column: $table.opId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dispositivoId => $composableBuilder(
+    column: $table.dispositivoId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get recebidaEm => $composableBuilder(
+    column: $table.recebidaEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get situacao => $composableBuilder(
+    column: $table.situacao,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get erro => $composableBuilder(
+    column: $table.erro,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$OperacoesRecebidasTableOrderingComposer
+    extends Composer<_$AquaplinDb, $OperacoesRecebidasTable> {
+  $$OperacoesRecebidasTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get opId => $composableBuilder(
+    column: $table.opId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dispositivoId => $composableBuilder(
+    column: $table.dispositivoId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get recebidaEm => $composableBuilder(
+    column: $table.recebidaEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get situacao => $composableBuilder(
+    column: $table.situacao,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get erro => $composableBuilder(
+    column: $table.erro,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$OperacoesRecebidasTableAnnotationComposer
+    extends Composer<_$AquaplinDb, $OperacoesRecebidasTable> {
+  $$OperacoesRecebidasTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get opId =>
+      $composableBuilder(column: $table.opId, builder: (column) => column);
+
+  GeneratedColumn<String> get dispositivoId => $composableBuilder(
+    column: $table.dispositivoId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get tipo =>
+      $composableBuilder(column: $table.tipo, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get recebidaEm => $composableBuilder(
+    column: $table.recebidaEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get situacao =>
+      $composableBuilder(column: $table.situacao, builder: (column) => column);
+
+  GeneratedColumn<String> get erro =>
+      $composableBuilder(column: $table.erro, builder: (column) => column);
+}
+
+class $$OperacoesRecebidasTableTableManager
+    extends
+        RootTableManager<
+          _$AquaplinDb,
+          $OperacoesRecebidasTable,
+          OperacaoRecebidaRow,
+          $$OperacoesRecebidasTableFilterComposer,
+          $$OperacoesRecebidasTableOrderingComposer,
+          $$OperacoesRecebidasTableAnnotationComposer,
+          $$OperacoesRecebidasTableCreateCompanionBuilder,
+          $$OperacoesRecebidasTableUpdateCompanionBuilder,
+          (
+            OperacaoRecebidaRow,
+            BaseReferences<
+              _$AquaplinDb,
+              $OperacoesRecebidasTable,
+              OperacaoRecebidaRow
+            >,
+          ),
+          OperacaoRecebidaRow,
+          PrefetchHooks Function()
+        > {
+  $$OperacoesRecebidasTableTableManager(
+    _$AquaplinDb db,
+    $OperacoesRecebidasTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OperacoesRecebidasTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OperacoesRecebidasTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OperacoesRecebidasTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> opId = const Value.absent(),
+                Value<String> dispositivoId = const Value.absent(),
+                Value<String> tipo = const Value.absent(),
+                Value<DateTime> recebidaEm = const Value.absent(),
+                Value<String> situacao = const Value.absent(),
+                Value<String?> erro = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OperacoesRecebidasCompanion(
+                opId: opId,
+                dispositivoId: dispositivoId,
+                tipo: tipo,
+                recebidaEm: recebidaEm,
+                situacao: situacao,
+                erro: erro,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String opId,
+                required String dispositivoId,
+                required String tipo,
+                required DateTime recebidaEm,
+                required String situacao,
+                Value<String?> erro = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OperacoesRecebidasCompanion.insert(
+                opId: opId,
+                dispositivoId: dispositivoId,
+                tipo: tipo,
+                recebidaEm: recebidaEm,
+                situacao: situacao,
+                erro: erro,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$OperacoesRecebidasTable, OperacaoRecebidaRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AquaplinDb,
+                    $OperacoesRecebidasTable,
+                    OperacaoRecebidaRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$OperacoesRecebidasTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AquaplinDb,
+      $OperacoesRecebidasTable,
+      OperacaoRecebidaRow,
+      $$OperacoesRecebidasTableFilterComposer,
+      $$OperacoesRecebidasTableOrderingComposer,
+      $$OperacoesRecebidasTableAnnotationComposer,
+      $$OperacoesRecebidasTableCreateCompanionBuilder,
+      $$OperacoesRecebidasTableUpdateCompanionBuilder,
+      (
+        OperacaoRecebidaRow,
+        BaseReferences<
+          _$AquaplinDb,
+          $OperacoesRecebidasTable,
+          OperacaoRecebidaRow
+        >,
+      ),
+      OperacaoRecebidaRow,
+      PrefetchHooks Function()
+    >;
 
 class $AquaplinDbManager {
   final _$AquaplinDb _db;
@@ -56532,4 +58227,8 @@ class $AquaplinDbManager {
       $$ManutencoesTableTableManager(_db, _db.manutencoes);
   $$AnexosTableTableManager get anexos =>
       $$AnexosTableTableManager(_db, _db.anexos);
+  $$FilaSincronizacaoTableTableManager get filaSincronizacao =>
+      $$FilaSincronizacaoTableTableManager(_db, _db.filaSincronizacao);
+  $$OperacoesRecebidasTableTableManager get operacoesRecebidas =>
+      $$OperacoesRecebidasTableTableManager(_db, _db.operacoesRecebidas);
 }

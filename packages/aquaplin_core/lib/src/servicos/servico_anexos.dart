@@ -63,8 +63,17 @@ class ServicoAnexos {
     required String nomeArquivo,
     required List<int> bytes,
     String? legenda,
+    String? id,
   }) async {
     await _permissoes.exigir(executorId, P.servicosRegistrar);
+    // Mesmo ID de novo (ex.: reenvio do celular): não duplica.
+    if (id != null &&
+        await (_db.select(
+              _db.anexos,
+            )..where((a) => a.id.equals(id))).getSingleOrNull() !=
+            null) {
+      return id;
+    }
     if (bytes.isEmpty) throw ErroRegra('O arquivo está vazio.');
     if (bytes.length > tamanhoMaximoAnexo) {
       throw ErroRegra('O arquivo passa de 30 MB. Reduza o tamanho da foto.');
@@ -91,13 +100,13 @@ class ServicoAnexos {
       await temp.writeAsBytes(bytes, flush: true);
       await temp.rename(destino.path);
     }
-    final id = novoId();
+    final novo = id ?? novoId();
     final agora = _agora();
     await _db
         .into(_db.anexos)
         .insert(
           AnexosCompanion.insert(
-            id: id,
+            id: novo,
             criadoEm: agora,
             criadoPor: Value(executorId),
             atualizadoEm: agora,
@@ -116,12 +125,37 @@ class ServicoAnexos {
         );
     await _auditoria.registrarOperacao(
       tabela: _tabela,
-      registroId: id,
+      registroId: novo,
       operacao: OperacaoAuditoria.criacao,
       usuarioId: executorId,
       dispositivoId: dispositivoId,
     );
-    return id;
+    return novo;
+  }
+
+  /// O arquivo com este conteúdo já está guardado?
+  Future<bool> temArquivo(String hash, String extensao) =>
+      File(_caminho(hash, extensao)).exists();
+
+  /// Lê um arquivo guardado pelo conteúdo (hash).
+  Future<List<int>> lerArquivo(String hash, String extensao) =>
+      File(_caminho(hash, extensao)).readAsBytes();
+
+  /// Guarda um arquivo recebido do celular, conferindo o conteúdo.
+  Future<void> guardarArquivo(
+    String hash,
+    String extensao,
+    List<int> bytes,
+  ) async {
+    if (sha256.convert(bytes).toString() != hash) {
+      throw ErroRegra('Arquivo recebido incompleto. Tente de novo.');
+    }
+    final destino = File(_caminho(hash, extensao));
+    if (await destino.exists()) return;
+    await destino.parent.create(recursive: true);
+    final temp = File('${destino.path}.tmp');
+    await temp.writeAsBytes(bytes, flush: true);
+    await temp.rename(destino.path);
   }
 
   /// Anexos do cliente (mais recentes primeiro), opcionalmente só os de uma
