@@ -1,5 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Sincronização com o computador do escritório (rede local). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
+        android:usesCleartextTraffic="true"
         android:label="AquaPlin Técnico"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

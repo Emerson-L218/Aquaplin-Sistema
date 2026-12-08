@@ -131,7 +131,7 @@ const List<DescritorModulo> modulosRegistrados = [
   DescritorModulo(
     codigo: 'configuracoes',
     nome: 'Configurações',
-    situacao: SituacaoModulo.emDesenvolvimento,
+    situacao: SituacaoModulo.disponivel,
     itens: [
       ItemMenu(
         codigo: 'config.usuarios',
@@ -149,8 +149,7 @@ const List<DescritorModulo> modulosRegistrados = [
         codigo: 'config.sincronizacao',
         rotulo: 'Dispositivos e sincronização',
         permissao: P.dispositivosGerenciar,
-        situacao: SituacaoModulo.emDesenvolvimento,
-        entregaPrevista: 10,
+        situacao: SituacaoModulo.disponivel,
       ),
     ],
   ),

@@ -6,15 +6,18 @@ import 'package:window_manager/window_manager.dart';
 import '../acesso/portao_acesso.dart';
 import '../clientes/tela_clientes.dart';
 import '../configuracoes/tela_backup.dart';
+import '../configuracoes/tela_sincronizacao.dart';
 import '../configuracoes/tela_usuarios.dart';
 import '../dados/banco_local.dart';
 import '../dados/servicos.dart';
+import '../dados/sincronizacao.dart';
 import '../estoque/tela_pendencias.dart';
 import '../relatorios/tela_relatorios.dart';
 import '../produtos/tela_importacao_produtos.dart';
 import '../produtos/tela_produtos.dart';
 import '../plataforma.dart';
 import '../tema.dart';
+import '../ui/formatos.dart';
 import 'estado_shell.dart';
 import 'pagina_inicio.dart';
 import 'pagina_sobre.dart';
@@ -47,6 +50,7 @@ class JanelaPrincipal extends ConsumerWidget {
                       Paginas.historico => const TelaClientes(historico: true),
                       Paginas.usuarios => const TelaUsuarios(),
                       Paginas.backup => const TelaBackup(),
+                      Paginas.sincronizacao => const TelaSincronizacao(),
                       Paginas.produtos => const TelaProdutos(),
                       Paginas.importarProdutos =>
                         const TelaImportacaoProdutos(),
@@ -566,16 +570,38 @@ class BarraLateral extends ConsumerWidget {
             ),
           ),
           const _CartaoUsuario(),
-          _CartaoLateral(
-            icone: Icons.sync_disabled,
-            titulo: 'Sincronização',
-            valor: 'Não configurada',
-            detalhe: 'Celular do técnico na Entrega 10',
-            pequeno: true,
-          ),
+          const _CartaoSincronizacao(),
           const _RodapeLateral(),
         ],
       ),
+    );
+  }
+}
+
+/// Situação da sincronização com os celulares dos técnicos.
+class _CartaoSincronizacao extends ConsumerWidget {
+  const _CartaoSincronizacao();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final servidor = ref.watch(servidorSyncProvider);
+    final resumo = ref.watch(resumoSyncPcProvider).value;
+    final n = resumo?.conectados ?? 0;
+    final ultima = resumo?.ultima;
+    return _CartaoLateral(
+      icone: servidor.ligado ? Icons.sync : Icons.sync_disabled,
+      titulo: 'Sincronização',
+      valor: !servidor.ligado
+          ? 'Desligada'
+          : n == 0
+          ? 'Nenhum celular'
+          : n == 1
+          ? '1 celular conectado'
+          : '$n celulares conectados',
+      detalhe: ultima == null
+          ? 'Wi-Fi do escritório'
+          : 'Última: ${formatarDataHora(ultima)}',
+      pequeno: true,
     );
   }
 }
@@ -695,23 +721,28 @@ class _RodapeLateral extends ConsumerWidget {
 // Barra de status
 // ---------------------------------------------------------------------------
 
-class BarraStatus extends StatelessWidget {
+class BarraStatus extends ConsumerWidget {
   const BarraStatus({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     const estilo = TextStyle(fontSize: 12, color: Colors.white);
+    final ultima = ref.watch(resumoSyncPcProvider).value?.ultima;
     return Container(
       height: 24,
       color: CoresAquaplin.marinho,
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: const Row(
+      child: Row(
         children: [
-          Text('Pronto', style: estilo),
-          Spacer(),
-          Text('Última sincronização: nunca', style: estilo),
-          SizedBox(width: 24),
+          const Text('Pronto', style: estilo),
+          const Spacer(),
           Text(
+            'Última sincronização: '
+            '${ultima == null ? 'nunca' : formatarDataHora(ultima)}',
+            style: estilo,
+          ),
+          const SizedBox(width: 24),
+          const Text(
             'AquaPlin Sistemas v$versaoSistema · Entrega $entregaAtual',
             style: estilo,
           ),

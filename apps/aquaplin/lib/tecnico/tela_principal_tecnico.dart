@@ -1,0 +1,370 @@
+import 'package:aquaplin_core/aquaplin_core.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../dados/servicos.dart';
+import '../dados/sincronizacao.dart';
+import '../tema.dart';
+import '../ui/formatos.dart';
+import 'cliente_tecnico.dart';
+
+/// Envia o que foi feito no celular e baixa os dados do PC.
+Future<void> sincronizarAgora(BuildContext context, WidgetRef ref) async {
+  final mensageiro = ScaffoldMessenger.of(context);
+  final cliente = ref.read(clienteSincronizacaoProvider);
+  try {
+    final r = await cliente.sincronizar();
+    _recarregarTudo(ref);
+    mensageiro.showSnackBar(
+      SnackBar(
+        content: Text(
+          r.rejeitadas.isNotEmpty
+              ? 'Sincronizado, mas ${r.rejeitadas.length} registro(s) foram '
+                    'recusados pelo computador. Veja na tela inicial.'
+              : r.pendentes > 0
+              ? 'Sincronizado em parte: ${r.pendentes} registro(s) ainda '
+                    'aguardam envio. Tente de novo.'
+              : r.enviadas == 0
+              ? 'Dados atualizados.'
+              : 'Pronto! ${r.confirmadas} registro(s) enviados ao escritório.',
+        ),
+        backgroundColor: r.rejeitadas.isNotEmpty ? CoresAquaplin.alerta : null,
+      ),
+    );
+  } on FalhaSincronizacao catch (e) {
+    if (e.revogado) {
+      await cliente.desconectar();
+      await ref.read(sessaoProvider.notifier).sair();
+      _recarregarTudo(ref);
+    }
+    mensageiro.showSnackBar(
+      SnackBar(content: Text(e.mensagem), backgroundColor: CoresAquaplin.erro),
+    );
+  }
+}
+
+void _recarregarTudo(WidgetRef ref) {
+  ref.read(versaoCelularProvider.notifier).alterou();
+  ref.read(versaoClientesProvider.notifier).alterou();
+  ref.read(versaoEstoqueProvider.notifier).alterou();
+}
+
+/// Tela inicial do técnico: sincronização e lista de clientes.
+class TelaPrincipalTecnico extends ConsumerStatefulWidget {
+  const TelaPrincipalTecnico({super.key});
+
+  @override
+  ConsumerState<TelaPrincipalTecnico> createState() =>
+      _TelaPrincipalTecnicoState();
+}
+
+class _TelaPrincipalTecnicoState extends ConsumerState<TelaPrincipalTecnico> {
+  final _busca = TextEditingController();
+  String _texto = '';
+
+  @override
+  void dispose() {
+    _busca.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sessao = ref.watch(sessaoProvider)!;
+    ref.watch(versaoClientesProvider);
+    final clientes = ref
+        .watch(servicoClientesProvider)
+        .pesquisar(
+          sessao.usuarioId,
+          FiltroClientes(texto: _texto, limite: 200),
+        );
+    return Scaffold(
+      backgroundColor: CoresAquaplin.fundo,
+      appBar: AppBar(
+        backgroundColor: CoresAquaplin.marinho,
+        foregroundColor: Colors.white,
+        title: Image.asset('assets/marca/logo_branco.png', height: 26),
+        actions: [
+          PopupMenuButton<String>(
+            key: const ValueKey('cel.menu'),
+            icon: const Icon(Icons.more_vert),
+            onSelected: (v) async {
+              if (v == 'sair') await ref.read(sessaoProvider.notifier).sair();
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                enabled: false,
+                child: Text('${sessao.nome} · v$versaoSistema'),
+              ),
+              const PopupMenuItem(
+                key: ValueKey('cel.sair'),
+                value: 'sair',
+                child: Text('Sair'),
+              ),
+            ],
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(12),
+          children: [
+            const CartaoSincronizacao(),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('cel.busca'),
+              controller: _busca,
+              onChanged: (t) => setState(() => _texto = t),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: 'Procurar cliente (nome, código, telefone…)',
+                filled: true,
+                fillColor: Colors.white,
+                suffixIcon: _texto.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.clear),
+                        onPressed: () {
+                          _busca.clear();
+                          setState(() => _texto = '');
+                        },
+                      ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            FutureBuilder<PaginaClientes>(
+              future: clientes,
+              builder: (context, snap) {
+                final pagina = snap.data;
+                if (pagina == null) {
+                  return const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                if (pagina.itens.isEmpty) {
+                  return const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Text(
+                      'Nenhum cliente encontrado. Os clientes são cadastrados '
+                      'no escritório e chegam aqui ao sincronizar.',
+                      textAlign: TextAlign.center,
+                    ),
+                  );
+                }
+                return Card(
+                  margin: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      for (final c in pagina.itens) ...[
+                        ListTile(
+                          key: ValueKey('cel.cliente.${c.cliente.nome}'),
+                          leading: CircleAvatar(
+                            backgroundColor: CoresAquaplin.claro,
+                            foregroundColor: CoresAquaplin.marinho,
+                            child: Text(
+                              c.cliente.nome.characters.first.toUpperCase(),
+                            ),
+                          ),
+                          title: Text(c.cliente.nome),
+                          subtitle: Text(
+                            [
+                              c.codigo,
+                              if (c.endereco case final e?)
+                                [
+                                  e.bairro,
+                                  e.cidade,
+                                ].whereType<String>().join(', '),
+                            ].where((t) => t.isNotEmpty).join(' · '),
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  TelaClienteTecnico(clienteId: c.id),
+                            ),
+                          ),
+                        ),
+                        const Divider(height: 1),
+                      ],
+                    ],
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Situação da sincronização e botão grande "Sincronizar".
+class CartaoSincronizacao extends ConsumerStatefulWidget {
+  const CartaoSincronizacao({super.key});
+
+  @override
+  ConsumerState<CartaoSincronizacao> createState() =>
+      _CartaoSincronizacaoState();
+}
+
+class _CartaoSincronizacaoState extends ConsumerState<CartaoSincronizacao> {
+  bool _sincronizando = false;
+
+  Future<void> _sincronizar() async {
+    setState(() => _sincronizando = true);
+    try {
+      await sincronizarAgora(context, ref);
+    } finally {
+      if (mounted) setState(() => _sincronizando = false);
+    }
+  }
+
+  Future<void> _verRecusados() async {
+    final lista = await ref
+        .read(clienteSincronizacaoProvider)
+        .fila
+        .rejeitadas();
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Registros recusados'),
+        content: SizedBox(
+          width: 400,
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              const Text(
+                'O computador não aceitou estes registros. Eles não estão '
+                'no escritório: avise o administrador.',
+              ),
+              const SizedBox(height: 8),
+              for (final f in lista)
+                ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.block, color: CoresAquaplin.erro),
+                  title: Text(_nomeOperacao(f.tipo)),
+                  subtitle: Text(
+                    '${formatarDataHora(f.criadaEm)} · ${f.erro ?? ''}',
+                  ),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Fechar'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final estado = ref.watch(estadoCelularProvider).value;
+    final pendentes = estado?.pendentes ?? 0;
+    final ultima = estado?.ultima;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  pendentes == 0 ? Icons.cloud_done : Icons.cloud_upload,
+                  color: pendentes == 0
+                      ? CoresAquaplin.sucesso
+                      : CoresAquaplin.alerta,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    pendentes == 0
+                        ? 'Tudo enviado ao escritório'
+                        : '$pendentes registro(s) aguardando envio',
+                    key: const ValueKey('cel.pendentes'),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              ultima == null
+                  ? 'Ainda não sincronizado.'
+                  : 'Última sincronização: ${formatarDataHora(ultima)}',
+              style: const TextStyle(
+                fontSize: 12,
+                color: CoresAquaplin.textoSecundario,
+              ),
+            ),
+            if ((estado?.rejeitadas ?? 0) > 0)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: const ValueKey('cel.recusados'),
+                  onPressed: _verRecusados,
+                  icon: const Icon(
+                    Icons.warning_amber,
+                    color: CoresAquaplin.erro,
+                    size: 18,
+                  ),
+                  label: Text(
+                    '${estado!.rejeitadas} registro(s) recusado(s)',
+                    style: const TextStyle(color: CoresAquaplin.erro),
+                  ),
+                ),
+              ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 48,
+              child: FilledButton.icon(
+                key: const ValueKey('cel.sincronizar'),
+                onPressed: _sincronizando ? null : _sincronizar,
+                icon: _sincronizando
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.sync),
+                label: Text(
+                  _sincronizando ? 'Sincronizando…' : 'Sincronizar',
+                  style: const TextStyle(fontSize: 16),
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Use no Wi-Fi do escritório, com o programa aberto no '
+              'computador. Sem rede, continue trabalhando: tudo fica guardado '
+              'no celular.',
+              style: TextStyle(
+                fontSize: 11,
+                color: CoresAquaplin.textoSecundario,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _nomeOperacao(String tipo) => switch (tipo) {
+  TipoOperacao.registrarServico => 'Serviço registrado',
+  TipoOperacao.situacaoServico => 'Mudança de situação de serviço',
+  TipoOperacao.registrarManutencao => 'Manutenção de equipamento',
+  TipoOperacao.saidaEstoque => 'Aplicação de produto',
+  TipoOperacao.adicionarAnexo => 'Foto',
+  _ => tipo,
+};

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
@@ -60,6 +61,11 @@ class SincronizacaoCentral {
   final String pastaAnexos;
   final DateTime Function() _agora;
   final Duration validadePareamento;
+
+  final _alteracoes = StreamController<void>.broadcast();
+
+  /// Avisa a tela do PC quando um celular conecta ou sincroniza.
+  Stream<void> get alteracoes => _alteracoes.stream;
 
   late final _permissoes = ServicoPermissoes(_db);
   late final _executor = ExecutorOperacoes(
@@ -203,6 +209,7 @@ class SincronizacaoCentral {
           atualizadoEm: Value(agora),
         ),
       );
+      _alteracoes.add(null);
       return CifraSync.cifrarJson({
         'dispositivoId': d.id,
         'chave': base64Encode(chave),
@@ -228,6 +235,7 @@ class SincronizacaoCentral {
     final agora = _agora();
     await (_db.update(_db.dispositivos)..where((x) => x.id.equals(d.id)))
         .write(DispositivosCompanion(ultimaSincronizacao: Value(agora)));
+    _alteracoes.add(null);
     return CifraSync.cifrarJson({
       'resultados': resultados,
       'foto': foto,

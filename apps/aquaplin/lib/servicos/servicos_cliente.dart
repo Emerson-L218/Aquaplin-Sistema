@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../dados/servicos.dart';
+import '../dados/sincronizacao.dart';
 import '../estoque/seletor_produto.dart';
 import '../tema.dart';
 import '../ui/formatos.dart';
@@ -505,12 +506,14 @@ class _DialogoServicoDetalheState extends ConsumerState<DialogoServicoDetalhe> {
               ),
             ),
           ),
-          OutlinedButton.icon(
-            key: const ValueKey('servico.editar'),
-            onPressed: _editar,
-            icon: const Icon(Icons.edit_outlined, size: 18),
-            label: const Text('Editar'),
-          ),
+          // No celular o serviço não é editado depois de guardado.
+          if (!ref.watch(modoCelularProvider))
+            OutlinedButton.icon(
+              key: const ValueKey('servico.editar'),
+              onPressed: _editar,
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              label: const Text('Editar'),
+            ),
         ],
         FilledButton(
           key: const ValueKey('servico.fechar'),
@@ -833,8 +836,7 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    LinhaAdaptavel(
                       children: [
                         Expanded(
                           flex: 3,
@@ -855,12 +857,14 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
                             onChanged: (v) => setState(() => _tipoId = v),
                           ),
                         ),
-                        IconButton(
-                          key: const ValueKey('servico.novoTipo'),
-                          tooltip: 'Criar outro tipo de serviço',
-                          onPressed: _novoTipo,
-                          icon: const Icon(Icons.add_circle_outline),
-                        ),
+                        // No celular não se criam tipos (só no escritório).
+                        if (!ref.watch(modoCelularProvider))
+                          IconButton(
+                            key: const ValueKey('servico.novoTipo'),
+                            tooltip: 'Criar outro tipo de serviço',
+                            onPressed: _novoTipo,
+                            icon: const Icon(Icons.add_circle_outline),
+                          ),
                         const SizedBox(width: 8),
                         Expanded(
                           flex: 2,
@@ -893,7 +897,7 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    Row(
+                    LinhaAdaptavel(
                       children: [
                         Expanded(
                           child: DropdownButtonFormField<String?>(

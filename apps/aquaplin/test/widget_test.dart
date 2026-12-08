@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:aquaplin/dados/banco_local.dart';
 import 'package:aquaplin/dados/servicos.dart';
+import 'package:aquaplin/dados/sincronizacao.dart';
 import 'package:aquaplin/main.dart';
 import 'package:aquaplin/servicos/anexos.dart';
 import 'package:aquaplin/produtos/tela_importacao_produtos.dart';
@@ -192,10 +193,171 @@ void main() {
     expect(find.text('AquaPlin Serviços em Piscinas'), findsOneWidget);
   });
 
-  testWidgets('layout do técnico (celular) abre o banco local', (tester) async {
-    await abrirApp(tester, tecnico: true);
-    expect(find.text('Aplicativo do Técnico'), findsOneWidget);
-    expect(find.text('Banco local funcionando'), findsOneWidget);
+  testWidgets('celular conecta ao PC, aplica produto sem rede e sincroniza', (
+    tester,
+  ) async {
+    // Rede de verdade (localhost): o teste de tela bloqueia HTTP por padrão.
+    final httpAntes = HttpOverrides.current;
+    HttpOverrides.global = null;
+    addTearDown(() => HttpOverrides.global = httpAntes);
+    // PC do escritório (banco próprio + servidor real em localhost).
+    final pc = AquaplinDb(NativeDatabase.memory());
+    addTearDown(pc.close);
+    final pastaPc = (await tester.runAsync(
+      () => Directory.systemTemp.createTemp('aquaplin_pc_'),
+    ))!;
+    addTearDown(() => pastaPc.delete(recursive: true));
+    late ServidorSincronizacao servidor;
+    late String codigo;
+    late String clienteId;
+    late String cloro;
+    late String adm;
+    await tester.runAsync(() async {
+      final auth = ServicoAutenticacao(pc, hasher: hasher);
+      adm = await auth.criarAdministradorInicial(
+        nome: 'Emerson',
+        login: 'emerson',
+        senha: 'Aquaplin1',
+      );
+      final tec = await ServicoUsuarios(pc, hasher: hasher).criar(
+        executorId: adm,
+        nome: 'Carlos Técnico',
+        login: 'carlos',
+        perfil: Perfil.tecnico,
+        senhaProvisoria: 'Piscina123',
+      );
+      await (pc.update(pc.usuarios)..where((u) => u.id.equals(tec))).write(
+        const UsuariosCompanion(trocarSenha: Value(false)),
+      );
+      clienteId = await ServicoClientes(pc)
+          .criar(adm, const DadosCliente(nome: 'João', tipo: TipoCliente.fixo));
+      cloro = await ServicoProdutos(pc).cadastrarManual(
+        adm,
+        const DadosProduto(
+          marca: 'Genco',
+          categoria: 'Cloro',
+          nome: 'Cloro granulado',
+          unidade: 'kg',
+        ),
+      );
+      await ServicoEstoque(pc)
+          .registrarEstoqueInicial(adm, clienteId, cloro, 5);
+      final central = SincronizacaoCentral(pc, pastaAnexos: pastaPc.path);
+      servidor = await ServidorSincronizacao.iniciar(
+        central,
+        porta: 0,
+        endereco: InternetAddress.loopbackIPv4,
+      );
+      codigo = (await central.iniciarPareamento(adm, tec, '')).codigo;
+    });
+    addTearDown(() => tester.runAsync(servidor.parar));
+
+    // Celular novo: pede para conectar.
+    await abrirApp(
+      tester,
+      tecnico: true,
+      admin: false,
+      overrides: overridesCelular(),
+    );
+    expect(find.text('Conectar ao computador do escritório'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('cel.endereco')),
+      '127.0.0.1:${servidor.porta}',
+    );
+    await tester.enterText(find.byKey(const ValueKey('cel.codigo')), codigo);
+    await tocarEsperando(tester, find.byKey(const ValueKey('cel.conectar')));
+    await esperar(tester, 40);
+    expect(find.byKey(const ValueKey('cel.login')), findsOneWidget);
+
+    await tester.enterText(find.byKey(const ValueKey('cel.login')), 'carlos');
+    await tester.enterText(
+      find.byKey(const ValueKey('cel.senha')),
+      'Piscina123',
+    );
+    await tocarEsperando(tester, find.byKey(const ValueKey('cel.entrar')));
+    await esperar(tester);
+    expect(find.text('Tudo enviado ao escritório'), findsOneWidget);
+
+    await tocarEsperando(
+      tester,
+      find.byKey(const ValueKey('cel.cliente.João')),
+    );
+    await esperar(tester);
+    expect(find.text('Produtos na casa do cliente'), findsOneWidget);
+    expect(find.text('5 kg'), findsOneWidget);
+    await tocarEsperando(tester, find.text('Cloro granulado – Genco'));
+    await tester.enterText(
+      find.byKey(const ValueKey('lancamento.quantidade')),
+      '2',
+    );
+    await tocarEsperando(
+      tester,
+      find.byKey(const ValueKey('lancamento.gravar')),
+    );
+    await esperar(tester);
+    expect(find.text('3 kg'), findsOneWidget);
+
+    await tester.pageBack();
+    await esperar(tester);
+    expect(find.text('1 registro(s) aguardando envio'), findsOneWidget);
+    await tocarEsperando(tester, find.byKey(const ValueKey('cel.sincronizar')));
+    await esperar(tester, 30);
+    expect(find.text('Tudo enviado ao escritório'), findsOneWidget);
+    final saldo = await tester.runAsync(
+      () => ServicoEstoque(pc).saldo(adm, clienteId, cloro),
+    );
+    expect(saldo, 3);
+  });
+
+  testWidgets('PC gera o código para conectar o celular do técnico', (
+    tester,
+  ) async {
+    final db = await abrirApp(
+      tester,
+      overrides: [portaSyncProvider.overrideWithValue(0)],
+    );
+    await tester.runAsync(() async {
+      final adm = (await db.select(db.usuarios).getSingle()).id;
+      await ServicoUsuarios(db, hasher: hasher).criar(
+        executorId: adm,
+        nome: 'Carlos Técnico',
+        login: 'carlos',
+        perfil: Perfil.tecnico,
+        senhaProvisoria: 'Piscina123',
+      );
+    });
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(MaterialApp).first),
+    );
+    await tester.runAsync(
+      () => container.read(servidorSyncProvider.notifier).ligar(),
+    );
+    addTearDown(() => tester.runAsync(() async => container.dispose()));
+    await tester.tap(find.byKey(const ValueKey('menu.configuracoes')));
+    await tester.pumpAndSettle();
+    await tocarEsperando(
+      tester,
+      find.byKey(const ValueKey('menu.config.sincronizacao')),
+    );
+    expect(find.text('Pronto para receber os celulares'), findsOneWidget);
+    await tocarEsperando(tester, find.byKey(const ValueKey('sync.conectar')));
+    await tocarEsperando(
+      tester,
+      find.byKey(const ValueKey('sync.gerarCodigo')),
+    );
+    await esperar(tester, 30);
+    final codigo = tester
+        .widget<SelectableText>(find.byKey(const ValueKey('sync.codigo')))
+        .data!;
+    expect(codigo, matches(RegExp(r'^[A-Z2-9]{5}-[A-Z2-9]{5}$')));
+    await tocarEsperando(tester, find.byKey(const ValueKey('sync.pronto')));
+    expect(find.text('Aguardando o código no celular'), findsOneWidget);
+    await tocarEsperando(
+      tester,
+      find.byKey(const ValueKey('sync.desconectar.Celular de Carlos Técnico')),
+    );
+    await tocarEsperando(tester, find.byKey(const ValueKey('confirmar.ok')));
+    expect(find.textContaining('Desconectado em'), findsOneWidget);
   });
 
   testWidgets('banco novo pede para criar o administrador', (tester) async {

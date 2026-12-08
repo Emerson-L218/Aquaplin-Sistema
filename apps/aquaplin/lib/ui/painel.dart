@@ -145,3 +145,38 @@ class LinhaInfo extends StatelessWidget {
     );
   }
 }
+
+/// Tela estreita (celular): os campos lado a lado viram uma coluna.
+bool telaEstreita(BuildContext context) =>
+    MediaQuery.sizeOf(context).width < 700;
+
+/// Linha de campos que, no celular, vira uma coluna. Os [Expanded] perdem
+/// o "expandir" e os espaçadores horizontais somem.
+class LinhaAdaptavel extends StatelessWidget {
+  const LinhaAdaptavel({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!telaEstreita(context)) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: children,
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final w in children)
+          if (w is SizedBox && w.child == null)
+            const SizedBox.shrink()
+          else
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: w is Expanded ? w.child : w,
+            ),
+      ],
+    );
+  }
+}
