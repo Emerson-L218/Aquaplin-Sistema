@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:aquaplin/dados/banco_local.dart';
 import 'package:aquaplin/dados/servicos.dart';
 import 'package:aquaplin/main.dart';
+import 'package:aquaplin/servicos/anexos.dart';
 import 'package:aquaplin/produtos/tela_importacao_produtos.dart';
 import 'package:aquaplin_core/aquaplin_core.dart';
 import 'package:drift/drift.dart' show Value;
@@ -61,6 +62,7 @@ Future<AquaplinDb> abrirApp(
         bancoProvider.overrideWithValue(db),
         caminhoBancoProvider.overrideWithValue('/dados/aquaplin.sqlite'),
         pastaBackupsProvider.overrideWithValue(pastaBackups.path),
+        pastaAnexosProvider.overrideWithValue('${pastaBackups.path}/anexos'),
         hasherProvider.overrideWithValue(hasher),
         servicoCepProvider.overrideWithValue(cep ?? cepFixo),
         ...overrides,
@@ -96,6 +98,10 @@ Future<void> esperar(WidgetTester tester, [int vezes = 15]) async {
   }
   await tester.pumpAndSettle();
 }
+
+/// Abre uma aba da ficha do cliente (ex.: 'piscinas', 'historico').
+Future<void> abrirAba(WidgetTester tester, String aba) =>
+    tocarEsperando(tester, find.byKey(ValueKey('ficha.aba.$aba')));
 
 /// Executa um toque que dispara trabalho assíncrono real (banco, hash).
 Future<void> tocarEsperando(WidgetTester tester, Finder alvo) async {
@@ -160,12 +166,10 @@ void main() {
       find.byKey(const ValueKey('menu.cadastro.clientes')),
     );
     expect(clientes.onPressed, isNotNull);
-    // Ainda não entregue: aparece desabilitado, com a entrega prevista.
     final historico = tester.widget<MenuItemButton>(
       find.byKey(const ValueKey('menu.cadastro.historico')),
     );
-    expect(historico.onPressed, isNull);
-    expect(find.text('Entrega 8'), findsOneWidget);
+    expect(historico.onPressed, isNotNull);
   });
 
   testWidgets('página inicial mostra o estado real do banco', (tester) async {
@@ -403,6 +407,7 @@ void main() {
 
       expect(find.byKey(const ValueKey('ficha.codigo')), findsOneWidget);
       expect(find.text('CLI-000001'), findsOneWidget);
+      await abrirAba(tester, 'historico');
       expect(find.text('Cadastro criado'), findsOneWidget);
       final c = await tester.runAsync(() => db.select(db.clientes).getSingle());
       expect(c!.nome, 'Ana Souza');
@@ -540,6 +545,7 @@ void main() {
       await tocarEsperando(tester, find.byKey(const ValueKey('confirmar.ok')));
       expect(find.text('Ativo'), findsOneWidget);
       expect(find.text('CLI-000001'), findsOneWidget);
+      await abrirAba(tester, 'historico');
       expect(find.text('Cliente reativado'), findsOneWidget);
     });
     testWidgets('cadastra piscina com volume calculado na hora', (
@@ -549,6 +555,7 @@ void main() {
       await criarCliente(tester, db, 'João da Silva');
       await abrirListaClientes(tester);
       await tocarEsperando(tester, find.text('João da Silva'));
+      await abrirAba(tester, 'piscinas');
       expect(find.textContaining('Nenhuma piscina cadastrada'), findsOneWidget);
 
       await tocarEsperando(
@@ -612,6 +619,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('Acessórios: Cascata'), findsOneWidget);
+      await abrirAba(tester, 'historico');
       expect(
         find.text('Piscina "Piscina principal" cadastrada'),
         findsOneWidget,
@@ -628,6 +636,7 @@ void main() {
       await criarCliente(tester, db, 'Maria');
       await abrirListaClientes(tester);
       await tocarEsperando(tester, find.text('Maria'));
+      await abrirAba(tester, 'piscinas');
       await tocarEsperando(
         tester,
         find.byKey(const ValueKey('piscinas.adicionar')),
@@ -655,6 +664,7 @@ void main() {
       await criarCliente(tester, db, 'João da Silva');
       await abrirListaClientes(tester);
       await tocarEsperando(tester, find.text('João da Silva'));
+      await abrirAba(tester, 'equipamentos');
       await tocarEsperando(
         tester,
         find.byKey(const ValueKey('equipamentos.adicionar')),
@@ -709,10 +719,12 @@ void main() {
         '240,00 kWh/mês',
       );
       await esperar(tester);
+      await abrirAba(tester, 'historico');
       expect(
         find.text('Equipamento "Motor da piscina" cadastrado'),
         findsOneWidget,
       );
+      await abrirAba(tester, 'equipamentos');
 
       await tester.ensureVisible(find.byKey(const ValueKey('consumo.tarifa')));
       await tester.enterText(
@@ -755,6 +767,7 @@ void main() {
       });
       await abrirListaClientes(tester);
       await tocarEsperando(tester, find.text('Maria'));
+      await abrirAba(tester, 'equipamentos');
       final mais = find.byKey(
         const ValueKey('equipamento.mais.Motor da cascata'),
       );
@@ -829,6 +842,7 @@ void main() {
       );
       await tocarEsperando(tester, find.text('Maria Souza'));
       await esperar(tester);
+      await abrirAba(tester, 'estoque');
     }
 
     Future<void> escolherProduto(WidgetTester tester) async {
@@ -899,6 +913,7 @@ void main() {
         findsOneWidget,
       );
 
+      await abrirAba(tester, 'compras');
       await tocarEsperando(tester, find.textContaining('Cloro Teste (10 kg)'));
       expect(find.text('Saldo anterior: 2 kg'), findsOneWidget);
       expect(find.text('Saldo após a compra: 12 kg'), findsOneWidget);
@@ -954,6 +969,249 @@ void main() {
       await tocarEsperando(tester, find.text('Todas'));
       await esperar(tester);
       expect(find.text('Entrada não lançada'), findsOneWidget);
+    });
+  });
+
+  group('Ficha completa', () {
+    Future<void> preparar(WidgetTester tester, AquaplinDb db) async {
+      await tester.runAsync(() async {
+        final adm = await (db.select(db.usuarios)).getSingle();
+        final cliente = await ServicoClientes(db).criar(
+          adm.id,
+          const DadosCliente(nome: 'Carla Lima', tipo: TipoCliente.fixo),
+        );
+        final produto = await ServicoProdutos(db).cadastrarManual(
+          adm.id,
+          const DadosProduto(
+            marca: 'Marca Teste',
+            categoria: 'Cloro',
+            nome: 'Cloro Teste',
+            unidade: 'kg',
+          ),
+        );
+        await ServicoEstoque(db).registrarEstoqueInicial(
+          adm.id,
+          cliente,
+          produto,
+          5,
+          data: DateTime.now().subtract(const Duration(days: 1)),
+        );
+        await ServicoEquipamentos(db).criar(
+          adm.id,
+          cliente,
+          DadosEquipamento(
+            identificacao: 'Motor da piscina',
+            categoriaId: idFixo('categoria-equipamento/ELETRICO/Motores'),
+          ),
+        );
+      });
+    }
+
+    Future<void> abrirCliente(
+      WidgetTester tester, {
+      String menu = 'clientes',
+    }) async {
+      await tester.tap(find.byKey(const ValueKey('menu.cadastro')));
+      await tester.pumpAndSettle();
+      await tocarEsperando(tester, find.byKey(ValueKey('menu.cadastro.$menu')));
+      await tocarEsperando(tester, find.text('Carla Lima'));
+      await esperar(tester);
+    }
+
+    Future<void> escolherNoMenu(
+      WidgetTester tester,
+      String chave,
+      String texto,
+    ) async {
+      await tester.ensureVisible(find.byKey(ValueKey(chave)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey(chave)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(texto).last);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('ficha tem as 10 abas do documento', (tester) async {
+      final db = await abrirApp(tester);
+      await preparar(tester, db);
+      await abrirCliente(tester);
+      for (final aba in [
+        'dados',
+        'piscinas',
+        'equipamentos',
+        'estoque',
+        'compras',
+        'servicos',
+        'extras',
+        'manutencoes',
+        'historico',
+        'documentos',
+      ]) {
+        expect(find.byKey(ValueKey('ficha.aba.$aba')), findsOneWidget);
+      }
+    });
+
+    testWidgets(
+      'serviço com equipamento, material e produto baixa o estoque e vai ao '
+      'histórico do equipamento',
+      (tester) async {
+        final db = await abrirApp(tester);
+        await preparar(tester, db);
+        await abrirCliente(tester);
+        await abrirAba(tester, 'servicos');
+        expect(find.text('Nenhum serviço registrado.'), findsOneWidget);
+
+        await tocarEsperando(
+          tester,
+          find.byKey(const ValueKey('servicos.novo.ROTINA')),
+        );
+        await esperar(tester);
+        await escolherNoMenu(tester, 'servico.tipo', 'Manutenção do motor');
+        await tester.enterText(
+          find.byKey(const ValueKey('servico.descricao')),
+          'Troca do selo mecânico',
+        );
+        await tester.tap(
+          find.byKey(const ValueKey('servico.equip.Motor da piscina')),
+        );
+        await tester.pumpAndSettle();
+        await escolherNoMenu(tester, 'servico.tipoManutencao', 'Troca de peça');
+        await tocarEsperando(
+          tester,
+          find.byKey(const ValueKey('servico.material.adicionar')),
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('servico.material.0.descricao')),
+          'Selo mecânico',
+        );
+        await tocarEsperando(
+          tester,
+          find.byKey(const ValueKey('servico.produto.adicionar')),
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('seletor.pesquisa')),
+          'cloro teste',
+        );
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)),
+        );
+        await esperar(tester);
+        await tocarEsperando(
+          tester,
+          find
+              .byWidgetPredicate(
+                (w) =>
+                    w.key is ValueKey<String> &&
+                    (w.key! as ValueKey<String>).value.startsWith(
+                      'seletor.item.',
+                    ),
+              )
+              .first,
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('servico.produto.0.quantidade')),
+          '2',
+        );
+        await tocarEsperando(
+          tester,
+          find.byKey(const ValueKey('servico.salvar')),
+        );
+        await esperar(tester);
+        expect(find.text('Serviço registrado.'), findsOneWidget);
+        expect(find.text('Manutenção do motor'), findsOneWidget);
+
+        final apl = await tester.runAsync(
+          () => db.select(db.aplicacoesProduto).get(),
+        );
+        expect(apl!.single.quantidade, 2);
+        final manut = await tester.runAsync(
+          () => db.select(db.manutencoes).get(),
+        );
+        expect(manut!.single.tipo, 'TROCA_PECA');
+
+        await abrirAba(tester, 'estoque');
+        expect(find.text('3 kg'), findsWidgets);
+
+        await abrirAba(tester, 'manutencoes');
+        expect(
+          find.textContaining('Troca de peça · Motor da piscina'),
+          findsOneWidget,
+        );
+
+        await abrirAba(tester, 'equipamentos');
+        await tocarEsperando(
+          tester,
+          find.byKey(const ValueKey('equipamento.historico.Motor da piscina')),
+        );
+        expect(find.text('Histórico: Motor da piscina'), findsOneWidget);
+        expect(find.text('Troca de peça'), findsOneWidget);
+        // O serviço aparece como a troca de peça (sem repetir a linha).
+        expect(find.text('Serviço: Manutenção do motor'), findsNothing);
+        expect(find.text('Troca do selo mecânico'), findsWidgets);
+        await tester.tap(find.text('Fechar'));
+        await tester.pumpAndSettle();
+
+        await abrirAba(tester, 'historico');
+        expect(
+          find.text('Serviço "Manutenção do motor" registrado'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets('documentos e fotos: anexa e lista na ficha', (tester) async {
+      final db = await abrirApp(
+        tester,
+        overrides: [
+          escolherAnexosProvider.overrideWithValue(
+            () async => [
+              (nome: 'contrato.pdf', bytes: [1, 2, 3, 4]),
+            ],
+          ),
+          abrirArquivoProvider.overrideWithValue((_) async {}),
+        ],
+      );
+      await preparar(tester, db);
+      await abrirCliente(tester);
+      await abrirAba(tester, 'documentos');
+      expect(find.text('Nenhuma foto ou documento.'), findsOneWidget);
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('anexos.adicionar.TODOS')),
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('anexo.legenda')),
+        'Contrato assinado',
+      );
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('anexo.confirmar')),
+      );
+      await esperar(tester);
+      expect(find.byKey(const ValueKey('anexo.contrato.pdf')), findsOneWidget);
+      expect(find.text('Contrato assinado'), findsOneWidget);
+      final anexos = await tester.runAsync(() => db.select(db.anexos).get());
+      expect(anexos!.single.tipo, 'DOCUMENTO');
+    });
+
+    testWidgets('menu Histórico abre a ficha direto nos serviços', (
+      tester,
+    ) async {
+      final db = await abrirApp(tester);
+      await preparar(tester, db);
+      await tester.tap(find.byKey(const ValueKey('menu.cadastro')));
+      await tester.pumpAndSettle();
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('menu.cadastro.historico')),
+      );
+      expect(
+        find.text('Histórico do cliente — escolha o cliente'),
+        findsOneWidget,
+      );
+      await tocarEsperando(tester, find.text('Carla Lima'));
+      await esperar(tester);
+      expect(find.text('Nenhum serviço registrado.'), findsOneWidget);
     });
   });
 

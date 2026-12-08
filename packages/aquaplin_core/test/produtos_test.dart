@@ -402,6 +402,13 @@ void main() {
     var banco = AquaplinDb(NativeDatabase(arquivo));
     final a = await criarUsuario(banco, Perfil.administrador, login: 'emerson');
     for (final t in [
+      'anexos',
+      'manutencoes',
+      'aplicacoes_produto',
+      'servico_materiais',
+      'servico_equipamentos',
+      'servicos',
+      'tipos_servico',
       'pendencias_estoque',
       'movimentacao_lotes',
       'movimentacoes_estoque',

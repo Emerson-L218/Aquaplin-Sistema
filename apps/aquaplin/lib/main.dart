@@ -33,6 +33,7 @@ Future<void> main() async {
 
   final pasta = await pastaDados();
   final pastaBackups = p.join(pasta, 'backups');
+  final pastaAnexos = p.join(pasta, 'anexos');
   final caminhoBanco = p.join(pasta, nomeArquivoBanco);
   final avisos = <String>[];
 
@@ -73,6 +74,7 @@ Future<void> main() async {
         bancoProvider.overrideWithValue(banco.db),
         caminhoBancoProvider.overrideWithValue(banco.caminho),
         pastaBackupsProvider.overrideWithValue(pastaBackups),
+        pastaAnexosProvider.overrideWithValue(pastaAnexos),
         dispositivoIdProvider.overrideWithValue(idInstalacao),
         avisosIniciaisProvider.overrideWithValue(avisos),
       ],

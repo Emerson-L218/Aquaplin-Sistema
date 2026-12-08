@@ -196,3 +196,25 @@ final pendenciasEstoqueAbertasProvider = FutureProvider<int>((ref) {
       .watch(servicoEstoqueProvider)
       .contarPendenciasAbertas(sessao.usuarioId);
 });
+
+// ---------------------------------------------------------------------------
+// Serviços, manutenções e anexos (Entrega 8)
+// ---------------------------------------------------------------------------
+
+final servicoAtendimentosProvider = Provider<ServicoAtendimentos>(
+  (ref) => ServicoAtendimentos(
+    ref.watch(bancoProvider),
+    dispositivoId: ref.watch(dispositivoIdProvider),
+  ),
+);
+
+/// Pasta onde ficam as fotos e documentos (definida em `main`).
+final pastaAnexosProvider = Provider<String>((ref) => '');
+
+final servicoAnexosProvider = Provider<ServicoAnexos>(
+  (ref) => ServicoAnexos(
+    ref.watch(bancoProvider),
+    pasta: ref.watch(pastaAnexosProvider),
+    dispositivoId: ref.watch(dispositivoIdProvider),
+  ),
+);

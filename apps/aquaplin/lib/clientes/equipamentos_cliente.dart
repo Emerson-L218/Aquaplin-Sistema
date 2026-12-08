@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../configuracoes/tela_usuarios.dart' show confirmar;
 import '../dados/servicos.dart';
+import '../servicos/manutencoes_cliente.dart';
 import '../tema.dart';
 import '../ui/formatos.dart';
 import '../ui/painel.dart';
@@ -124,6 +125,16 @@ class _SecaoEquipamentosState extends ConsumerState<SecaoEquipamentos> {
     }
   }
 
+  Future<void> _historico(FichaEquipamento f) async {
+    final alterou = await abrirHistoricoEquipamento(
+      context,
+      clienteId: widget.clienteId,
+      equipamento: f.equipamento,
+      clienteArquivado: widget.clienteArquivado,
+    );
+    if (alterou) widget.aoAlterar?.call();
+  }
+
   Future<void> _retirar(FichaEquipamento f) async {
     final motivo = await showDialog<String>(
       context: context,
@@ -211,6 +222,7 @@ class _SecaoEquipamentosState extends ConsumerState<SecaoEquipamentos> {
                 itens: emUso,
                 podeEditar: podeEditar,
                 aoAbrir: (f) => _abrir(equipamento: f),
+                aoHistorico: _historico,
                 aoSubstituir: (f) => _abrir(equipamento: f, substituir: true),
                 aoRetirar: _retirar,
                 aoExcluir: _excluir,
@@ -248,6 +260,7 @@ class _SecaoEquipamentosState extends ConsumerState<SecaoEquipamentos> {
                 itens: foraDeUso,
                 podeEditar: false,
                 aoAbrir: (f) => _abrir(equipamento: f),
+                aoHistorico: _historico,
                 aoReativar: podeEditar
                     ? (f) => _executar(
                         () => _servico.reativar(_executor, f.id),
@@ -277,6 +290,7 @@ class _TabelaEquipamentos extends StatelessWidget {
     required this.itens,
     required this.podeEditar,
     required this.aoAbrir,
+    required this.aoHistorico,
     this.aoSubstituir,
     this.aoRetirar,
     this.aoExcluir,
@@ -286,6 +300,7 @@ class _TabelaEquipamentos extends StatelessWidget {
   final List<FichaEquipamento> itens;
   final bool podeEditar;
   final ValueChanged<FichaEquipamento> aoAbrir;
+  final ValueChanged<FichaEquipamento> aoHistorico;
   final ValueChanged<FichaEquipamento>? aoSubstituir;
   final ValueChanged<FichaEquipamento>? aoRetirar;
   final ValueChanged<FichaEquipamento>? aoExcluir;
@@ -325,7 +340,7 @@ class _TabelaEquipamentos extends StatelessWidget {
                 celula('Potência', 2, estilo: _cabecalho),
                 celula('Funcionamento', 3, estilo: _cabecalho),
                 celula('Consumo estimado', 3, estilo: _cabecalho),
-                const SizedBox(width: 160),
+                const SizedBox(width: 210),
               ],
             ),
           ),
@@ -388,10 +403,18 @@ class _TabelaEquipamentos extends StatelessWidget {
                     ),
                   ),
                   SizedBox(
-                    width: 160,
+                    width: 210,
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
+                        IconButton(
+                          key: ValueKey(
+                            'equipamento.historico.${f.equipamento.identificacao}',
+                          ),
+                          tooltip: 'Histórico, manutenções e fotos',
+                          onPressed: () => aoHistorico(f),
+                          icon: const Icon(Icons.history, size: 20),
+                        ),
                         TextButton(
                           key: ValueKey(
                             'equipamento.abrir.${f.equipamento.identificacao}',

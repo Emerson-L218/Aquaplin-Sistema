@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../equipamentos/consumo.dart';
+import '../servicos/tipos_servico.dart';
 import '../ids.dart';
 import '../modulos/registro_modulos.dart';
 import '../seguranca/permissoes.dart';
@@ -10,6 +11,7 @@ import 'tabelas_equipamentos.dart';
 import 'tabelas_estoque.dart';
 import 'tabelas_piscinas.dart';
 import 'tabelas_produtos.dart';
+import 'tabelas_servicos.dart';
 
 part 'banco.g.dart';
 
@@ -50,6 +52,13 @@ part 'banco.g.dart';
     MovimentacoesEstoque,
     MovimentacaoLotes,
     PendenciasEstoque,
+    TiposServico,
+    Servicos,
+    EquipamentosServico,
+    ServicoMateriais,
+    AplicacoesProduto,
+    Manutencoes,
+    Anexos,
   ],
 )
 class AquaplinDb extends _$AquaplinDb {
@@ -117,6 +126,27 @@ class AquaplinDb extends _$AquaplinDb {
           idxMovimentacaoLotesLote,
           idxMovimentacaoLotesMov,
           idxPendenciasCliente,
+        ]) {
+          await m.createIndex(i);
+        }
+      }
+      if (from < 7) {
+        // Entrega 8: serviços, manutenções, fotos e documentos.
+        await m.createTable(tiposServico);
+        await m.createTable(servicos);
+        await m.createTable(equipamentosServico);
+        await m.createTable(servicoMateriais);
+        await m.createTable(aplicacoesProduto);
+        await m.createTable(manutencoes);
+        await m.createTable(anexos);
+        for (final i in [
+          idxServicosCliente,
+          idxServicoEquipamentos,
+          idxServicoMateriais,
+          idxAplicacoesServico,
+          idxManutencoesEquipamento,
+          idxAnexosCliente,
+          idxAnexosEntidade,
         ]) {
           await m.createIndex(i);
         }
@@ -205,6 +235,21 @@ class AquaplinDb extends _$AquaplinDb {
       }
     }
 
+    // Tipos de serviço padrão (documento, item 10.1), com ID fixo.
+    for (final nome in tiposServicoPadrao) {
+      await into(tiposServico).insert(
+        TiposServicoCompanion.insert(
+          id: idFixo('tipo-servico/$nome'),
+          criadoEm: agora,
+          atualizadoEm: agora,
+          nome: nome,
+          chave: chaveTipoServico(nome),
+          padrao: const Value(true),
+        ),
+        mode: InsertMode.insertOrIgnore,
+      );
+    }
+
     await into(configuracoes).insert(
       ConfiguracoesCompanion.insert(
         chave: ChavesConfig.idInstalacao,
@@ -251,7 +296,7 @@ class AquaplinDb extends _$AquaplinDb {
 }
 
 /// Versão atual da estrutura do banco (gravada em `PRAGMA user_version`).
-const versaoEsquemaAtual = 6;
+const versaoEsquemaAtual = 7;
 
 /// Chaves conhecidas da tabela de configurações.
 abstract final class ChavesConfig {
