@@ -1,0 +1,1170 @@
+import 'package:aquaplin_core/aquaplin_core.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../dados/servicos.dart';
+import '../estoque/seletor_produto.dart';
+import '../tema.dart';
+import '../ui/formatos.dart';
+import '../ui/painel.dart';
+import 'anexos.dart';
+
+/// Dia escolhido com a hora atual (mantém a ordem dos lançamentos do dia).
+DateTime comHoraAtual(DateTime dia) {
+  final agora = DateTime.now();
+  return DateTime(
+    dia.year,
+    dia.month,
+    dia.day,
+    agora.hour,
+    agora.minute,
+    agora.second,
+    agora.millisecond,
+  );
+}
+
+/// Aba "Serviços realizados" ou "Serviços extras" da ficha.
+class SecaoServicos extends ConsumerStatefulWidget {
+  const SecaoServicos({
+    super.key,
+    required this.clienteId,
+    required this.natureza,
+    required this.clienteArquivado,
+    this.aoAlterar,
+  });
+
+  final String clienteId;
+  final NaturezaServico natureza;
+  final bool clienteArquivado;
+  final VoidCallback? aoAlterar;
+
+  @override
+  ConsumerState<SecaoServicos> createState() => _SecaoServicosState();
+}
+
+class _SecaoServicosState extends ConsumerState<SecaoServicos> {
+  List<ServicoDetalhe>? _lista;
+  Object? _erro;
+
+  String get _executor => ref.read(sessaoProvider)!.usuarioId;
+  bool get _extra => widget.natureza == NaturezaServico.extra;
+
+  @override
+  void initState() {
+    super.initState();
+    _carregar();
+  }
+
+  Future<void> _carregar() async {
+    try {
+      final lista = await ref
+          .read(servicoAtendimentosProvider)
+          .listar(_executor, widget.clienteId, natureza: widget.natureza);
+      if (mounted) setState(() => _lista = lista);
+    } on Object catch (e) {
+      if (mounted) setState(() => _erro = e);
+    }
+  }
+
+  Future<void> _novo() async {
+    final r = await showDialog<ResultadoServico>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => DialogoServico(
+        clienteId: widget.clienteId,
+        natureza: widget.natureza,
+      ),
+    );
+    if (r == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          r.pendencias == 0
+              ? 'Serviço registrado.'
+              : 'Serviço registrado. ${r.pendencias} produto(s) passaram do '
+                    'estoque e viraram pendência para o administrador.',
+        ),
+        backgroundColor: r.pendencias == 0 ? null : CoresAquaplin.alerta,
+      ),
+    );
+    if (r.pendencias > 0) ref.read(versaoEstoqueProvider.notifier).alterou();
+    await _carregar();
+    widget.aoAlterar?.call();
+  }
+
+  Future<void> _abrir(ServicoDetalhe s) async {
+    final alterou = await showDialog<bool>(
+      context: context,
+      builder: (_) => DialogoServicoDetalhe(
+        servicoId: s.id,
+        clienteId: widget.clienteId,
+        clienteArquivado: widget.clienteArquivado,
+      ),
+    );
+    if (alterou == true) {
+      await _carregar();
+      widget.aoAlterar?.call();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sessao = ref.watch(sessaoProvider)!;
+    final pode = sessao.pode(P.servicosRegistrar) && !widget.clienteArquivado;
+    final lista = _lista;
+    return Secao(
+      titulo: _extra ? 'Serviços extras' : 'Serviços realizados',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            _extra
+                ? 'Serviços fora da rotina: trocas, instalações, consertos e '
+                      'outros pedidos avulsos.'
+                : 'Serviços da rotina de atendimento (limpeza, tratamento, '
+                      'manutenção…).',
+            style: const TextStyle(
+              fontSize: 12,
+              color: CoresAquaplin.textoSecundario,
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (_erro != null)
+            Text('$_erro', style: const TextStyle(color: CoresAquaplin.erro))
+          else if (lista == null)
+            const Center(child: CircularProgressIndicator())
+          else if (lista.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Text(
+                _extra
+                    ? 'Nenhum serviço extra registrado.'
+                    : 'Nenhum serviço registrado.',
+                style: const TextStyle(color: CoresAquaplin.textoSecundario),
+              ),
+            )
+          else
+            _TabelaServicos(itens: lista, aoAbrir: _abrir),
+          if (pode)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: FilledButton.icon(
+                  key: ValueKey('servicos.novo.${widget.natureza.codigo}'),
+                  onPressed: _novo,
+                  icon: const Icon(Icons.add, size: 18),
+                  label: Text(
+                    _extra ? 'Registrar serviço extra' : 'Registrar serviço',
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TabelaServicos extends StatelessWidget {
+  const _TabelaServicos({required this.itens, required this.aoAbrir});
+
+  final List<ServicoDetalhe> itens;
+  final ValueChanged<ServicoDetalhe> aoAbrir;
+
+  static const _cab = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+    color: CoresAquaplin.marinho,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    Widget celula(Widget filho, int flex) => Expanded(
+      flex: flex,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+        child: filho,
+      ),
+    );
+    Text t(String s, {TextStyle? estilo}) =>
+        Text(s, style: estilo ?? const TextStyle(fontSize: 13));
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: CoresAquaplin.borda),
+        borderRadius: BorderRadius.circular(4),
+        color: Colors.white,
+      ),
+      child: Column(
+        children: [
+          Container(
+            color: const Color(0xFFE8EEF8),
+            child: Row(
+              children: [
+                celula(t('Data', estilo: _cab), 2),
+                celula(t('Tipo de serviço', estilo: _cab), 3),
+                celula(t('Descrição', estilo: _cab), 5),
+                celula(t('Responsável', estilo: _cab), 2),
+                celula(t('Situação', estilo: _cab), 2),
+                const SizedBox(width: 60),
+              ],
+            ),
+          ),
+          for (final s in itens)
+            InkWell(
+              key: ValueKey(
+                'servico.${s.tipo.nome}.${formatarData(s.servico.data)}',
+              ),
+              onTap: () => aoAbrir(s),
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  border: Border(top: BorderSide(color: CoresAquaplin.borda)),
+                ),
+                child: Row(
+                  children: [
+                    celula(t(formatarData(s.servico.data)), 2),
+                    celula(
+                      t(
+                        s.tipo.nome,
+                        estilo: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      3,
+                    ),
+                    celula(
+                      Text(
+                        _resumo(s),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                      5,
+                    ),
+                    celula(t(s.tecnicoNome ?? '—'), 2),
+                    celula(EtiquetaSituacaoServico(s.situacao), 2),
+                    SizedBox(
+                      width: 60,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          if (s.anexos > 0)
+                            Tooltip(
+                              message: '${s.anexos} foto(s)/documento(s)',
+                              child: const Icon(
+                                Icons.photo_library_outlined,
+                                size: 16,
+                                color: CoresAquaplin.medio,
+                              ),
+                            ),
+                          const Icon(Icons.chevron_right, size: 20),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  static String _resumo(ServicoDetalhe s) {
+    final partes = [
+      ?s.servico.descricao,
+      if (s.equipamentos.isNotEmpty)
+        'Equip.: ${s.equipamentos.map((e) => e.identificacao).join(', ')}',
+      if (s.aplicacoes.isNotEmpty)
+        'Produtos: ${s.aplicacoes.map((a) => a.produto.produto.nome).join(', ')}',
+    ];
+    return partes.isEmpty ? '—' : partes.join(' · ');
+  }
+}
+
+class EtiquetaSituacaoServico extends StatelessWidget {
+  const EtiquetaSituacaoServico(this.situacao, {super.key});
+
+  final SituacaoServico situacao;
+
+  @override
+  Widget build(BuildContext context) {
+    final (fundo, cor) = switch (situacao) {
+      SituacaoServico.concluido => (
+        const Color(0xFFE8F5E9),
+        CoresAquaplin.sucesso,
+      ),
+      SituacaoServico.cancelado => (
+        const Color(0xFFECEFF1),
+        CoresAquaplin.textoSecundario,
+      ),
+      _ => (const Color(0xFFFFF4E5), CoresAquaplin.alerta),
+    };
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(
+          color: fundo,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Text(
+          situacao.nome,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: cor,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Detalhe do serviço
+// ---------------------------------------------------------------------------
+
+class DialogoServicoDetalhe extends ConsumerStatefulWidget {
+  const DialogoServicoDetalhe({
+    super.key,
+    required this.servicoId,
+    required this.clienteId,
+    required this.clienteArquivado,
+  });
+
+  final String servicoId;
+  final String clienteId;
+  final bool clienteArquivado;
+
+  @override
+  ConsumerState<DialogoServicoDetalhe> createState() =>
+      _DialogoServicoDetalheState();
+}
+
+class _DialogoServicoDetalheState extends ConsumerState<DialogoServicoDetalhe> {
+  ServicoDetalhe? _s;
+  bool _alterou = false;
+
+  String get _executor => ref.read(sessaoProvider)!.usuarioId;
+
+  @override
+  void initState() {
+    super.initState();
+    _carregar();
+  }
+
+  Future<void> _carregar() async {
+    final s = await ref
+        .read(servicoAtendimentosProvider)
+        .servico(_executor, widget.servicoId);
+    if (mounted) setState(() => _s = s);
+  }
+
+  Future<void> _editar() async {
+    final r = await showDialog<ResultadoServico>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => DialogoServico(
+        clienteId: widget.clienteId,
+        natureza: _s!.natureza,
+        existente: _s,
+      ),
+    );
+    if (r != null) {
+      _alterou = true;
+      await _carregar();
+    }
+  }
+
+  Future<void> _situacao(SituacaoServico nova) async {
+    try {
+      await ref
+          .read(servicoAtendimentosProvider)
+          .alterarSituacao(_executor, widget.servicoId, nova);
+      _alterou = true;
+      await _carregar();
+    } on ErroRegra catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.mensagem)));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = _s;
+    final sessao = ref.watch(sessaoProvider)!;
+    final pode = sessao.pode(P.servicosRegistrar) && !widget.clienteArquivado;
+    return AlertDialog(
+      title: Text(s == null ? 'Serviço' : '${s.natureza.nome}: ${s.tipo.nome}'),
+      content: SizedBox(
+        width: 720,
+        child: s == null
+            ? const SizedBox(
+                height: 120,
+                child: Center(child: CircularProgressIndicator()),
+              )
+            : SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Wrap(
+                      spacing: 24,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        _Info('Data', formatarData(s.servico.data)),
+                        _Info('Responsável', s.tecnicoNome ?? '—'),
+                        if (s.piscinaNome != null)
+                          _Info('Piscina', s.piscinaNome!),
+                        EtiquetaSituacaoServico(s.situacao),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    if (s.servico.descricao case final d?) ...[
+                      const _Rotulo('Descrição'),
+                      Text(d),
+                      const SizedBox(height: 8),
+                    ],
+                    const _Rotulo('Equipamentos envolvidos'),
+                    Text(
+                      s.equipamentos.isEmpty
+                          ? '—'
+                          : s.equipamentos
+                                .map((e) => e.identificacao)
+                                .join(', '),
+                    ),
+                    const SizedBox(height: 8),
+                    const _Rotulo('Produtos aplicados'),
+                    if (s.aplicacoes.isEmpty)
+                      const Text('—')
+                    else
+                      for (final a in s.aplicacoes)
+                        Text(
+                          '${a.produto.descricao}: '
+                          '${formatarQuantidade(a.aplicacao.quantidade, a.produto.produto.unidadeMedida)}'
+                          '${a.estornada ? ' (estornado no estoque)' : ''}',
+                          style: TextStyle(
+                            decoration: a.estornada
+                                ? TextDecoration.lineThrough
+                                : null,
+                          ),
+                        ),
+                    const SizedBox(height: 8),
+                    const _Rotulo('Materiais utilizados'),
+                    if (s.materiais.isEmpty)
+                      const Text('—')
+                    else
+                      for (final m in s.materiais)
+                        Text(
+                          m.quantidade == null
+                              ? m.descricao
+                              : '${m.descricao}: ${m.quantidade}',
+                        ),
+                    if (s.servico.observacoes case final o?) ...[
+                      const SizedBox(height: 8),
+                      const _Rotulo('Observações'),
+                      Text(o),
+                    ],
+                    const SizedBox(height: 12),
+                    const _Rotulo('Fotos e documentos do serviço'),
+                    ListaAnexos(
+                      key: ValueKey('anexos.servico.${s.id}'),
+                      clienteId: widget.clienteId,
+                      entidade: EntidadeAnexo.servico,
+                      entidadeId: s.id,
+                      podeAnexar: !widget.clienteArquivado,
+                    ),
+                  ],
+                ),
+              ),
+      ),
+      actions: [
+        if (s != null && pode) ...[
+          PopupMenuButton<SituacaoServico>(
+            key: const ValueKey('servico.mudarSituacao'),
+            tooltip: 'Mudar a situação',
+            onSelected: _situacao,
+            itemBuilder: (_) => [
+              for (final v in SituacaoServico.values)
+                if (v != s.situacao)
+                  PopupMenuItem(
+                    key: ValueKey('servico.situacao.${v.codigo}'),
+                    value: v,
+                    child: Text(v.nome),
+                  ),
+            ],
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Text(
+                'Mudar situação',
+                style: TextStyle(color: CoresAquaplin.medio),
+              ),
+            ),
+          ),
+          OutlinedButton.icon(
+            key: const ValueKey('servico.editar'),
+            onPressed: _editar,
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: const Text('Editar'),
+          ),
+        ],
+        FilledButton(
+          key: const ValueKey('servico.fechar'),
+          onPressed: () => Navigator.of(context).pop(_alterou),
+          child: const Text('Fechar'),
+        ),
+      ],
+    );
+  }
+}
+
+class _Rotulo extends StatelessWidget {
+  const _Rotulo(this.texto);
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 2),
+    child: Text(
+      texto,
+      style: const TextStyle(
+        fontWeight: FontWeight.w700,
+        fontSize: 12,
+        color: CoresAquaplin.marinho,
+      ),
+    ),
+  );
+}
+
+class _Info extends StatelessWidget {
+  const _Info(this.rotulo, this.valor);
+
+  final String rotulo;
+  final String valor;
+
+  @override
+  Widget build(BuildContext context) => Text.rich(
+    TextSpan(
+      children: [
+        TextSpan(
+          text: '$rotulo: ',
+          style: const TextStyle(color: CoresAquaplin.textoSecundario),
+        ),
+        TextSpan(
+          text: valor,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+      ],
+    ),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Registrar / editar serviço
+// ---------------------------------------------------------------------------
+
+class _LinhaMaterial {
+  _LinhaMaterial([String descricao = '', String quantidade = ''])
+    : descricao = TextEditingController(text: descricao),
+      quantidade = TextEditingController(text: quantidade);
+
+  final TextEditingController descricao;
+  final TextEditingController quantidade;
+
+  void dispose() {
+    descricao.dispose();
+    quantidade.dispose();
+  }
+}
+
+class _LinhaProduto {
+  _LinhaProduto(this.produto);
+
+  final ProdutoComCategoria produto;
+  final quantidade = TextEditingController();
+}
+
+/// Registra um serviço novo ou edita um existente ([existente]).
+class DialogoServico extends ConsumerStatefulWidget {
+  const DialogoServico({
+    super.key,
+    required this.clienteId,
+    required this.natureza,
+    this.existente,
+  });
+
+  final String clienteId;
+  final NaturezaServico natureza;
+  final ServicoDetalhe? existente;
+
+  @override
+  ConsumerState<DialogoServico> createState() => _DialogoServicoState();
+}
+
+class _DialogoServicoState extends ConsumerState<DialogoServico> {
+  final _data = TextEditingController(text: formatarData(DateTime.now()));
+  final _descricao = TextEditingController();
+  final _observacoes = TextEditingController();
+  final _materiais = <_LinhaMaterial>[];
+  final _produtos = <_LinhaProduto>[];
+
+  List<TipoServicoRow> _tipos = const [];
+  List<UsuarioRow> _responsaveis = const [];
+  List<FichaPiscina> _piscinas = const [];
+  List<FichaEquipamento> _equipamentos = const [];
+  bool _carregando = true;
+  bool _salvando = false;
+  List<String> _problemas = const [];
+
+  String? _tipoId;
+  String? _piscinaId;
+  String? _tecnicoId;
+  SituacaoServico _situacao = SituacaoServico.concluido;
+  TipoManutencao? _tipoManutencao;
+  final _equipamentoIds = <String>{};
+
+  String get _executor => ref.read(sessaoProvider)!.usuarioId;
+  ServicoAtendimentos get _servico => ref.read(servicoAtendimentosProvider);
+  bool get _novo => widget.existente == null;
+
+  @override
+  void initState() {
+    super.initState();
+    final e = widget.existente;
+    if (e != null) {
+      final s = e.servico;
+      _data.text = formatarData(s.data);
+      _descricao.text = s.descricao ?? '';
+      _observacoes.text = s.observacoes ?? '';
+      _tipoId = s.tipoId;
+      _piscinaId = s.piscinaId;
+      _tecnicoId = s.tecnicoId;
+      _situacao = e.situacao;
+      _equipamentoIds.addAll(e.equipamentos.map((q) => q.id));
+      for (final m in e.materiais) {
+        _materiais.add(_LinhaMaterial(m.descricao, m.quantidade ?? ''));
+      }
+    } else {
+      _tecnicoId = _executor;
+    }
+    _carregar();
+  }
+
+  @override
+  void dispose() {
+    _data.dispose();
+    _descricao.dispose();
+    _observacoes.dispose();
+    for (final m in _materiais) {
+      m.dispose();
+    }
+    for (final p in _produtos) {
+      p.quantidade.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _carregar() async {
+    final tipos = await _servico.tipos(_executor);
+    final responsaveis = await _servico.responsaveis(_executor);
+    final piscinas = await ref
+        .read(servicoPiscinasProvider)
+        .listar(_executor, widget.clienteId);
+    final equipamentos = await ref
+        .read(servicoEquipamentosProvider)
+        .listar(_executor, widget.clienteId);
+    if (!mounted) return;
+    setState(() {
+      _tipos = tipos;
+      _responsaveis = responsaveis;
+      _piscinas = [
+        for (final p in piscinas)
+          if (!p.desativada || p.id == _piscinaId) p,
+      ];
+      _equipamentos = [
+        for (final e in equipamentos)
+          if (e.emUso || _equipamentoIds.contains(e.id)) e,
+      ];
+      if (!_responsaveis.any((u) => u.id == _tecnicoId)) _tecnicoId = null;
+      _carregando = false;
+    });
+  }
+
+  Future<void> _novoTipo() async {
+    final nome = await pedirTexto(
+      context,
+      titulo: 'Novo tipo de serviço',
+      rotulo: 'Nome',
+      dica: 'Ex.: Aspiração, Troca de refletor…',
+      chaveCampo: 'tipoServico.nome',
+      chaveOk: 'tipoServico.ok',
+      acao: 'Criar',
+    );
+    if (nome == null) return;
+    try {
+      final id = await _servico.criarTipo(_executor, nome);
+      final tipos = await _servico.tipos(_executor);
+      setState(() {
+        _tipos = tipos;
+        _tipoId = id;
+      });
+    } on ErroRegra catch (e) {
+      setState(() => _problemas = [e.mensagem]);
+    }
+  }
+
+  Future<void> _adicionarProduto() async {
+    final p = await escolherProduto(
+      context,
+      titulo: 'Produto aplicado neste serviço',
+    );
+    if (p == null) return;
+    setState(() => _produtos.add(_LinhaProduto(p)));
+  }
+
+  Future<void> _salvar() async {
+    final data = lerData(_data.text);
+    final problemas = <String>[
+      if (_tipoId == null) 'Escolha o tipo de serviço.',
+      if (data == null) 'Informe a data (dd/mm/aaaa).',
+    ];
+    final aplicacoes = <AplicacaoDados>[];
+    for (final p in _produtos) {
+      double? q;
+      try {
+        q = lerDecimal(p.quantidade.text);
+      } on FormatException {
+        q = null;
+      }
+      if (q == null || q <= 0) {
+        problemas.add(
+          'Informe a quantidade aplicada de ${p.produto.produto.nome}.',
+        );
+      } else {
+        aplicacoes.add(AplicacaoDados(produtoId: p.produto.id, quantidade: q));
+      }
+    }
+    final dados = DadosServico(
+      tipoId: _tipoId ?? '',
+      natureza: widget.natureza,
+      data: data == null
+          ? DateTime.now()
+          : (_novo ? comHoraAtual(data) : _manterHora(data)),
+      situacao: _situacao,
+      descricao: _descricao.text,
+      piscinaId: _piscinaId,
+      tecnicoId: _tecnicoId,
+      observacoes: _observacoes.text,
+      equipamentoIds: [
+        for (final e in _equipamentos)
+          if (_equipamentoIds.contains(e.id)) e.id,
+      ],
+      materiais: [
+        for (final m in _materiais)
+          if (m.descricao.text.trim().isNotEmpty ||
+              m.quantidade.text.trim().isNotEmpty)
+            MaterialServico(m.descricao.text, m.quantidade.text),
+      ],
+      tipoManutencao: _equipamentoIds.isEmpty ? null : _tipoManutencao,
+    );
+    problemas.addAll(dados.problemas().toSet());
+    setState(() => _problemas = problemas);
+    if (problemas.isNotEmpty) return;
+    setState(() => _salvando = true);
+    try {
+      final ResultadoServico r;
+      if (_novo) {
+        r = await _servico.registrar(
+          _executor,
+          widget.clienteId,
+          dados,
+          aplicacoes: aplicacoes,
+        );
+      } else {
+        await _servico.alterar(_executor, widget.existente!.id, dados);
+        r = ResultadoServico(widget.existente!.id, 0);
+      }
+      if (mounted) Navigator.of(context).pop(r);
+    } on ErroRegra catch (e) {
+      setState(() => _problemas = [e.mensagem]);
+    } on AcessoNegado catch (e) {
+      setState(() => _problemas = ['$e']);
+    } finally {
+      if (mounted) setState(() => _salvando = false);
+    }
+  }
+
+  /// Na edição, mantém a hora original se o dia não mudou.
+  DateTime _manterHora(DateTime dia) {
+    final antes = widget.existente!.servico.data;
+    if (antes.year == dia.year &&
+        antes.month == dia.month &&
+        antes.day == dia.day) {
+      return antes;
+    }
+    return DateTime(dia.year, dia.month, dia.day, 12);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sessao = ref.watch(sessaoProvider)!;
+    final podeAplicar = _novo && sessao.pode(P.estoqueAplicar);
+    final titulo = _novo
+        ? (widget.natureza == NaturezaServico.extra
+              ? 'Registrar serviço extra'
+              : 'Registrar serviço realizado')
+        : 'Editar serviço';
+    return AlertDialog(
+      title: Text(titulo),
+      content: SizedBox(
+        width: 760,
+        child: _carregando
+            ? const SizedBox(
+                height: 120,
+                child: Center(child: CircularProgressIndicator()),
+              )
+            : SingleChildScrollView(
+                padding: const EdgeInsets.only(top: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          flex: 3,
+                          child: DropdownButtonFormField<String>(
+                            key: const ValueKey('servico.tipo'),
+                            initialValue: _tipoId,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Tipo de serviço *',
+                            ),
+                            items: [
+                              for (final t in _tipos)
+                                DropdownMenuItem(
+                                  value: t.id,
+                                  child: Text(t.nome),
+                                ),
+                            ],
+                            onChanged: (v) => setState(() => _tipoId = v),
+                          ),
+                        ),
+                        IconButton(
+                          key: const ValueKey('servico.novoTipo'),
+                          tooltip: 'Criar outro tipo de serviço',
+                          onPressed: _novoTipo,
+                          icon: const Icon(Icons.add_circle_outline),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          flex: 2,
+                          child: TextField(
+                            key: const ValueKey('servico.data'),
+                            controller: _data,
+                            decoration: const InputDecoration(
+                              labelText: 'Data *',
+                              hintText: 'dd/mm/aaaa',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          flex: 2,
+                          child: DropdownButtonFormField<SituacaoServico>(
+                            key: const ValueKey('servico.situacao'),
+                            initialValue: _situacao,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Situação',
+                            ),
+                            items: [
+                              for (final s in SituacaoServico.values)
+                                DropdownMenuItem(value: s, child: Text(s.nome)),
+                            ],
+                            onChanged: (v) => setState(() => _situacao = v!),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: DropdownButtonFormField<String?>(
+                            key: const ValueKey('servico.tecnico'),
+                            initialValue: _tecnicoId,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Técnico responsável',
+                            ),
+                            items: [
+                              const DropdownMenuItem(
+                                value: null,
+                                child: Text('—'),
+                              ),
+                              for (final u in _responsaveis)
+                                DropdownMenuItem(
+                                  value: u.id,
+                                  child: Text(u.nome),
+                                ),
+                            ],
+                            onChanged: (v) => setState(() => _tecnicoId = v),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: DropdownButtonFormField<String?>(
+                            key: const ValueKey('servico.piscina'),
+                            initialValue: _piscinaId,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Piscina',
+                            ),
+                            items: [
+                              const DropdownMenuItem(
+                                value: null,
+                                child: Text('— (geral)'),
+                              ),
+                              for (final p in _piscinas)
+                                DropdownMenuItem(
+                                  value: p.id,
+                                  child: Text(p.piscina.identificacao),
+                                ),
+                            ],
+                            onChanged: (v) => setState(() => _piscinaId = v),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      key: const ValueKey('servico.descricao'),
+                      controller: _descricao,
+                      maxLines: 2,
+                      decoration: const InputDecoration(
+                        labelText: 'Descrição do que foi feito',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const _Rotulo('Equipamentos envolvidos'),
+                    if (_equipamentos.isEmpty)
+                      const Text(
+                        'Nenhum equipamento cadastrado neste cliente.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: CoresAquaplin.textoSecundario,
+                        ),
+                      )
+                    else
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final e in _equipamentos)
+                            FilterChip(
+                              key: ValueKey(
+                                'servico.equip.${e.equipamento.identificacao}',
+                              ),
+                              label: Text(e.equipamento.identificacao),
+                              selected: _equipamentoIds.contains(e.id),
+                              onSelected: (v) => setState(
+                                () => v
+                                    ? _equipamentoIds.add(e.id)
+                                    : _equipamentoIds.remove(e.id),
+                              ),
+                            ),
+                        ],
+                      ),
+                    if (_novo && _equipamentoIds.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      DropdownButtonFormField<TipoManutencao?>(
+                        key: const ValueKey('servico.tipoManutencao'),
+                        initialValue: _tipoManutencao,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText:
+                              'Guardar no histórico dos equipamentos como…',
+                          helperText:
+                              'Escolha se este serviço foi uma manutenção, '
+                              'troca de peça, reparo ou substituição.',
+                        ),
+                        items: [
+                          const DropdownMenuItem(
+                            value: null,
+                            child: Text('Só registrar o serviço'),
+                          ),
+                          for (final t in TipoManutencao.values)
+                            DropdownMenuItem(value: t, child: Text(t.nome)),
+                        ],
+                        onChanged: (v) => setState(() => _tipoManutencao = v),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    const _Rotulo('Materiais utilizados'),
+                    for (final (i, m) in _materiais.indexed)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              flex: 4,
+                              child: TextField(
+                                key: ValueKey('servico.material.$i.descricao'),
+                                controller: m.descricao,
+                                decoration: const InputDecoration(
+                                  labelText: 'Material',
+                                  hintText: 'Ex.: anel de vedação',
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              flex: 2,
+                              child: TextField(
+                                key: ValueKey('servico.material.$i.quantidade'),
+                                controller: m.quantidade,
+                                decoration: const InputDecoration(
+                                  labelText: 'Quantidade',
+                                  hintText: 'Ex.: 2 un.',
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Tirar',
+                              onPressed: () => setState(
+                                () => _materiais.removeAt(i).dispose(),
+                              ),
+                              icon: const Icon(Icons.close, size: 18),
+                            ),
+                          ],
+                        ),
+                      ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        key: const ValueKey('servico.material.adicionar'),
+                        onPressed: () =>
+                            setState(() => _materiais.add(_LinhaMaterial())),
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('Adicionar material'),
+                      ),
+                    ),
+                    if (podeAplicar) ...[
+                      const SizedBox(height: 8),
+                      const _Rotulo('Produtos aplicados (saem do estoque)'),
+                      for (final (i, p) in _produtos.indexed)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                flex: 4,
+                                child: Text(
+                                  p.produto.descricao,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                flex: 2,
+                                child: TextField(
+                                  key: ValueKey(
+                                    'servico.produto.$i.quantidade',
+                                  ),
+                                  controller: p.quantidade,
+                                  decoration: InputDecoration(
+                                    labelText: 'Quantidade',
+                                    suffixText: p.produto.produto.unidadeMedida,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Tirar',
+                                onPressed: () => setState(
+                                  () => _produtos
+                                      .removeAt(i)
+                                      .quantidade
+                                      .dispose(),
+                                ),
+                                icon: const Icon(Icons.close, size: 18),
+                              ),
+                            ],
+                          ),
+                        ),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          key: const ValueKey('servico.produto.adicionar'),
+                          onPressed: _adicionarProduto,
+                          icon: const Icon(Icons.science_outlined, size: 18),
+                          label: const Text('Adicionar produto aplicado'),
+                        ),
+                      ),
+                    ] else if (!_novo &&
+                        widget.existente!.aplicacoes.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Os produtos aplicados não mudam por aqui. Para '
+                        'corrigir, use o estorno na aba Estoque.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: CoresAquaplin.textoSecundario,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    TextField(
+                      key: const ValueKey('servico.observacoes'),
+                      controller: _observacoes,
+                      maxLines: 2,
+                      decoration: const InputDecoration(
+                        labelText: 'Observações',
+                      ),
+                    ),
+                    if (_novo)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 8),
+                        child: Text(
+                          'As fotos do serviço são anexadas depois de salvar, '
+                          'ao abrir o serviço na lista.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: CoresAquaplin.textoSecundario,
+                          ),
+                        ),
+                      ),
+                    if (_problemas.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          _problemas.join('\n'),
+                          key: const ValueKey('servico.problemas'),
+                          style: const TextStyle(color: CoresAquaplin.erro),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          key: const ValueKey('servico.salvar'),
+          onPressed: _salvando || _carregando ? null : _salvar,
+          child: const Text('Salvar'),
+        ),
+      ],
+    );
+  }
+}

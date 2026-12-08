@@ -43,6 +43,7 @@ class JanelaPrincipal extends ConsumerWidget {
                     child: switch (pagina) {
                       Paginas.sobre => const PaginaSobre(),
                       Paginas.clientes => const TelaClientes(),
+                      Paginas.historico => const TelaClientes(historico: true),
                       Paginas.usuarios => const TelaUsuarios(),
                       Paginas.backup => const TelaBackup(),
                       Paginas.produtos => const TelaProdutos(),

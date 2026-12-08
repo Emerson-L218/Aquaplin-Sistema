@@ -568,6 +568,13 @@ void main() {
       const DadosProduto(marca: 'M', categoria: 'C', nome: 'P', unidade: 'kg'),
     );
     for (final t in [
+      'anexos',
+      'manutencoes',
+      'aplicacoes_produto',
+      'servico_materiais',
+      'servico_equipamentos',
+      'servicos',
+      'tipos_servico',
       'pendencias_estoque',
       'movimentacao_lotes',
       'movimentacoes_estoque',

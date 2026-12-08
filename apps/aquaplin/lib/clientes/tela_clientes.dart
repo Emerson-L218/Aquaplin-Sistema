@@ -20,21 +20,28 @@ final _paginaClientesProvider = FutureProvider.autoDispose<PaginaClientes>((
 
 /// Cadastro → Clientes: lista com pesquisa ou a ficha do cliente aberto.
 class TelaClientes extends ConsumerWidget {
-  const TelaClientes({super.key});
+  const TelaClientes({super.key, this.historico = false});
+
+  /// Aberta pelo menu Cadastro → Histórico: escolhe o cliente e a ficha abre
+  /// direto na aba de serviços realizados.
+  final bool historico;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final aberto = ref.watch(clienteAbertoProvider);
-    if (aberto == null) return const _ListaClientes();
+    if (aberto == null) return _ListaClientes(historico: historico);
     return TelaFichaCliente(
       key: ValueKey(aberto),
       clienteId: aberto == novoCliente ? null : aberto,
+      abaInicial: historico && aberto != novoCliente ? 'servicos' : null,
     );
   }
 }
 
 class _ListaClientes extends ConsumerStatefulWidget {
-  const _ListaClientes();
+  const _ListaClientes({required this.historico});
+
+  final bool historico;
 
   @override
   ConsumerState<_ListaClientes> createState() => _ListaClientesState();
@@ -87,8 +94,10 @@ class _ListaClientesState extends ConsumerState<_ListaClientes> {
     return Padding(
       padding: const EdgeInsets.all(12),
       child: Painel(
-        titulo: 'Clientes',
-        icone: Icons.groups_rounded,
+        titulo: widget.historico
+            ? 'Histórico do cliente — escolha o cliente'
+            : 'Clientes',
+        icone: widget.historico ? Icons.history : Icons.groups_rounded,
         preencher: true,
         acoes: [
           if (sessao.pode(P.clientesEditar))

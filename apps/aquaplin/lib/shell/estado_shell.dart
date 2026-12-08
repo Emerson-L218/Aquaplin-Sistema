@@ -6,6 +6,7 @@ abstract final class Paginas {
   static const inicio = 'inicio';
   static const sobre = 'ajuda.sobre';
   static const clientes = 'cadastro.clientes';
+  static const historico = 'cadastro.historico';
   static const usuarios = 'config.usuarios';
   static const backup = 'config.backup';
   static const produtos = 'produtos.base';
@@ -26,7 +27,8 @@ class PaginaAtiva extends Notifier<String> {
 
   /// Abre a ficha de um cliente (ou um cadastro novo, com [novoCliente]).
   void abrirCliente(String id) {
-    state = Paginas.clientes;
+    // Pelo menu Histórico, a ficha abre direto nas abas de histórico.
+    if (state != Paginas.historico) state = Paginas.clientes;
     ref.read(clienteAbertoProvider.notifier).abrir(id);
   }
 }

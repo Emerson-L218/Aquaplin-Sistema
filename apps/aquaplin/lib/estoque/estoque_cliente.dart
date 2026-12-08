@@ -16,11 +16,16 @@ class SecaoEstoque extends ConsumerStatefulWidget {
     required this.clienteId,
     required this.clienteArquivado,
     this.aoAlterar,
+    this.compras = false,
   });
 
   final String clienteId;
   final bool clienteArquivado;
   final VoidCallback? aoAlterar;
+
+  /// Mostra a aba "Compras de produtos" (histórico de compras) em vez do
+  /// estoque atual.
+  final bool compras;
 
   @override
   ConsumerState<SecaoEstoque> createState() => _SecaoEstoqueState();
@@ -143,6 +148,7 @@ class _SecaoEstoqueState extends ConsumerState<SecaoEstoque> {
     final ativo = !widget.clienteArquivado;
     final linhas = _linhas;
     final compras = _compras;
+    if (widget.compras) return _secaoCompras(sessao, compras);
     return Secao(
       titulo: 'Estoque de produtos',
       child: Column(
@@ -218,26 +224,48 @@ class _SecaoEstoqueState extends ConsumerState<SecaoEstoque> {
                   ],
                 ),
               ),
-            const SizedBox(height: 14),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _secaoCompras(SessaoAtiva sessao, List<CompraDetalhe>? compras) {
+    return Secao(
+      titulo: 'Compras de produtos',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_erro != null)
+            Text('$_erro', style: const TextStyle(color: CoresAquaplin.erro))
+          else if (compras == null)
+            const Padding(
+              padding: EdgeInsets.all(8),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (compras.isEmpty)
             const Text(
-              'Histórico de compras',
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                color: CoresAquaplin.marinho,
+              'Nenhuma compra registrada.',
+              style: TextStyle(color: CoresAquaplin.textoSecundario),
+            )
+          else
+            _TabelaCompras(
+              compras: compras,
+              verValores: sessao.pode(P.estoqueValores),
+            ),
+          if (!widget.clienteArquivado && sessao.pode(P.estoqueComprar))
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: FilledButton.icon(
+                  key: const ValueKey('compras.registrar'),
+                  onPressed: _compra,
+                  icon: const Icon(Icons.shopping_cart_outlined, size: 18),
+                  label: const Text('Registrar compra'),
+                ),
               ),
             ),
-            const SizedBox(height: 6),
-            if (compras == null || compras.isEmpty)
-              const Text(
-                'Nenhuma compra registrada.',
-                style: TextStyle(color: CoresAquaplin.textoSecundario),
-              )
-            else
-              _TabelaCompras(
-                compras: compras,
-                verValores: sessao.pode(P.estoqueValores),
-              ),
-          ],
         ],
       ),
     );

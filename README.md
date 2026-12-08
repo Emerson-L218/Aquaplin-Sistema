@@ -10,7 +10,7 @@ mesmos identificadores.
 
 ## Situação
 
-Entrega 7 (estoque dos clientes) — veja a seção 2.8 do planejamento para as próximas entregas.
+Entrega 8 (ficha completa do cliente) — veja a seção 2.8 do planejamento para as próximas entregas.
 
 ## Estrutura
 
