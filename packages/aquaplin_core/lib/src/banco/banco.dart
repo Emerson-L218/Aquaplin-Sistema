@@ -7,6 +7,7 @@ import '../seguranca/permissoes.dart';
 import 'tabelas.dart';
 import 'tabelas_clientes.dart';
 import 'tabelas_equipamentos.dart';
+import 'tabelas_estoque.dart';
 import 'tabelas_piscinas.dart';
 import 'tabelas_produtos.dart';
 
@@ -42,6 +43,13 @@ part 'banco.g.dart';
     CategoriasProduto,
     Produtos,
     ImportacoesProdutos,
+    ItensEstoque,
+    Compras,
+    CompraItens,
+    LotesEstoque,
+    MovimentacoesEstoque,
+    MovimentacaoLotes,
+    PendenciasEstoque,
   ],
 )
 class AquaplinDb extends _$AquaplinDb {
@@ -90,6 +98,28 @@ class AquaplinDb extends _$AquaplinDb {
         await m.createTable(produtos);
         await m.createTable(importacoesProdutos);
         await m.createIndex(idxProdutosBusca);
+      }
+      if (from < 6) {
+        // Entrega 7: estoque dos clientes.
+        await m.createTable(itensEstoque);
+        await m.createTable(compras);
+        await m.createTable(compraItens);
+        await m.createTable(lotesEstoque);
+        await m.createTable(movimentacoesEstoque);
+        await m.createTable(movimentacaoLotes);
+        await m.createTable(pendenciasEstoque);
+        for (final i in [
+          idxItensEstoqueClienteProduto,
+          idxComprasCliente,
+          idxCompraItensCompra,
+          idxLotesClienteProduto,
+          idxMovimentacoesClienteProduto,
+          idxMovimentacaoLotesLote,
+          idxMovimentacaoLotesMov,
+          idxPendenciasCliente,
+        ]) {
+          await m.createIndex(i);
+        }
       }
     },
     beforeOpen: (details) async {
@@ -221,7 +251,7 @@ class AquaplinDb extends _$AquaplinDb {
 }
 
 /// Versão atual da estrutura do banco (gravada em `PRAGMA user_version`).
-const versaoEsquemaAtual = 5;
+const versaoEsquemaAtual = 6;
 
 /// Chaves conhecidas da tabela de configurações.
 abstract final class ChavesConfig {

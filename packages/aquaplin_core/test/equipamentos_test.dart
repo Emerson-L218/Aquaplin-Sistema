@@ -394,6 +394,13 @@ void main() {
       const DadosCliente(nome: 'Cliente antigo', tipo: TipoCliente.fixo),
     );
     for (final t in [
+      'pendencias_estoque',
+      'movimentacao_lotes',
+      'movimentacoes_estoque',
+      'lotes_estoque',
+      'compra_itens',
+      'compras',
+      'itens_estoque',
       'importacoes_produtos',
       'produtos',
       'categorias_produto',

@@ -163,3 +163,36 @@ class VersaoProdutos extends Notifier<int> {
 final versaoProdutosProvider = NotifierProvider<VersaoProdutos, int>(
   VersaoProdutos.new,
 );
+
+// ---------------------------------------------------------------------------
+// Estoque (Entrega 7)
+// ---------------------------------------------------------------------------
+
+final servicoEstoqueProvider = Provider<ServicoEstoque>(
+  (ref) => ServicoEstoque(
+    ref.watch(bancoProvider),
+    dispositivoId: ref.watch(dispositivoIdProvider),
+  ),
+);
+
+/// Muda a cada lançamento de estoque (recarrega listas e avisos).
+class VersaoEstoque extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void alterou() => state++;
+}
+
+final versaoEstoqueProvider = NotifierProvider<VersaoEstoque, int>(
+  VersaoEstoque.new,
+);
+
+/// Pendências de estoque abertas (saídas maiores que o saldo).
+final pendenciasEstoqueAbertasProvider = FutureProvider<int>((ref) {
+  ref.watch(versaoEstoqueProvider);
+  final sessao = ref.watch(sessaoProvider);
+  if (sessao == null) return 0;
+  return ref
+      .watch(servicoEstoqueProvider)
+      .contarPendenciasAbertas(sessao.usuarioId);
+});

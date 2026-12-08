@@ -10,6 +10,7 @@ abstract final class Paginas {
   static const backup = 'config.backup';
   static const produtos = 'produtos.base';
   static const importarProdutos = 'produtos.importar';
+  static const pendenciasEstoque = 'produtos.pendencias';
 }
 
 /// Página aberta na área central de trabalho.

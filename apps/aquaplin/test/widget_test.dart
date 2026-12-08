@@ -788,6 +788,175 @@ void main() {
     });
   });
 
+  group('Estoque', () {
+    Future<(String, String)> preparar(
+      WidgetTester tester,
+      AquaplinDb db, {
+      String? unidade,
+      double? inicial,
+    }) async {
+      return (await tester.runAsync(() async {
+        final adm = await (db.select(db.usuarios)).getSingle();
+        final cliente = await ServicoClientes(db).criar(
+          adm.id,
+          const DadosCliente(nome: 'Maria Souza', tipo: TipoCliente.fixo),
+        );
+        final produto = await ServicoProdutos(db).cadastrarManual(
+          adm.id,
+          DadosProduto(
+            marca: 'Marca Teste',
+            categoria: 'Cloro',
+            nome: 'Cloro Teste',
+            unidade: unidade,
+          ),
+        );
+        if (inicial != null) {
+          await ServicoEstoque(db)
+              .registrarEstoqueInicial(adm.id, cliente, produto, inicial);
+        }
+        return (cliente, produto);
+      }))!;
+    }
+
+    final chave = chaveProduto('Marca Teste', 'Cloro Teste');
+
+    Future<void> abrirFicha(WidgetTester tester) async {
+      await tester.tap(find.byKey(const ValueKey('menu.cadastro')));
+      await tester.pumpAndSettle();
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('menu.cadastro.clientes')),
+      );
+      await tocarEsperando(tester, find.text('Maria Souza'));
+      await esperar(tester);
+    }
+
+    Future<void> escolherProduto(WidgetTester tester) async {
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('estoque.escolherProduto')).last,
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('seletor.pesquisa')),
+        'cloro teste',
+      );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)),
+      );
+      await esperar(tester);
+      await tocarEsperando(tester, find.byKey(ValueKey('seletor.item.$chave')));
+    }
+
+    String atual(WidgetTester tester) =>
+        tester.widget<Text>(find.byKey(ValueKey('estoque.atual.$chave'))).data!;
+
+    testWidgets('estoque inicial e compra somam: 2 kg + 10 kg = 12 kg', (
+      tester,
+    ) async {
+      final db = await abrirApp(tester);
+      await preparar(tester, db);
+      await abrirFicha(tester);
+
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('estoque.inicial')),
+      );
+      await escolherProduto(tester);
+      // Produto ainda sem unidade: o administrador define na 1ª entrada.
+      await tester.tap(find.byKey(const ValueKey('estoque.unidade')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('kg').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('lancamento.quantidade')),
+        '2',
+      );
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('lancamento.gravar')),
+      );
+      await esperar(tester);
+      expect(atual(tester), '2 kg');
+
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('estoque.compra')),
+      );
+      await escolherProduto(tester);
+      await tester.enterText(
+        find.byKey(const ValueKey('compra.quantidade.0')),
+        '10',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('compra.valor.0')),
+        '25',
+      );
+      await tocarEsperando(tester, find.byKey(const ValueKey('compra.gravar')));
+      await esperar(tester);
+      expect(atual(tester), '12 kg');
+      expect(
+        find.text('Compra registrada e somada ao estoque.'),
+        findsOneWidget,
+      );
+
+      await tocarEsperando(tester, find.textContaining('Cloro Teste (10 kg)'));
+      expect(find.text('Saldo anterior: 2 kg'), findsOneWidget);
+      expect(find.text('Saldo após a compra: 12 kg'), findsOneWidget);
+      expect(find.text('Valor total: '), findsNothing);
+      expect(find.textContaining('R\$ 250,00'), findsWidgets);
+    });
+
+    testWidgets('saída maior que o saldo vira pendência e o admin resolve', (
+      tester,
+    ) async {
+      final db = await abrirApp(tester);
+      await preparar(tester, db, unidade: 'kg', inicial: 1);
+      await abrirFicha(tester);
+      expect(atual(tester), '1 kg');
+
+      await tocarEsperando(tester, find.byKey(const ValueKey('estoque.saida')));
+      await escolherProduto(tester);
+      await esperar(tester);
+      await tester.enterText(
+        find.byKey(const ValueKey('lancamento.quantidade')),
+        '3',
+      );
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('lancamento.alertaSaldo')),
+        findsOneWidget,
+      );
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('lancamento.gravar')),
+      );
+      await esperar(tester);
+      expect(atual(tester), '0 kg');
+      expect(find.byKey(const ValueKey('estoque.pendencias')), findsOneWidget);
+      expect(find.text('Pendência'), findsOneWidget);
+
+      await tocarEsperando(tester, find.text('Resolver'));
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('pendencia.gravar')),
+      );
+      await esperar(tester);
+      expect(find.byKey(const ValueKey('estoque.pendencias')), findsNothing);
+      expect(atual(tester), '0 kg');
+
+      await tester.tap(find.byKey(const ValueKey('menu.produtos')));
+      await tester.pumpAndSettle();
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('menu.produtos.pendencias')),
+      );
+      expect(find.textContaining('Nenhuma pendência'), findsOneWidget);
+      await tocarEsperando(tester, find.text('Todas'));
+      await esperar(tester);
+      expect(find.text('Entrada não lançada'), findsOneWidget);
+    });
+  });
+
   group('Produtos', () {
     final planilhaOficial = File(
       '../../docs/referencias/AquaPlin_Produtos_Marcas.xlsx',
