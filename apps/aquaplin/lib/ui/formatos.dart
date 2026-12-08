@@ -1,3 +1,5 @@
+import 'package:aquaplin_core/aquaplin_core.dart';
+
 String _dois(int n) => n.toString().padLeft(2, '0');
 
 /// 24/11/2026 19:30
@@ -35,3 +37,15 @@ DateTime? lerData(String? texto) {
   if (d.day != dia || d.month != mes) return null;
   return d;
 }
+
+/// 12 → "12"; 2.5 → "2,5"; 0.125 → "0,125"; com [unidade]: "12 kg".
+String formatarQuantidade(double v, [String? unidade]) {
+  var t = formatarNumero(v, casas: 3);
+  if (t.contains(',')) {
+    t = t.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r',$'), '');
+  }
+  return unidade == null || unidade.isEmpty ? t : '$t $unidade';
+}
+
+/// R$ 1.234,50
+String formatarReais(double v) => 'R\$ ${formatarNumero(v)}';

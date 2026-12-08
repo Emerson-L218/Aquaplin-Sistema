@@ -108,6 +108,12 @@ const List<DescritorModulo> modulosRegistrados = [
         permissao: P.produtosImportar,
         situacao: SituacaoModulo.disponivel,
       ),
+      ItemMenu(
+        codigo: 'produtos.pendencias',
+        rotulo: 'Pendências de estoque',
+        permissao: P.estoqueAjustar,
+        situacao: SituacaoModulo.disponivel,
+      ),
     ],
   ),
   DescritorModulo(

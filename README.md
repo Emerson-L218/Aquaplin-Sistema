@@ -10,7 +10,7 @@ mesmos identificadores.
 
 ## Situação
 
-Entrega 6 (base oficial de produtos) — veja a seção 2.8 do planejamento para as próximas entregas.
+Entrega 7 (estoque dos clientes) — veja a seção 2.8 do planejamento para as próximas entregas.
 
 ## Estrutura
 

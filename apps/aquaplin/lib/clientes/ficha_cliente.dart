@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../configuracoes/tela_usuarios.dart' show confirmar;
 import '../dados/servicos.dart';
+import '../estoque/estoque_cliente.dart';
 import '../shell/estado_shell.dart';
 import '../tema.dart';
 import '../ui/formatos.dart';
@@ -450,6 +451,14 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
                   clienteArquivado: ficha.arquivado,
                   aoAlterar: _recarregarHistorico,
                 ),
+                if (sessao.pode(P.estoqueVer)) ...[
+                  const SizedBox(height: 12),
+                  SecaoEstoque(
+                    key: ValueKey('estoque.${ficha.cliente.id}'),
+                    clienteId: ficha.cliente.id,
+                    clienteArquivado: ficha.arquivado,
+                  ),
+                ],
               ],
               if (ficha != null) ...[
                 const SizedBox(height: 12),
