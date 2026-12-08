@@ -1215,6 +1215,90 @@ void main() {
     });
   });
 
+  group('Relatórios', () {
+    testWidgets('administrador vê consumo, comparativo e reposição', (
+      tester,
+    ) async {
+      final db = await abrirApp(tester);
+      await tester.runAsync(() async {
+        final adm = await (db.select(db.usuarios)).getSingle();
+        final cliente = await ServicoClientes(db).criar(
+          adm.id,
+          const DadosCliente(nome: 'Paulo Reis', tipo: TipoCliente.fixo),
+        );
+        final produto = await ServicoProdutos(db).cadastrarManual(
+          adm.id,
+          const DadosProduto(
+            marca: 'Marca Teste',
+            categoria: 'Cloro',
+            nome: 'Cloro Teste',
+            unidade: 'kg',
+          ),
+        );
+        final hoje = DateTime.now();
+        DateTime mes(int delta, [int dia = 1]) =>
+            DateTime(hoje.year, hoje.month + delta, dia);
+        final estoque = ServicoEstoque(db);
+        await estoque.registrarEstoqueInicial(
+          adm.id,
+          cliente,
+          produto,
+          14,
+          data: mes(-4),
+        );
+        for (final (delta, q) in [(-3, 2.0), (-2, 4.0), (-1, 6.0)]) {
+          await estoque.registrarSaida(
+            adm.id,
+            cliente,
+            produto,
+            MotivoMovimentacao.aplicacao,
+            q,
+            data: mes(delta, 10),
+          );
+        }
+        await estoque.registrarSaida(
+          adm.id,
+          cliente,
+          produto,
+          MotivoMovimentacao.aplicacao,
+          1,
+          data: mes(0),
+        );
+      });
+      await tester.tap(find.byKey(const ValueKey('menu.relatorios')));
+      await tester.pumpAndSettle();
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('menu.relatorios.consumo')),
+      );
+      await esperar(tester);
+      expect(find.text('Relatórios de consumo de produtos'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('relatorios.produto.Cloro Teste')),
+        findsOneWidget,
+      );
+      // Mês atual (1 kg) contra o mês anterior (6 kg): redução de 83,3%.
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('comparativo.mesAtual')),
+          matching: find.text('−83,3%'),
+        ),
+        findsOneWidget,
+      );
+      // 12 meses antes do início dos dados: sem comparação inventada.
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('comparativo.anual')),
+          matching: find.text('Dados insuficientes'),
+        ),
+        findsWidgets,
+      );
+      expect(find.textContaining('Consumo médio mensal'), findsOneWidget);
+      // 14 − 13 = 1 kg, menos de um mês de consumo: precisa repor.
+      expect(find.text('Paulo Reis'), findsWidgets);
+    });
+  });
+
   group('Produtos', () {
     final planilhaOficial = File(
       '../../docs/referencias/AquaPlin_Produtos_Marcas.xlsx',

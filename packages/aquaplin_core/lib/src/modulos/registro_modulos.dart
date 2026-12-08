@@ -118,14 +118,13 @@ const List<DescritorModulo> modulosRegistrados = [
   DescritorModulo(
     codigo: 'relatorios',
     nome: 'Relatórios',
-    situacao: SituacaoModulo.emDesenvolvimento,
+    situacao: SituacaoModulo.disponivel,
     itens: [
       ItemMenu(
         codigo: 'relatorios.consumo',
         rotulo: 'Consumo de produtos',
         permissao: P.relatoriosConsumo,
-        situacao: SituacaoModulo.emDesenvolvimento,
-        entregaPrevista: 9,
+        situacao: SituacaoModulo.disponivel,
       ),
     ],
   ),

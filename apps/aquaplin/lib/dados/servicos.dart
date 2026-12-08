@@ -218,3 +218,7 @@ final servicoAnexosProvider = Provider<ServicoAnexos>(
     dispositivoId: ref.watch(dispositivoIdProvider),
   ),
 );
+
+final servicoRelatoriosProvider = Provider<ServicoRelatorios>(
+  (ref) => ServicoRelatorios(ref.watch(bancoProvider)),
+);
