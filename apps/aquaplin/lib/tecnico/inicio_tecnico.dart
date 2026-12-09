@@ -263,12 +263,37 @@ class _TelaLoginCelularState extends ConsumerState<TelaLoginCelular> {
         await sessao.sair();
         setState(
           () => _erro =
-              'Sua senha é provisória. Entre uma vez no computador do '
-              'escritório para criar a sua senha e depois sincronize.',
+              'Sua senha é provisória. Entre uma vez com este usuário no '
+              'computador do escritório para criar a sua senha. Depois, aqui, '
+              'toque em "Atualizar dados do computador" e entre com a senha nova.',
         );
       }
     } on LoginRecusado catch (e) {
       setState(() => _erro = e.motivo.mensagem);
+    } finally {
+      if (mounted) setState(() => _entrando = false);
+    }
+  }
+
+  Future<void> _atualizar() async {
+    setState(() {
+      _entrando = true;
+      _erro = null;
+    });
+    final cliente = ref.read(clienteSincronizacaoProvider);
+    try {
+      await cliente.sincronizar();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Dados atualizados. Agora entre.')),
+        );
+      }
+    } on FalhaSincronizacao catch (e) {
+      if (e.revogado) {
+        await cliente.desconectar();
+        ref.read(versaoCelularProvider.notifier).alterou();
+      }
+      setState(() => _erro = e.mensagem);
     } finally {
       if (mounted) setState(() => _entrando = false);
     }
@@ -302,6 +327,21 @@ class _TelaLoginCelularState extends ConsumerState<TelaLoginCelular> {
           key: const ValueKey('cel.entrar'),
           onPressed: _entrando ? null : _entrar,
           child: const Text('Entrar'),
+        ),
+        const SizedBox(height: 8),
+        // Senha nova ou técnico criado depois da conexão: baixa os dados do
+        // computador antes de entrar (não envia nada, só atualiza).
+        OutlinedButton.icon(
+          key: const ValueKey('cel.atualizarAntes'),
+          onPressed: _entrando ? null : _atualizar,
+          icon: const Icon(Icons.sync, size: 18),
+          label: const Text('Atualizar dados do computador'),
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'Trocou a senha ou cadastrou o técnico agora? Toque em "Atualizar" '
+          'no Wi-Fi do escritório, com o programa aberto no computador.',
+          style: TextStyle(fontSize: 12, color: CoresAquaplin.textoSecundario),
         ),
       ],
     );
