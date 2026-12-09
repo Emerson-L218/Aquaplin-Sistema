@@ -110,7 +110,11 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.AQUAPLIN_KEYSTORE_BASE64 }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/aquaplin.jks"
+            # Tolera espaços e quebras de linha coladas junto com o texto.
+            printf '%s' "$KEYSTORE_BASE64" | tr -d ' \r\n\t' | base64 -d -i > "$RUNNER_TEMP/aquaplin.jks" || {
+              echo "::error::O segredo AQUAPLIN_KEYSTORE_BASE64 não é um texto base64 válido. Copie de novo todo o conteúdo de chave-em-texto.txt."
+              exit 1
+            }
             echo "AQUAPLIN_KEYSTORE_PATH=$RUNNER_TEMP/aquaplin.jks" >> "$GITHUB_ENV"
             echo "APK assinado com a chave fixa da AquaPlin."
           else
