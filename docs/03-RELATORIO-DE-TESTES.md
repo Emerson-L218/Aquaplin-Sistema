@@ -1,0 +1,63 @@
+# Relatório de testes (Fase 4) e critérios de conclusão (item 18)
+
+Versão 0.11.0. Os testes rodam automaticamente a cada alteração no GitHub
+Actions ("Testes (núcleo e aplicativo)"); uma versão só gera instalador se
+todos passarem.
+
+- **Núcleo** (`packages/aquaplin_core/test`): 157 testes — regras, cálculos,
+  permissões, banco, migrações, backup e sincronização (com um servidor real
+  na própria máquina).
+- **Aplicativo** (`apps/aquaplin/test/widget_test.dart`): 32 testes de tela
+  — o programa é aberto, clicado e conferido como um usuário faria, no
+  computador e no celular.
+
+## Fase 4 — itens pedidos no documento principal
+
+| Item | Onde é testado | Resultado |
+|---|---|---|
+| Cadastro de cliente fixo | `clientes_test`: gera código sequencial e grava o endereço; tela: "cadastra cliente fixo com endereço pelo CEP" | ✔ |
+| Cadastro de cliente temporário | `clientes_test`: contagem na temporada; temporário fora da temporada entra na próxima | ✔ |
+| Arquivamento e restauração de temporários | `clientes_test`: "fim da temporada: arquiva com confirmação e reativa o mesmo cadastro" (mesmo código, mesma pessoa, nova temporada) | ✔ |
+| Cadastro de cliente avulso | `clientes_test`: avulso cadastrado e fora da contagem de ativos | ✔ |
+| Cálculos de piscinas | `piscinas_test`: retangular (8 × 4 × 1,40 = 44,80 m³), quadrada, circular, oval, média manual, medidas inválidas | ✔ |
+| Cadastro de múltiplos motores | `equipamentos_test`: "vários motores no mesmo cliente, cada um com seu consumo"; tela: cadastrar e substituir motor | ✔ |
+| Cálculo de consumo elétrico | `equipamentos_test`: 1.000 W × 8 h × 30 dias = 240 kWh; kW e CV; quantidade | ✔ |
+| Importação de produtos | `produtos_test`: planilha oficial (196 produtos, 9 marcas, 15 categorias), reimportar sem duplicar, nada apagado; tela: prévia e confirmação | ✔ |
+| Compra de produtos | `estoque_test`; tela: "estoque inicial e compra somam: 2 kg + 10 kg = 12 kg" | ✔ |
+| Aplicação de produtos | `servicos_test`: serviço com produto aplicado desconta o estoque uma vez | ✔ |
+| Atualização de estoque | `estoque_test`: FIFO por validade, saldo nunca negativo (pendência), estorno e correção | ✔ |
+| Histórico de compras | `estoque_test`: compras listadas e preservadas; valores ocultos para quem não pode ver | ✔ |
+| Cálculo da duração dos produtos | `estoque_test`: "média mensal, saldo em meses e situação do estoque" | ✔ |
+| Comparação de consumo | `relatorios_test`: comparativo, ranking, média, variação, reposição, "dados insuficientes" | ✔ |
+| Permissões dos usuários | `nucleo_test` e `seguranca_test`: perfis, exceções individuais, bloqueios no núcleo; relatórios só do administrador | ✔ |
+| Sincronização repetida | `sincronizacao_test`: o mesmo serviço reenviado 5 vezes chega uma só vez | ✔ |
+| Funcionamento offline | `sincronizacao_test`: "sem rede: trabalha no celular e envia tudo depois, sem duplicar"; tela: celular aplica produto sem rede e sincroniza | ✔ |
+| Ausência de duplicidade | IDs únicos (`nucleo_test`), movimentação com o mesmo ID não desconta duas vezes (`estoque_test`), reimportação (`produtos_test`), CPF repetido recusado (`clientes_test`), anexos pelo conteúdo (`servicos_test`) | ✔ |
+
+Integridade também testada: chaves estrangeiras ativas, migração de cada
+versão anterior do banco sem perda de dados (esquemas 1 → 8), backup
+verificado, arquivo corrompido não é restaurado.
+
+## Item 18 — critérios de conclusão da 1ª etapa
+
+| Critério | Situação |
+|---|---|
+| Cadastro de clientes funcional | ✔ |
+| Os três tipos de clientes implementados corretamente | ✔ fixo, temporário (temporadas) e avulso |
+| Cadastro de piscinas funcional | ✔ |
+| Cálculos de volume corretos | ✔ |
+| Cadastro de equipamentos com múltiplos equipamentos | ✔ |
+| Consumo elétrico calculando corretamente | ✔ |
+| Banco de produtos importável | ✔ |
+| Estoque dos clientes funcionando | ✔ |
+| Compras e aplicações gerando movimentações | ✔ |
+| Histórico de compras preservado | ✔ |
+| Cálculo de duração dos produtos | ✔ |
+| Relatórios de consumo restritos ao administrador | ✔ (no núcleo, na tela e nos dados do celular) |
+| Histórico organizado por abas na ficha do cliente | ✔ 10 abas |
+| Acessos protegidos por permissões | ✔ |
+| Estrutura permite integração com módulos futuros | ✔ módulos futuros registrados, banco único |
+| Testes de integridade e duplicidade aprovados | ✔ |
+
+Teste real feito pelo Emerson em 09/12/2026: celular conectado ao computador
+pelo Wi-Fi do escritório, login do técnico e sincronização funcionando.

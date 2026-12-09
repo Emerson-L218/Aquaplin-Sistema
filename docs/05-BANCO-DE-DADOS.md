@@ -1,0 +1,585 @@
+# Estrutura do banco de dados
+
+Gerado automaticamente a partir do banco real (esquema 8, versão 0.11.0) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
+
+## Regras comuns
+
+- Toda tabela de cadastro usa as **colunas padrão**: `id` (UUID v7, gerado no PC ou no celular, nunca repetido), `versao`, `criado_em`/`criado_por`, `atualizado_em`/`atualizado_por`, `excluido_em` (exclusão lógica: nada some do banco) e `seq_servidor`.
+- Chaves estrangeiras ativas (`PRAGMA foreign_keys = ON`): não existe serviço sem cliente, aplicação sem produto etc.
+- Toda alteração relevante grava a tabela `auditoria` (quem, quando, campo, valor anterior e novo).
+- Estoque é controlado por **movimentações** (entradas e saídas com lotes), nunca por alteração direta da quantidade.
+
+## Tabelas (39)
+
+### `anexos`
+
+Foto ou documento. O arquivo fica na pasta de anexos, com o nome pelo SHA-256 do conteúdo (o mesmo arquivo não é guardado duas vezes).
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `cliente_id` | TEXT | sim | `clientes` |
+| `entidade` | TEXT | sim |  |
+| `entidade_id` | TEXT | sim |  |
+| `tipo` | TEXT | sim |  |
+| `nome_original` | TEXT | sim |  |
+| `hash` | TEXT | sim |  |
+| `extensao` | TEXT | sim |  |
+| `tamanho` | INTEGER | sim |  |
+| `legenda` | TEXT | não |  |
+
+### `aplicacoes_produto`
+
+Produto aplicado no serviço. Gera uma saída no estoque do cliente (a movimentação tem o mesmo ID da aplicação: nunca desconta duas vezes).
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `servico_id` | TEXT | sim | `servicos` |
+| `cliente_id` | TEXT | sim | `clientes` |
+| `produto_id` | TEXT | sim | `produtos` |
+| `quantidade` | REAL | sim |  |
+| `data` | INTEGER | sim |  |
+| `tecnico_id` | TEXT | não |  |
+| `movimentacao_id` | TEXT | sim | `movimentacoes_estoque` |
+
+### `auditoria`
+
+Histórico de alterações — somente inclusão.
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `seq` | INTEGER | sim |  |
+| `tabela` | TEXT | sim |  |
+| `registro_id` | TEXT | sim |  |
+| `operacao` | TEXT | sim |  |
+| `campo` | TEXT | não |  |
+| `valor_anterior` | TEXT | não |  |
+| `valor_novo` | TEXT | não |  |
+| `usuario_id` | TEXT | não |  |
+| `dispositivo_id` | TEXT | não |  |
+| `registrado_em` | INTEGER | sim |  |
+
+### `categorias_equipamento`
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `grupo` | TEXT | sim |  |
+| `nome` | TEXT | sim |  |
+| `padrao` | INTEGER | sim |  |
+
+### `categorias_produto`
+
+Categoria de produto (ex.: Cloro, Algicida), vinda da planilha oficial.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `nome` | TEXT | sim |  |
+| `chave` | TEXT | sim |  |
+
+### `cliente_temporadas`
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `cliente_id` | TEXT | sim | `clientes` |
+| `temporada_id` | TEXT | sim | `temporadas` |
+| `ativado_em` | INTEGER | sim |  |
+| `encerrado_em` | INTEGER | não |  |
+| `encerrado_por` | TEXT | não |  |
+
+### `clientes`
+
+Cliente da AquaPlin. Nunca é apagado: arquivar marca `arquivado_em`; a exclusão (só para cadastro feito por engano) marca `excluido_em`.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `codigo` | INTEGER | sim |  |
+| `nome` | TEXT | sim |  |
+| `documento` | TEXT | não |  |
+| `tipo` | TEXT | sim |  |
+| `telefone1` | TEXT | não |  |
+| `telefone2` | TEXT | não |  |
+| `whatsapp` | TEXT | não |  |
+| `email` | TEXT | não |  |
+| `observacoes` | TEXT | não |  |
+| `motivo_arquivamento` | TEXT | não |  |
+| `indice_busca` | TEXT | sim |  |
+
+### `compra_itens`
+
+Item de uma compra. Cada item gera um lote de estoque.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `compra_id` | TEXT | sim | `compras` |
+| `produto_id` | TEXT | sim | `produtos` |
+| `quantidade` | REAL | sim |  |
+| `unidade` | TEXT | sim |  |
+| `valor_unitario` | REAL | não |  |
+| `validade` | INTEGER | não |  |
+| `saldo_anterior` | REAL | sim |  |
+| `saldo_apos` | REAL | sim |  |
+
+### `compras`
+
+Compra de produtos para um cliente (cabeçalho).
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `cliente_id` | TEXT | sim | `clientes` |
+| `data` | INTEGER | sim |  |
+| `fornecedor` | TEXT | não |  |
+| `valor_total` | REAL | não |  |
+| `observacoes` | TEXT | não |  |
+
+### `configuracoes`
+
+Configurações gerais (chave/valor).
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `chave` | TEXT | sim |  |
+| `valor` | TEXT | sim |  |
+| `atualizado_em` | INTEGER | sim |  |
+
+### `dispositivos`
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `nome` | TEXT | sim |  |
+| `tipo` | TEXT | sim |  |
+| `usuario_id` | TEXT | não | `usuarios` |
+| `ultima_sincronizacao` | INTEGER | não |  |
+| `revogado_em` | INTEGER | não |  |
+| `chave` | TEXT | não |  |
+| `chave_pareamento` | TEXT | não |  |
+| `pareamento_expira_em` | INTEGER | não |  |
+
+### `enderecos`
+
+Endereços do cliente. O principal é o da ficha; outros (ex.: casa de praia) poderão ser ligados às piscinas.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `cliente_id` | TEXT | sim | `clientes` |
+| `cep` | TEXT | não |  |
+| `logradouro` | TEXT | não |  |
+| `numero` | TEXT | não |  |
+| `complemento` | TEXT | não |  |
+| `bairro` | TEXT | não |  |
+| `cidade` | TEXT | não |  |
+| `uf` | TEXT | não |  |
+| `referencia` | TEXT | não |  |
+| `principal` | INTEGER | sim |  |
+
+### `equipamentos`
+
+Equipamento instalado em um cliente (opcionalmente ligado a uma piscina). Nunca é apagado: retirar ou substituir muda a situação e o histórico continua ligado a ele.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `cliente_id` | TEXT | sim | `clientes` |
+| `piscina_id` | TEXT | não | `piscinas` |
+| `categoria_id` | TEXT | sim | `categorias_equipamento` |
+| `identificacao` | TEXT | sim |  |
+| `nome` | TEXT | não |  |
+| `marca` | TEXT | não |  |
+| `modelo` | TEXT | não |  |
+| `numero_serie` | TEXT | não |  |
+| `potencia_valor` | REAL | não |  |
+| `potencia_unidade` | TEXT | não |  |
+| `tensao` | TEXT | não |  |
+| `data_instalacao` | INTEGER | não |  |
+| `estado_conservacao` | TEXT | não |  |
+| `situacao` | TEXT | sim |  |
+| `retirado_em` | INTEGER | não |  |
+| `motivo_retirada` | TEXT | não |  |
+| `substituido_por_id` | TEXT | não |  |
+| `observacoes` | TEXT | não |  |
+
+### `fila_sincronizacao`
+
+Fila de envio do celular: cada ação do técnico vira uma operação com ID único, gravada junto com a própria ação. Só sai da fila quando o PC confirma.
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `op_id` | TEXT | sim |  |
+| `tipo` | TEXT | sim |  |
+| `usuario_id` | TEXT | sim |  |
+| `dados` | TEXT | sim |  |
+| `criada_em` | INTEGER | sim |  |
+| `situacao` | TEXT | sim |  |
+| `confirmada_em` | INTEGER | não |  |
+| `erro` | TEXT | não |  |
+
+### `importacoes_produtos`
+
+Registro de cada importação da planilha (somente inclusão).
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `arquivo` | TEXT | sim |  |
+| `hash_arquivo` | TEXT | sim |  |
+| `aba` | TEXT | sim |  |
+| `linhas_lidas` | INTEGER | sim |  |
+| `criados` | INTEGER | sim |  |
+| `atualizados` | INTEGER | sim |  |
+| `iguais` | INTEGER | sim |  |
+| `rejeitadas` | INTEGER | sim |  |
+| `relatorio` | TEXT | sim |  |
+
+### `itens_estoque`
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `cliente_id` | TEXT | sim | `clientes` |
+| `produto_id` | TEXT | sim | `produtos` |
+| `estoque_minimo` | REAL | não |  |
+| `observacoes` | TEXT | não |  |
+
+### `lotes_estoque`
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `cliente_id` | TEXT | sim | `clientes` |
+| `produto_id` | TEXT | sim | `produtos` |
+| `origem` | TEXT | sim |  |
+| `compra_item_id` | TEXT | não | `compra_itens` |
+| `movimentacao_id` | TEXT | sim |  |
+| `quantidade_inicial` | REAL | sim |  |
+| `data_entrada` | INTEGER | sim |  |
+| `validade` | INTEGER | não |  |
+
+### `manutencoes`
+
+Manutenção de um equipamento. Continua ligada a ele mesmo depois de retirado ou substituído.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `equipamento_id` | TEXT | sim | `equipamentos` |
+| `servico_id` | TEXT | não | `servicos` |
+| `data` | INTEGER | sim |  |
+| `tipo` | TEXT | sim |  |
+| `descricao` | TEXT | sim |  |
+| `observacoes` | TEXT | não |  |
+
+### `modulos`
+
+Módulos instalados e a versão de esquema de cada um.
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `codigo` | TEXT | sim |  |
+| `nome` | TEXT | sim |  |
+| `habilitado` | INTEGER | sim |  |
+| `versao_esquema` | INTEGER | sim |  |
+| `instalado_em` | INTEGER | não |  |
+
+### `movimentacao_lotes`
+
+Quanto de cada lote uma saída consumiu (alocação FIFO).
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `movimentacao_id` | TEXT | sim | `movimentacoes_estoque` |
+| `lote_id` | TEXT | sim | `lotes_estoque` |
+| `quantidade` | REAL | sim |  |
+
+### `movimentacoes_estoque`
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `cliente_id` | TEXT | sim | `clientes` |
+| `produto_id` | TEXT | sim | `produtos` |
+| `tipo` | TEXT | sim |  |
+| `motivo` | TEXT | sim |  |
+| `quantidade` | REAL | sim |  |
+| `data` | INTEGER | sim |  |
+| `origem_tipo` | TEXT | não |  |
+| `origem_id` | TEXT | não |  |
+| `usuario_id` | TEXT | não |  |
+| `situacao` | TEXT | sim |  |
+| `corrige_id` | TEXT | não |  |
+| `motivo_estorno` | TEXT | não |  |
+| `observacoes` | TEXT | não |  |
+
+### `operacoes_recebidas`
+
+Operações já recebidas pelo PC (reenvio do mesmo ID é ignorado).
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `op_id` | TEXT | sim |  |
+| `dispositivo_id` | TEXT | sim |  |
+| `tipo` | TEXT | sim |  |
+| `recebida_em` | INTEGER | sim |  |
+| `situacao` | TEXT | sim |  |
+| `erro` | TEXT | não |  |
+
+### `pendencias_estoque`
+
+Saída maior que o saldo disponível: a saída fica registrada inteira e a diferença aguarda decisão do administrador (o saldo não fica negativo).
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `cliente_id` | TEXT | sim | `clientes` |
+| `produto_id` | TEXT | sim | `produtos` |
+| `movimentacao_id` | TEXT | sim | `movimentacoes_estoque` |
+| `quantidade_excedente` | REAL | sim |  |
+| `situacao` | TEXT | sim |  |
+| `resolucao` | TEXT | não |  |
+| `observacao_resolucao` | TEXT | não |  |
+| `resolvida_por` | TEXT | não |  |
+| `resolvida_em` | INTEGER | não |  |
+
+### `perfil_permissoes`
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `perfil` | TEXT | sim | `perfis` |
+| `permissao` | TEXT | sim | `permissoes` |
+
+### `perfis`
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `codigo` | TEXT | sim |  |
+| `nome` | TEXT | sim |  |
+
+### `permissoes`
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `codigo` | TEXT | sim |  |
+| `modulo` | TEXT | sim |  |
+| `descricao` | TEXT | sim |  |
+| `restrita` | INTEGER | sim |  |
+
+### `piscinas`
+
+Piscina de um cliente. Um cliente pode ter várias (ex.: adulto e infantil, ou uma na casa de praia). Nunca é apagada: desativar marca `arquivado_em`; a exclusão (só para cadastro feito por engano) marca `excluido_em`.  Todas as medidas ficam em metros. O volume e a memória de cálculo são sempre calculados pelo núcleo ao gravar (nunca digitados).
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `cliente_id` | TEXT | sim | `clientes` |
+| `endereco_id` | TEXT | não | `enderecos` |
+| `identificacao` | TEXT | sim |  |
+| `tipo` | TEXT | não |  |
+| `fabricante` | TEXT | não |  |
+| `material` | TEXT | não |  |
+| `formato` | TEXT | sim |  |
+| `comprimento` | REAL | não |  |
+| `largura` | REAL | não |  |
+| `diametro` | REAL | não |  |
+| `profundidade_minima` | REAL | não |  |
+| `profundidade_maxima` | REAL | não |  |
+| `profundidade_media` | REAL | sim |  |
+| `profundidade_media_manual` | INTEGER | sim |  |
+| `volume_m3` | REAL | sim |  |
+| `memoria_calculo` | TEXT | sim |  |
+| `sistema_tratamento` | TEXT | não |  |
+| `revestimento` | TEXT | não |  |
+| `tipo_agua` | TEXT | não |  |
+| `filtragem` | TEXT | não |  |
+| `cloracao` | TEXT | não |  |
+| `aquecimento` | TEXT | não |  |
+| `hidromassagem` | INTEGER | sim |  |
+| `cascata` | INTEGER | sim |  |
+| `iluminacao` | INTEGER | sim |  |
+| `gerador` | INTEGER | sim |  |
+| `outros_acessorios` | TEXT | não |  |
+| `observacoes` | TEXT | não |  |
+| `motivo_arquivamento` | TEXT | não |  |
+
+### `produtos`
+
+Produto da base oficial única (usada por estoque, técnico, orçamentos e financeiro). Só os 4 campos da planilha são oficiais; a unidade de medida é um complemento definido pelo administrador.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `marca` | TEXT | sim |  |
+| `categoria_id` | TEXT | sim | `categorias_produto` |
+| `nome` | TEXT | sim |  |
+| `funcao` | TEXT | não |  |
+| `unidade_medida` | TEXT | não |  |
+| `chave` | TEXT | sim |  |
+| `origem` | TEXT | sim |  |
+| `importacao_id` | TEXT | não |  |
+| `indice_busca` | TEXT | sim |  |
+
+### `regimes_funcionamento`
+
+Regime de funcionamento (horário) de um equipamento elétrico. Alterar o horário encerra o regime vigente e cria outro — o anterior fica no histórico.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `equipamento_id` | TEXT | sim | `equipamentos` |
+| `quantidade` | INTEGER | sim |  |
+| `horas_dia` | REAL | sim |  |
+| `dias_mes` | REAL | sim |  |
+| `vigente_desde` | INTEGER | sim |  |
+| `vigente_ate` | INTEGER | não |  |
+
+### `sequencias`
+
+Sequências para códigos legíveis (ex.: CLI-000123), geradas só no PC.
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `nome` | TEXT | sim |  |
+| `ultimo_valor` | INTEGER | sim |  |
+
+### `servico_equipamentos`
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `servico_id` | TEXT | sim | `servicos` |
+| `equipamento_id` | TEXT | sim | `equipamentos` |
+
+### `servico_materiais`
+
+Materiais usados no serviço (peças, areia, conexões…): texto livre.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `servico_id` | TEXT | sim | `servicos` |
+| `descricao` | TEXT | sim |  |
+| `quantidade` | TEXT | não |  |
+
+### `servicos`
+
+Serviço realizado (ou previsto) em um cliente. Base futura das Ordens de Serviço e da Agenda.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `cliente_id` | TEXT | sim | `clientes` |
+| `piscina_id` | TEXT | não | `piscinas` |
+| `tipo_id` | TEXT | sim | `tipos_servico` |
+| `natureza` | TEXT | sim |  |
+| `data` | INTEGER | sim |  |
+| `descricao` | TEXT | não |  |
+| `tecnico_id` | TEXT | não |  |
+| `situacao` | TEXT | sim |  |
+| `observacoes` | TEXT | não |  |
+
+### `sessoes`
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `id` | TEXT | sim |  |
+| `usuario_id` | TEXT | sim | `usuarios` |
+| `dispositivo_id` | TEXT | não |  |
+| `iniciada_em` | INTEGER | sim |  |
+| `expira_em` | INTEGER | sim |  |
+| `encerrada_em` | INTEGER | não |  |
+
+### `tarifas_energia`
+
+Tarifa de energia do cliente em R$/kWh. A mais recente vale; as anteriores ficam no histórico.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `cliente_id` | TEXT | sim | `clientes` |
+| `valor_kwh` | REAL | sim |  |
+| `vigente_desde` | INTEGER | sim |  |
+
+### `temporadas`
+
+Temporada de verão (ex.: 2026/2027, de 01/11/2026 a 30/04/2027).
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `nome` | TEXT | sim |  |
+| `inicio` | INTEGER | sim |  |
+| `fim` | INTEGER | sim |  |
+
+### `tipos_servico`
+
+Tipo de serviço (ex.: Limpeza, Tratamento químico). Os padrões têm ID fixo; o usuário pode criar outros.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `nome` | TEXT | sim |  |
+| `chave` | TEXT | sim |  |
+| `padrao` | INTEGER | sim |  |
+
+### `usuario_permissoes`
+
+Concessão ou negação individual que sobrepõe o perfil.
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `usuario_id` | TEXT | sim | `usuarios` |
+| `permissao` | TEXT | sim | `permissoes` |
+| `concedida` | INTEGER | sim |  |
+| `definida_em` | INTEGER | sim |  |
+| `definida_por` | TEXT | não |  |
+
+### `usuarios`
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `nome` | TEXT | sim |  |
+| `login` | TEXT | sim |  |
+| `hash_senha` | TEXT | sim |  |
+| `perfil` | TEXT | sim | `perfis` |
+| `ativo` | INTEGER | sim |  |
+| `trocar_senha` | INTEGER | sim |  |
+| `tentativas_falhas` | INTEGER | sim |  |
+| `bloqueado_ate` | INTEGER | não |  |
+| `ultimo_acesso` | INTEGER | não |  |
+

@@ -1,0 +1,66 @@
+# Procedimento de sincronização
+
+## Como funciona
+
+- O **computador do escritório** é o centro. Ao abrir o programa, ele liga
+  o servidor de sincronização na porta **47321**. O instalador libera essa
+  porta no Firewall do Windows **só para este programa e só para aparelhos
+  da rede local**.
+- O **celular** guarda uma cópia dos dados que o técnico pode ver e
+  trabalha **sem rede**: registrar serviço, aplicar produto, registrar
+  manutenção e tirar fotos funcionam em qualquer lugar. Cada ação vai para
+  uma **fila** dentro do celular.
+- Ao tocar em **Sincronizar** no Wi-Fi do escritório:
+  1. as fotos que o computador ainda não tem são enviadas;
+  2. as ações da fila são enviadas, cada uma com seu identificador único;
+  3. o computador aplica cada ação com as mesmas regras do programa (e
+     confere as permissões do técnico de novo);
+  4. o computador devolve os dados atualizados, que substituem a cópia do
+     celular.
+- Uma ação que já chegou ao computador **nunca é aplicada duas vezes**, mesmo
+  que o celular a envie de novo (por exemplo, se a rede cair no meio).
+- Se o computador **recusar** uma ação (exemplo: cliente arquivado no
+  escritório), ela aparece no celular como "registro recusado", com o motivo.
+- Tudo o que passa pelo Wi-Fi vai **cifrado** (AES-256-GCM) com uma chave
+  própria de cada celular. Nada passa pela internet.
+- O celular não recebe: valores de compra, senhas dos outros usuários,
+  auditoria, backups e as fotos que já estão no computador.
+
+## Conectar um celular (uma vez por celular)
+
+1. No computador: **Configurações › Dispositivos e sincronização ›
+   Conectar um celular**. Escolha o técnico e clique em **Gerar código**.
+2. Anote o **endereço** (começa com 192.168…) e o **código** (ex.:
+   `ABCDE-23456`). O código vale 15 minutos e só pode ser usado uma vez.
+3. No celular, no Wi-Fi do escritório: abra o **AquaPlin Técnico**, digite
+   o endereço e o código e toque em **Conectar**. O celular baixa os dados.
+4. Entre com o **login** e a **senha** do técnico.
+
+> Se o endereço mostrado não funcionar, confira no computador: tecla
+> Windows → `cmd` → `ipconfig` → "Adaptador de Rede sem Fio Wi-Fi" →
+> "Endereço IPv4".
+
+## No dia a dia
+
+- Trabalhe normalmente, com ou sem rede. O cartão no topo mostra quantos
+  registros aguardam envio.
+- No escritório, com o programa aberto no computador, toque em
+  **Sincronizar**. A barra lateral e a barra de status do computador mostram
+  a última sincronização.
+- Técnico novo ou senha trocada no computador: na tela de entrada do
+  celular, toque em **Atualizar dados do computador** antes de entrar.
+
+## Desconectar um celular
+
+Celular perdido, trocado ou técnico que saiu: no computador, em
+Dispositivos e sincronização, clique em **Desconectar**. Ele não sincroniza
+mais; o que já foi enviado continua guardado. Para usar de novo, conecte
+outra vez com um código novo.
+
+## Limites conhecidos
+
+- Comunicação HTTP na rede local com cifra própria do aplicativo (não TLS).
+- O banco do celular ainda não é cifrado (SQLCipher) — o celular deve ter
+  bloqueio de tela.
+- No celular não se edita, exclui ou cadastra clientes e tipos de serviço
+  (isso é feito no escritório).
