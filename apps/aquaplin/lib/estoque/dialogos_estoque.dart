@@ -648,7 +648,9 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
                 ),
               ],
               const SizedBox(height: 12),
-              Row(
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
                 children: [
                   SizedBox(
                     width: 150,
@@ -665,13 +667,11 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
                   if (_entrada &&
                       p != null &&
                       p.produto.unidadeMedida == null) ...[
-                    const SizedBox(width: 10),
                     _CampoUnidade(
                       valor: _unidade,
                       aoMudar: (u) => setState(() => _unidade = u),
                     ),
                   ],
-                  const SizedBox(width: 10),
                   SizedBox(
                     width: 140,
                     child: TextField(
@@ -681,7 +681,6 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
                     ),
                   ),
                   if (_entrada) ...[
-                    const SizedBox(width: 10),
                     SizedBox(
                       width: 140,
                       child: TextField(

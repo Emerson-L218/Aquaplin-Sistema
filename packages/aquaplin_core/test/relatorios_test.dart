@@ -94,38 +94,40 @@ void main() {
   });
   tearDown(() => db.close());
 
-  test('comparativo: mês, 3, 6 e 12 meses com diferença e percentual', () async {
-    final c = {
-      for (final x in await relatorios.comparativo(adm, cloro)) x.periodo: x,
-    };
-    final mes = c[PeriodoComparacao.mesAtual]!;
-    expect(mes.atual, 3);
-    expect(mes.anterior, 2);
-    expect(mes.diferenca, 1);
-    expect(mes.percentual, 50);
+  test(
+    'comparativo: mês, 3, 6 e 12 meses com diferença e percentual',
+    () async {
+      final c = {
+        for (final x in await relatorios.comparativo(adm, cloro)) x.periodo: x,
+      };
+      final mes = c[PeriodoComparacao.mesAtual]!;
+      expect(mes.atual, 3);
+      expect(mes.anterior, 2);
+      expect(mes.diferenca, 1);
+      expect(mes.percentual, 50);
 
-    final tres = c[PeriodoComparacao.tresMeses]!;
-    expect(tres.atual, 7); // nov + dez + jan
-    expect(tres.anterior, 6); // ago a out
-    expect(tres.percentual, closeTo(16.667, 0.001));
-    expect(tres.mediaMensal, closeTo(2.333, 0.001));
+      final tres = c[PeriodoComparacao.tresMeses]!;
+      expect(tres.atual, 7); // nov + dez + jan
+      expect(tres.anterior, 6); // ago a out
+      expect(tres.percentual, closeTo(16.667, 0.001));
+      expect(tres.mediaMensal, closeTo(2.333, 0.001));
 
-    final seis = c[PeriodoComparacao.seisMeses]!;
-    expect(seis.atual, 13);
-    expect(seis.anterior, 12);
+      final seis = c[PeriodoComparacao.seisMeses]!;
+      expect(seis.atual, 13);
+      expect(seis.anterior, 12);
 
-    // Os 12 meses anteriores começam antes dos dados: sem comparação.
-    final ano = c[PeriodoComparacao.anual]!;
-    expect(ano.atual, 25);
-    expect(ano.anterior, isNull);
-    expect(ano.diferenca, isNull);
-    expect(ano.percentual, isNull);
-  });
+      // Os 12 meses anteriores começam antes dos dados: sem comparação.
+      final ano = c[PeriodoComparacao.anual]!;
+      expect(ano.atual, 25);
+      expect(ano.anterior, isNull);
+      expect(ano.diferenca, isNull);
+      expect(ano.percentual, isNull);
+    },
+  );
 
   test('sem dados suficientes não inventa comparação', () async {
     final c = {
-      for (final x in await relatorios.comparativo(adm, algicida))
-        x.periodo: x,
+      for (final x in await relatorios.comparativo(adm, algicida)) x.periodo: x,
     };
     // Dados desde 15/10/2025: o mês atual e o anterior estão cobertos...
     expect(c[PeriodoComparacao.mesAtual]!.atual, 0);
@@ -164,9 +166,7 @@ void main() {
     expect(a.mesMenor!.key, const Mes(2025, 11));
     expect(a.variacao, isNull, reason: 'menos de 3 meses inteiros');
 
-    expect(r.reposicoes.map((x) => x.linha.produto.produto.nome), [
-      'Algicida',
-    ]);
+    expect(r.reposicoes.map((x) => x.linha.produto.produto.nome), ['Algicida']);
   });
 
   test('saída estornada não conta como consumo', () async {
@@ -184,9 +184,8 @@ void main() {
   });
 
   test('filtro por cliente', () async {
-    final outro = await ServicoClientes(
-      db,
-    ).criar(gestor, const DadosCliente(nome: 'Ana', tipo: TipoCliente.fixo));
+    final outro = await ServicoClientes(db)
+        .criar(gestor, const DadosCliente(nome: 'Ana', tipo: TipoCliente.fixo));
     final r = await relatorios.consumo(adm, clienteId: outro);
     expect(r.produtos, isEmpty);
     expect(await relatorios.clientesComEstoque(adm), hasLength(1));

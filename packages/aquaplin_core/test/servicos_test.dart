@@ -294,6 +294,8 @@ void main() {
     final c = await ServicoClientes(banco)
         .criar(a, const DadosCliente(nome: 'Antigo', tipo: TipoCliente.fixo));
     for (final t in [
+      'fila_sincronizacao',
+      'operacoes_recebidas',
       'anexos',
       'manutencoes',
       'aplicacoes_produto',
@@ -304,6 +306,13 @@ void main() {
     ]) {
       await banco.customStatement('DROP TABLE $t');
     }
+    await banco.customStatement('ALTER TABLE dispositivos DROP COLUMN chave');
+    await banco.customStatement(
+      'ALTER TABLE dispositivos DROP COLUMN chave_pareamento',
+    );
+    await banco.customStatement(
+      'ALTER TABLE dispositivos DROP COLUMN pareamento_expira_em',
+    );
     await banco.customStatement('PRAGMA user_version = 6');
     await banco.close();
 

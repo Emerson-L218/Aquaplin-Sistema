@@ -409,6 +409,8 @@ void main() {
         const DadosCliente(nome: 'Cliente antigo', tipo: TipoCliente.fixo),
       );
       for (final t in [
+        'fila_sincronizacao',
+        'operacoes_recebidas',
         'anexos',
         'manutencoes',
         'aplicacoes_produto',
@@ -434,6 +436,13 @@ void main() {
       ]) {
         await db.customStatement('DROP TABLE $t');
       }
+      await db.customStatement('ALTER TABLE dispositivos DROP COLUMN chave');
+      await db.customStatement(
+        'ALTER TABLE dispositivos DROP COLUMN chave_pareamento',
+      );
+      await db.customStatement(
+        'ALTER TABLE dispositivos DROP COLUMN pareamento_expira_em',
+      );
       await db.customStatement('PRAGMA user_version = 2');
       await db.close();
 

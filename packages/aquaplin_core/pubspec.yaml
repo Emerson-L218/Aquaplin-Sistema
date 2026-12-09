@@ -11,8 +11,10 @@ dependencies:
   crypto: ^3.0.8
   cryptography: ^2.9.0
   drift: ^2.35.4
+  http: ^1.6.0
   meta: ^1.19.0
   path: ^1.9.1
+  shelf: ^1.4.3
   sqlite3: ^3.9.2
   uuid: ^4.6.0
   xml: ^7.2.0

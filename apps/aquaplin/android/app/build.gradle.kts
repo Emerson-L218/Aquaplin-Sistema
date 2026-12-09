@@ -1,8 +1,22 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Chave de assinatura fixa do app do técnico (para o Android aceitar
+// atualizar por cima). Vem de android/key.properties (nunca vai para o
+// repositório) ou das variáveis de ambiente do GitHub Actions. Sem ela, o
+// APK sai assinado com a chave de testes.
+val propsAssinatura = Properties().apply {
+    val arquivo = rootProject.file("key.properties")
+    if (arquivo.exists()) arquivo.inputStream().use { load(it) }
+}
+fun assinatura(chave: String, ambiente: String): String? =
+    propsAssinatura.getProperty(chave) ?: System.getenv(ambiente)?.takeIf { it.isNotBlank() }
+val arquivoChave = assinatura("storeFile", "AQUAPLIN_KEYSTORE_PATH")
 
 android {
     namespace = "br.com.aquaplin.aquaplin"
@@ -29,11 +43,24 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (arquivoChave != null) {
+            create("aquaplin") {
+                storeFile = file(arquivoChave)
+                storePassword = assinatura("storePassword", "AQUAPLIN_KEYSTORE_PASSWORD")
+                keyAlias = assinatura("keyAlias", "AQUAPLIN_KEY_ALIAS")
+                keyPassword = assinatura("keyPassword", "AQUAPLIN_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (arquivoChave != null) {
+                signingConfigs.getByName("aquaplin")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }

@@ -50,7 +50,14 @@ Name: "{group}\AquaPlin Sistemas"; Filename: "{app}\aquaplin.exe"
 Name: "{autodesktop}\AquaPlin Sistemas"; Filename: "{app}\aquaplin.exe"; Tasks: desktopicon
 
 [Run]
+; Libera a sincronização dos celulares no firewall do Windows: só este
+; programa, só a porta 47321 e só aparelhos da rede local (Wi-Fi do escritório).
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""AquaPlin Sincronizacao"""; Flags: runhidden; StatusMsg: "Configurando a sincronização com os celulares..."
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""AquaPlin Sincronizacao"" dir=in action=allow program=""{app}\aquaplin.exe"" protocol=TCP localport=47321 remoteip=localsubnet profile=any"; Flags: runhidden
 Filename: "{app}\aquaplin.exe"; Description: "Abrir o AquaPlin Sistemas"; Flags: nowait postinstall skipifsilent
+
+[UninstallRun]
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""AquaPlin Sincronizacao"""; Flags: runhidden; RunOnceId: "RemoverFirewall"
 
 [Code]
 const

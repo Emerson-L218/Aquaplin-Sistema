@@ -99,14 +99,33 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
+      - name: Chave de assinatura do APK (segredo do repositório)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.AQUAPLIN_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            # Tolera espaços e quebras de linha coladas junto com o texto.
+            printf '%s' "$KEYSTORE_BASE64" | tr -d ' \r\n\t' | base64 -d -i > "$RUNNER_TEMP/aquaplin.jks" || {
+              echo "::error::O segredo AQUAPLIN_KEYSTORE_BASE64 não é um texto base64 válido. Copie de novo todo o conteúdo de chave-em-texto.txt."
+              exit 1
+            }
+            echo "AQUAPLIN_KEYSTORE_PATH=$RUNNER_TEMP/aquaplin.jks" >> "$GITHUB_ENV"
+            echo "APK assinado com a chave fixa da AquaPlin."
+          else
+            echo "::warning::Segredo AQUAPLIN_KEYSTORE_BASE64 ausente: APK assinado com chave de testes."
+          fi
       - name: Build APK
         working-directory: apps/aquaplin
+        env:
+          AQUAPLIN_KEYSTORE_PASSWORD: ${{ secrets.AQUAPLIN_KEYSTORE_PASSWORD }}
+          AQUAPLIN_KEY_ALIAS: ${{ secrets.AQUAPLIN_KEY_ALIAS }}
+          AQUAPLIN_KEY_PASSWORD: ${{ secrets.AQUAPLIN_KEY_PASSWORD }}
         run: flutter build apk --release
       - name: Versão
         id: versao

@@ -1,0 +1,358 @@
+import 'package:aquaplin_core/aquaplin_core.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../dados/servicos.dart';
+import '../dados/sincronizacao.dart';
+import '../estoque/dialogos_estoque.dart';
+import '../servicos/servicos_cliente.dart';
+import '../tema.dart';
+import '../ui/formatos.dart';
+
+class _DadosCliente {
+  _DadosCliente(this.ficha, this.piscinas, this.estoque, this.servicos);
+  final FichaCliente ficha;
+  final List<FichaPiscina> piscinas;
+  final List<LinhaEstoque>? estoque;
+  final List<ServicoDetalhe> servicos;
+}
+
+/// Cliente no celular: resumo, piscinas, estoque e serviços.
+class TelaClienteTecnico extends ConsumerStatefulWidget {
+  const TelaClienteTecnico({super.key, required this.clienteId});
+
+  final String clienteId;
+
+  @override
+  ConsumerState<TelaClienteTecnico> createState() => _TelaClienteTecnicoState();
+}
+
+class _TelaClienteTecnicoState extends ConsumerState<TelaClienteTecnico> {
+  Future<_DadosCliente>? _dados;
+
+  SessaoAtiva get _sessao => ref.read(sessaoProvider)!;
+
+  @override
+  void initState() {
+    super.initState();
+    _carregar();
+  }
+
+  void _carregar() {
+    final u = _sessao.usuarioId;
+    final id = widget.clienteId;
+    setState(() {
+      _dados = () async {
+        return _DadosCliente(
+          await ref.read(servicoClientesProvider).ficha(u, id),
+          await ref
+              .read(servicoPiscinasProvider)
+              .listar(u, id, incluirDesativadas: false),
+          _sessao.pode(P.estoqueVer)
+              ? await ref.read(servicoEstoqueProvider).estoqueDoCliente(u, id)
+              : null,
+          await ref.read(servicoAtendimentosProvider).listar(u, id),
+        );
+      }();
+    });
+  }
+
+  void _alterou() {
+    ref.read(versaoCelularProvider.notifier).alterou();
+    ref.read(versaoEstoqueProvider.notifier).alterou();
+    _carregar();
+  }
+
+  Future<void> _registrarServico(NaturezaServico natureza) async {
+    final r = await showDialog<ResultadoServico>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) =>
+          DialogoServico(clienteId: widget.clienteId, natureza: natureza),
+    );
+    if (r == null) return;
+    _alterou();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          r.pendencias > 0
+              ? 'Serviço guardado. Algum produto passou do saldo: o '
+                    'escritório vai conferir.'
+              : 'Serviço guardado no celular. Sincronize no escritório.',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _aplicarProduto([ProdutoComCategoria? produto]) async {
+    final r = await showDialog<Object>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => DialogoLancamento(
+        clienteId: widget.clienteId,
+        tipo: TipoLancamento.saida,
+        produto: produto,
+      ),
+    );
+    if (r != null) _alterou();
+  }
+
+  Future<void> _abrirServico(ServicoDetalhe s) async {
+    await showDialog<bool>(
+      context: context,
+      builder: (_) => DialogoServicoDetalhe(
+        servicoId: s.id,
+        clienteId: widget.clienteId,
+        clienteArquivado: false,
+      ),
+    );
+    _alterou();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sessao = ref.watch(sessaoProvider)!;
+    return Scaffold(
+      backgroundColor: CoresAquaplin.fundo,
+      appBar: AppBar(
+        backgroundColor: CoresAquaplin.marinho,
+        foregroundColor: Colors.white,
+        title: const Text('Cliente'),
+      ),
+      body: FutureBuilder<_DadosCliente>(
+        future: _dados,
+        builder: (context, snap) {
+          if (snap.hasError) {
+            return Center(child: Text('${snap.error}'));
+          }
+          final d = snap.data;
+          if (d == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final c = d.ficha.cliente;
+          final e = d.ficha.endereco;
+          final arquivado = c.arquivadoEm != null;
+          final podeRegistrar = sessao.pode(P.servicosRegistrar) && !arquivado;
+          return ListView(
+            padding: const EdgeInsets.all(12),
+            children: [
+              _Bloco(
+                titulo: c.nome,
+                icone: Icons.person_outline,
+                children: [
+                  _Linha(
+                    'Código',
+                    '${formatarCodigoCliente(c.codigo)} · '
+                        '${TipoCliente.porCodigo(c.tipo).nome}',
+                  ),
+                  if (c.telefone1 ?? c.whatsapp case final t?)
+                    _Linha('Telefone', t),
+                  if (e != null && _endereco(e).isNotEmpty)
+                    _Linha('Endereço', _endereco(e)),
+                  if (e?.referencia case final r?) _Linha('Referência', r),
+                  if (c.observacoes case final o?) _Linha('Observações', o),
+                  if (arquivado)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 6),
+                      child: Text(
+                        'Cliente arquivado.',
+                        style: TextStyle(color: CoresAquaplin.erro),
+                      ),
+                    ),
+                ],
+              ),
+              if (podeRegistrar) ...[
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        key: const ValueKey('cel.registrarServico'),
+                        onPressed: () =>
+                            _registrarServico(NaturezaServico.rotina),
+                        icon: const Icon(Icons.add_task),
+                        label: const Text('Registrar serviço'),
+                      ),
+                    ),
+                    if (d.estoque != null && sessao.pode(P.estoqueAplicar)) ...[
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          key: const ValueKey('cel.aplicarProduto'),
+                          onPressed: _aplicarProduto,
+                          icon: const Icon(Icons.science_outlined),
+                          label: const Text('Aplicar produto'),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    key: const ValueKey('cel.servicoExtra'),
+                    onPressed: () => _registrarServico(NaturezaServico.extra),
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Registrar serviço extra'),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 6),
+              _Bloco(
+                titulo: 'Piscinas',
+                icone: Icons.pool_outlined,
+                children: [
+                  if (d.piscinas.isEmpty) const Text('Nenhuma piscina.'),
+                  for (final p in d.piscinas)
+                    _Linha(
+                      p.piscina.identificacao,
+                      '${formatarNumero(p.piscina.volumeM3)} m³ · '
+                      '${p.resumoMedidas}',
+                    ),
+                ],
+              ),
+              if (d.estoque case final estoque?) ...[
+                const SizedBox(height: 10),
+                _Bloco(
+                  titulo: 'Produtos na casa do cliente',
+                  icone: Icons.inventory_2_outlined,
+                  children: [
+                    if (estoque.isEmpty) const Text('Nenhum produto.'),
+                    for (final l in estoque)
+                      InkWell(
+                        onTap: podeRegistrar && sessao.pode(P.estoqueAplicar)
+                            ? () => _aplicarProduto(l.produto)
+                            : null,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Row(
+                            children: [
+                              Expanded(child: Text(l.produto.descricao)),
+                              Text(
+                                formatarQuantidade(l.atual, l.unidade),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: l.atual <= 0
+                                      ? CoresAquaplin.erro
+                                      : CoresAquaplin.marinho,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 10),
+              _Bloco(
+                titulo: 'Serviços',
+                icone: Icons.history,
+                children: [
+                  if (d.servicos.isEmpty) const Text('Nenhum serviço ainda.'),
+                  for (final s in d.servicos.take(30))
+                    ListTile(
+                      key: ValueKey('cel.servico.${s.tipo.nome}'),
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      title: Text('${s.tipo.nome} · ${s.natureza.nome}'),
+                      subtitle: Text(
+                        [
+                          formatarData(s.servico.data),
+                          ?s.tecnicoNome,
+                          if (s.aplicacoes.isNotEmpty)
+                            '${s.aplicacoes.length} produto(s)',
+                        ].join(' · '),
+                      ),
+                      trailing: EtiquetaSituacaoServico(s.situacao),
+                      onTap: () => _abrirServico(s),
+                    ),
+                ],
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _Bloco extends StatelessWidget {
+  const _Bloco({
+    required this.titulo,
+    required this.icone,
+    required this.children,
+  });
+
+  final String titulo;
+  final IconData icone;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(icone, color: CoresAquaplin.medio, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    titulo,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                      color: CoresAquaplin.marinho,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Linha extends StatelessWidget {
+  const _Linha(this.rotulo, this.valor);
+
+  final String rotulo;
+  final String valor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            rotulo,
+            style: const TextStyle(
+              fontSize: 12,
+              color: CoresAquaplin.textoSecundario,
+            ),
+          ),
+          Text(valor),
+        ],
+      ),
+    );
+  }
+}
+
+String _endereco(EnderecoRow e) => [
+  [e.logradouro, e.numero].whereType<String>().join(', '),
+  e.complemento,
+  e.bairro,
+  [e.cidade, e.uf].whereType<String>().join('/'),
+].whereType<String>().where((t) => t.trim().isNotEmpty).join(' · ');

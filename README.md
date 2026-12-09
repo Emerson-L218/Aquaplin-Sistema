@@ -10,7 +10,7 @@ mesmos identificadores.
 
 ## Situação
 
-Entrega 9 (relatórios de consumo) — veja a seção 2.8 do planejamento para as próximas entregas.
+Entrega 10 (aplicativo Android do técnico e sincronização pelo Wi-Fi do escritório) — veja a seção 2.8 do planejamento para as próximas entregas.
 
 ## Estrutura
 

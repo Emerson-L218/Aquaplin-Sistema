@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:aquaplin_core/aquaplin_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +10,7 @@ import 'package:window_manager/window_manager.dart';
 import 'acesso/portao_acesso.dart';
 import 'dados/banco_local.dart';
 import 'dados/servicos.dart';
+import 'dados/sincronizacao.dart';
 import 'plataforma.dart';
 import 'tecnico/inicio_tecnico.dart';
 import 'tema.dart';
@@ -68,18 +71,26 @@ Future<void> main() async {
     }
   }
 
+  final celular = defaultTargetPlatform == TargetPlatform.android;
+  final container = ProviderContainer(
+    overrides: [
+      bancoProvider.overrideWithValue(banco.db),
+      caminhoBancoProvider.overrideWithValue(banco.caminho),
+      pastaBackupsProvider.overrideWithValue(pastaBackups),
+      pastaAnexosProvider.overrideWithValue(pastaAnexos),
+      dispositivoIdProvider.overrideWithValue(idInstalacao),
+      avisosIniciaisProvider.overrideWithValue(avisos),
+      if (celular) ...overridesCelular(),
+    ],
+  );
+
+  // No PC: liga o servidor que recebe os celulares pelo Wi-Fi do escritório.
+  if (ehDesktop) {
+    unawaited(container.read(servidorSyncProvider.notifier).ligar());
+  }
+
   runApp(
-    ProviderScope(
-      overrides: [
-        bancoProvider.overrideWithValue(banco.db),
-        caminhoBancoProvider.overrideWithValue(banco.caminho),
-        pastaBackupsProvider.overrideWithValue(pastaBackups),
-        pastaAnexosProvider.overrideWithValue(pastaAnexos),
-        dispositivoIdProvider.overrideWithValue(idInstalacao),
-        avisosIniciaisProvider.overrideWithValue(avisos),
-      ],
-      child: const AquaplinApp(),
-    ),
+    UncontrolledProviderScope(container: container, child: const AquaplinApp()),
   );
 }
 

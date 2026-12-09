@@ -1,0 +1,461 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+
+import '../banco/banco.dart';
+import '../estoque/servico_estoque.dart';
+import '../ids.dart';
+import '../servicos/servico_anexos.dart';
+import '../servicos/servico_atendimentos.dart';
+import '../servicos/tipos_servico.dart';
+
+/// Tipos de operação que o celular envia ao PC. Todas levam o ID do registro
+/// criado: o PC aplica com o mesmo ID, e reenviar não duplica nada.
+abstract final class TipoOperacao {
+  static const registrarServico = 'servico.registrar';
+  static const situacaoServico = 'servico.situacao';
+  static const registrarManutencao = 'manutencao.registrar';
+  static const saidaEstoque = 'estoque.saida';
+  static const adicionarAnexo = 'anexo.adicionar';
+}
+
+/// Uma operação na fila (ou recebida pelo PC).
+class OperacaoSync {
+  OperacaoSync({
+    required this.opId,
+    required this.tipo,
+    required this.usuarioId,
+    required this.dados,
+  });
+
+  factory OperacaoSync.deJson(Map<String, Object?> j) => OperacaoSync(
+    opId: j['opId']! as String,
+    tipo: j['tipo']! as String,
+    usuarioId: j['usuarioId']! as String,
+    dados: (j['dados']! as Map).cast<String, Object?>(),
+  );
+
+  final String opId;
+  final String tipo;
+  final String usuarioId;
+  final Map<String, Object?> dados;
+
+  Map<String, Object?> paraJson() => {
+    'opId': opId,
+    'tipo': tipo,
+    'usuarioId': usuarioId,
+    'dados': dados,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// JSON dos dados das operações
+// ---------------------------------------------------------------------------
+
+String? _data(DateTime? d) => d?.toIso8601String();
+DateTime? _lerData(Object? v) => v == null ? null : DateTime.parse(v as String);
+
+Map<String, Object?> dadosServicoParaJson(DadosServico d) => {
+  'tipoId': d.tipoId,
+  'natureza': d.natureza.codigo,
+  'data': _data(d.data),
+  'situacao': d.situacao.codigo,
+  'descricao': d.descricao,
+  'piscinaId': d.piscinaId,
+  'tecnicoId': d.tecnicoId,
+  'observacoes': d.observacoes,
+  'equipamentoIds': d.equipamentoIds,
+  'materiais': [
+    for (final m in d.materiais)
+      {'descricao': m.descricao, 'quantidade': m.quantidade},
+  ],
+  'tipoManutencao': d.tipoManutencao?.codigo,
+};
+
+DadosServico dadosServicoDeJson(Map<String, Object?> j) => DadosServico(
+  tipoId: j['tipoId']! as String,
+  natureza: NaturezaServico.doCodigo(j['natureza']! as String),
+  data: _lerData(j['data'])!,
+  situacao: SituacaoServico.doCodigo(j['situacao']! as String),
+  descricao: j['descricao'] as String?,
+  piscinaId: j['piscinaId'] as String?,
+  tecnicoId: j['tecnicoId'] as String?,
+  observacoes: j['observacoes'] as String?,
+  equipamentoIds: (j['equipamentoIds']! as List).cast<String>(),
+  materiais: [
+    for (final m in (j['materiais']! as List).cast<Map>())
+      MaterialServico(m['descricao'] as String, m['quantidade'] as String?),
+  ],
+  tipoManutencao: j['tipoManutencao'] == null
+      ? null
+      : TipoManutencao.doCodigo(j['tipoManutencao']! as String),
+);
+
+Map<String, Object?> dadosManutencaoParaJson(DadosManutencao d) => {
+  'data': _data(d.data),
+  'tipo': d.tipo.codigo,
+  'descricao': d.descricao,
+  'observacoes': d.observacoes,
+};
+
+DadosManutencao dadosManutencaoDeJson(Map<String, Object?> j) =>
+    DadosManutencao(
+      data: _lerData(j['data'])!,
+      tipo: TipoManutencao.doCodigo(j['tipo']! as String),
+      descricao: j['descricao']! as String,
+      observacoes: j['observacoes'] as String?,
+    );
+
+// ---------------------------------------------------------------------------
+// Aplicação das operações (no PC, ao receber; no celular, ao refazer)
+// ---------------------------------------------------------------------------
+
+/// Executa uma operação com os serviços do núcleo, como o usuário que a
+/// fez no celular (as permissões são conferidas de novo).
+class ExecutorOperacoes {
+  ExecutorOperacoes(
+    AquaplinDb db, {
+    required String pastaAnexos,
+    DateTime Function()? relogio,
+    String? dispositivoId,
+  }) : _atendimentos = ServicoAtendimentos(
+         db,
+         relogio: relogio,
+         dispositivoId: dispositivoId,
+       ),
+       _estoque = ServicoEstoque(
+         db,
+         relogio: relogio,
+         dispositivoId: dispositivoId,
+       ),
+       _anexos = ServicoAnexos(
+         db,
+         pasta: pastaAnexos,
+         relogio: relogio,
+         dispositivoId: dispositivoId,
+       );
+
+  final ServicoAtendimentos _atendimentos;
+  final ServicoEstoque _estoque;
+  final ServicoAnexos _anexos;
+
+  ServicoAnexos get anexos => _anexos;
+
+  Future<void> executar(OperacaoSync op) async {
+    final d = op.dados;
+    final u = op.usuarioId;
+    switch (op.tipo) {
+      case TipoOperacao.registrarServico:
+        await _atendimentos.registrar(
+          u,
+          d['clienteId']! as String,
+          dadosServicoDeJson((d['dados']! as Map).cast()),
+          aplicacoes: [
+            for (final a in (d['aplicacoes']! as List).cast<Map>())
+              AplicacaoDados(
+                produtoId: a['produtoId'] as String,
+                quantidade: (a['quantidade'] as num).toDouble(),
+              ),
+          ],
+          id: d['id']! as String,
+        );
+      case TipoOperacao.situacaoServico:
+        await _atendimentos.alterarSituacao(
+          u,
+          d['servicoId']! as String,
+          SituacaoServico.doCodigo(d['situacao']! as String),
+        );
+      case TipoOperacao.registrarManutencao:
+        await _atendimentos.registrarManutencao(
+          u,
+          d['equipamentoId']! as String,
+          dadosManutencaoDeJson((d['dados']! as Map).cast()),
+          id: d['id']! as String,
+        );
+      case TipoOperacao.saidaEstoque:
+        await _estoque.registrarSaida(
+          u,
+          d['clienteId']! as String,
+          d['produtoId']! as String,
+          MotivoMovimentacao.doCodigo(d['motivo']! as String),
+          (d['quantidade']! as num).toDouble(),
+          data: _lerData(d['data']),
+          loteId: d['loteId'] as String?,
+          observacoes: d['observacoes'] as String?,
+          id: d['id']! as String,
+        );
+      case TipoOperacao.adicionarAnexo:
+        final hash = d['hash']! as String;
+        final extensao = d['extensao']! as String;
+        if (!await _anexos.temArquivo(hash, extensao)) {
+          throw ArquivoFaltando(hash);
+        }
+        await _anexos.adicionar(
+          u,
+          clienteId: d['clienteId']! as String,
+          entidade: EntidadeAnexo.doCodigo(d['entidade']! as String),
+          entidadeId: d['entidadeId']! as String,
+          nomeArquivo: d['nomeArquivo']! as String,
+          bytes: await _anexos.lerArquivo(hash, extensao),
+          legenda: d['legenda'] as String?,
+          id: d['id']! as String,
+        );
+      default:
+        throw ArgumentError('Operação desconhecida: ${op.tipo}');
+    }
+  }
+}
+
+/// O arquivo da foto ainda não chegou ao PC (será reenviado).
+class ArquivoFaltando implements Exception {
+  ArquivoFaltando(this.hash);
+  final String hash;
+
+  @override
+  String toString() => 'Arquivo $hash ainda não recebido.';
+}
+
+// ---------------------------------------------------------------------------
+// Fila do celular
+// ---------------------------------------------------------------------------
+
+/// Situação de uma operação na fila do celular.
+abstract final class SituacaoOperacao {
+  static const pendente = 'PENDENTE';
+  static const confirmada = 'CONFIRMADA';
+  static const rejeitada = 'REJEITADA';
+}
+
+class FilaOperacoes {
+  FilaOperacoes(this._db, {DateTime Function()? relogio})
+    : _agora = relogio ?? DateTime.now;
+
+  final AquaplinDb _db;
+  final DateTime Function() _agora;
+
+  Future<void> enfileirar(
+    String tipo,
+    String usuarioId,
+    Map<String, Object?> dados, {
+    String? opId,
+  }) => _db
+      .into(_db.filaSincronizacao)
+      .insert(
+        FilaSincronizacaoCompanion.insert(
+          opId: opId ?? novoId(),
+          tipo: tipo,
+          usuarioId: usuarioId,
+          dados: jsonEncode(dados),
+          criadaEm: _agora(),
+        ),
+        mode: InsertMode.insertOrIgnore,
+      );
+
+  Future<List<OperacaoFilaRow>> pendentes() =>
+      (_db.select(_db.filaSincronizacao)
+            ..where((f) => f.situacao.equals(SituacaoOperacao.pendente))
+            ..orderBy([(f) => OrderingTerm.asc(f.criadaEm)]))
+          .get();
+
+  Future<int> contarPendentes() => _db.filaSincronizacao
+      .count(where: (f) => f.situacao.equals(SituacaoOperacao.pendente))
+      .getSingle();
+
+  Future<List<OperacaoFilaRow>> rejeitadas() =>
+      (_db.select(_db.filaSincronizacao)
+            ..where((f) => f.situacao.equals(SituacaoOperacao.rejeitada))
+            ..orderBy([(f) => OrderingTerm.desc(f.criadaEm)]))
+          .get();
+
+  static OperacaoSync paraOperacao(OperacaoFilaRow f) => OperacaoSync(
+    opId: f.opId,
+    tipo: f.tipo,
+    usuarioId: f.usuarioId,
+    dados: (jsonDecode(f.dados) as Map).cast(),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Serviços do celular: fazem a ação no banco local e põem na fila
+// ---------------------------------------------------------------------------
+
+class ServicoAtendimentosComFila extends ServicoAtendimentos {
+  ServicoAtendimentosComFila(this._banco, {super.relogio, super.dispositivoId})
+    : _fila = FilaOperacoes(_banco, relogio: relogio),
+      super(_banco);
+
+  final AquaplinDb _banco;
+  final FilaOperacoes _fila;
+
+  @override
+  Future<ResultadoServico> registrar(
+    String executorId,
+    String clienteId,
+    DadosServico dados, {
+    List<AplicacaoDados> aplicacoes = const [],
+    String? id,
+  }) {
+    final novo = id ?? novoId();
+    return _banco.transaction(() async {
+      final r = await super.registrar(
+        executorId,
+        clienteId,
+        dados,
+        aplicacoes: aplicacoes,
+        id: novo,
+      );
+      await _fila.enfileirar(TipoOperacao.registrarServico, executorId, {
+        'id': novo,
+        'clienteId': clienteId,
+        'dados': dadosServicoParaJson(dados),
+        'aplicacoes': [
+          for (final a in aplicacoes)
+            {'produtoId': a.produtoId, 'quantidade': a.quantidade},
+        ],
+      }, opId: novo);
+      return r;
+    });
+  }
+
+  @override
+  Future<void> alterarSituacao(
+    String executorId,
+    String servicoId,
+    SituacaoServico situacao,
+  ) => _banco.transaction(() async {
+    await super.alterarSituacao(executorId, servicoId, situacao);
+    await _fila.enfileirar(TipoOperacao.situacaoServico, executorId, {
+      'servicoId': servicoId,
+      'situacao': situacao.codigo,
+    });
+  });
+
+  @override
+  Future<String> registrarManutencao(
+    String executorId,
+    String equipamentoId,
+    DadosManutencao dados, {
+    String? id,
+  }) {
+    final novo = id ?? novoId();
+    return _banco.transaction(() async {
+      await super.registrarManutencao(
+        executorId,
+        equipamentoId,
+        dados,
+        id: novo,
+      );
+      await _fila.enfileirar(TipoOperacao.registrarManutencao, executorId, {
+        'id': novo,
+        'equipamentoId': equipamentoId,
+        'dados': dadosManutencaoParaJson(dados),
+      }, opId: novo);
+      return novo;
+    });
+  }
+}
+
+class ServicoEstoqueComFila extends ServicoEstoque {
+  ServicoEstoqueComFila(this._banco, {super.relogio, super.dispositivoId})
+    : _fila = FilaOperacoes(_banco, relogio: relogio),
+      super(_banco);
+
+  final AquaplinDb _banco;
+  final FilaOperacoes _fila;
+
+  @override
+  Future<ResultadoSaida> registrarSaida(
+    String executorId,
+    String clienteId,
+    String produtoId,
+    MotivoMovimentacao motivo,
+    double quantidade, {
+    DateTime? data,
+    String? loteId,
+    String? origemTipo,
+    String? origemId,
+    String? observacoes,
+    String? id,
+  }) {
+    final novo = id ?? novoId();
+    return _banco.transaction(() async {
+      final r = await super.registrarSaida(
+        executorId,
+        clienteId,
+        produtoId,
+        motivo,
+        quantidade,
+        data: data,
+        loteId: loteId,
+        origemTipo: origemTipo,
+        origemId: origemId,
+        observacoes: observacoes,
+        id: novo,
+      );
+      await _fila.enfileirar(TipoOperacao.saidaEstoque, executorId, {
+        'id': novo,
+        'clienteId': clienteId,
+        'produtoId': produtoId,
+        'motivo': motivo.codigo,
+        'quantidade': quantidade,
+        'data': _data(data),
+        'loteId': loteId,
+        'observacoes': observacoes,
+      }, opId: novo);
+      return r;
+    });
+  }
+}
+
+class ServicoAnexosComFila extends ServicoAnexos {
+  ServicoAnexosComFila(
+    this._banco, {
+    required super.pasta,
+    super.relogio,
+    super.dispositivoId,
+  }) : _fila = FilaOperacoes(_banco, relogio: relogio),
+       super(_banco);
+
+  final AquaplinDb _banco;
+  final FilaOperacoes _fila;
+
+  @override
+  Future<String> adicionar(
+    String executorId, {
+    required String clienteId,
+    required EntidadeAnexo entidade,
+    required String entidadeId,
+    required String nomeArquivo,
+    required List<int> bytes,
+    String? legenda,
+    String? id,
+  }) {
+    final novo = id ?? novoId();
+    return _banco.transaction(() async {
+      await super.adicionar(
+        executorId,
+        clienteId: clienteId,
+        entidade: entidade,
+        entidadeId: entidadeId,
+        nomeArquivo: nomeArquivo,
+        bytes: bytes,
+        legenda: legenda,
+        id: novo,
+      );
+      final a = await (_banco.select(
+        _banco.anexos,
+      )..where((x) => x.id.equals(novo))).getSingle();
+      await _fila.enfileirar(TipoOperacao.adicionarAnexo, executorId, {
+        'id': novo,
+        'clienteId': clienteId,
+        'entidade': entidade.codigo,
+        'entidadeId': entidadeId,
+        'nomeArquivo': a.nomeOriginal,
+        'hash': a.hash,
+        'extensao': a.extensao,
+        'legenda': legenda,
+      }, opId: novo);
+      return novo;
+    });
+  }
+}

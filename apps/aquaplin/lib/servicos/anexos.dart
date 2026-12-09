@@ -3,9 +3,11 @@ import 'dart:io';
 import 'package:aquaplin_core/aquaplin_core.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../dados/servicos.dart';
+import '../dados/sincronizacao.dart';
 import '../tema.dart';
 import '../ui/formatos.dart';
 
@@ -29,6 +31,31 @@ final escolherAnexosProvider = Provider<Future<List<ArquivoAnexo>> Function()>(
     ];
   },
 );
+
+/// No celular: tira uma foto com a câmera ([camera]) ou escolhe da galeria.
+final escolherFotosCelularProvider =
+    Provider<Future<List<ArquivoAnexo>> Function(bool camera)>(
+      (ref) => (camera) async {
+        final picker = ImagePicker();
+        final fotos = camera
+            ? [
+                ?await picker.pickImage(
+                  source: ImageSource.camera,
+                  maxWidth: 2000,
+                  maxHeight: 2000,
+                  imageQuality: 80,
+                ),
+              ]
+            : await picker.pickMultiImage(
+                maxWidth: 2000,
+                maxHeight: 2000,
+                imageQuality: 80,
+              );
+        return [
+          for (final f in fotos) (nome: f.name, bytes: await f.readAsBytes()),
+        ];
+      },
+    );
 
 /// Abre o arquivo no programa padrão do computador (visualizador de fotos,
 /// leitor de PDF…).
@@ -93,8 +120,10 @@ class _ListaAnexosState extends ConsumerState<ListaAnexos> {
     if (mounted) setState(() => _anexos = lista);
   }
 
-  Future<void> _anexar() async {
-    final arquivos = await ref.read(escolherAnexosProvider)();
+  Future<void> _anexar({bool? camera}) async {
+    final arquivos = camera == null
+        ? await ref.read(escolherAnexosProvider)()
+        : await ref.read(escolherFotosCelularProvider)(camera);
     if (arquivos.isEmpty || !mounted) return;
     final legenda = await _pedirLegenda(arquivos.length);
     if (legenda == null) return;
@@ -138,12 +167,49 @@ class _ListaAnexosState extends ConsumerState<ListaAnexos> {
     }
   }
 
+  /// No celular: mostra a foto na tela (as fotos de outros aparelhos
+  /// ficam só no computador do escritório).
+  Future<void> _verNoCelular(AnexoRow a) async {
+    final arquivo = _servico.arquivo(a);
+    if (a.tipo != 'FOTO' || !arquivo.existsSync()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Este arquivo está guardado no computador do escritório.',
+          ),
+        ),
+      );
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        insetPadding: const EdgeInsets.all(8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Flexible(child: InteractiveViewer(child: Image.file(arquivo))),
+            if (a.legenda case final l?)
+              Padding(padding: const EdgeInsets.all(8), child: Text(l)),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Fechar'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final sessao = ref.watch(sessaoProvider)!;
     final anexos = _anexos;
     final podeAnexar = widget.podeAnexar && sessao.pode(P.servicosRegistrar);
-    final podeExcluir = sessao.pode(P.clientesEditar);
+    final celular = ref.watch(modoCelularProvider);
+    // No celular nada é excluído (só no escritório).
+    final podeExcluir = sessao.pode(P.clientesEditar) && !celular;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -171,8 +237,11 @@ class _ListaAnexosState extends ConsumerState<ListaAnexos> {
                   anexo: a,
                   arquivo: _servico.arquivo(a),
                   mostrarOrigem: widget.mostrarOrigem,
-                  aoAbrir: () =>
-                      ref.read(abrirArquivoProvider)(_servico.arquivo(a).path),
+                  aoAbrir: celular
+                      ? () => _verNoCelular(a)
+                      : () => ref.read(abrirArquivoProvider)(
+                          _servico.arquivo(a).path,
+                        ),
                   aoExcluir: podeExcluir ? () => _excluir(a) : null,
                 ),
             ],
@@ -185,7 +254,29 @@ class _ListaAnexosState extends ConsumerState<ListaAnexos> {
               style: const TextStyle(color: CoresAquaplin.erro),
             ),
           ),
-        if (podeAnexar)
+        if (podeAnexar && celular)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  key: const ValueKey('anexos.camera'),
+                  onPressed: () => _anexar(camera: true),
+                  icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                  label: const Text('Tirar foto'),
+                ),
+                OutlinedButton.icon(
+                  key: const ValueKey('anexos.galeria'),
+                  onPressed: () => _anexar(camera: false),
+                  icon: const Icon(Icons.photo_library_outlined, size: 18),
+                  label: const Text('Da galeria'),
+                ),
+              ],
+            ),
+          )
+        else if (podeAnexar)
           Align(
             alignment: Alignment.centerLeft,
             child: Padding(
