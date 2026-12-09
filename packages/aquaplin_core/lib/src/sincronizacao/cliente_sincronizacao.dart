@@ -137,12 +137,15 @@ class ClienteSincronizacao {
     final r = await _pedido(
       () => _http.post(base.resolve('/v1/parear'), body: corpo),
     );
-    final resposta = ((await CifraSync.decifrarJson(r.bodyBytes, chaveCodigo))!
-            as Map)
-        .cast<String, Object?>();
+    final resposta =
+        ((await CifraSync.decifrarJson(r.bodyBytes, chaveCodigo))! as Map)
+            .cast<String, Object?>();
     await _db.transaction(() async {
       await _gravar(ChavesSync.endereco, base.toString());
-      await _gravar(ChavesSync.dispositivoId, resposta['dispositivoId']! as String);
+      await _gravar(
+        ChavesSync.dispositivoId,
+        resposta['dispositivoId']! as String,
+      );
       await _gravar(ChavesSync.chave, resposta['chave']! as String);
       await _gravar(ChavesSync.usuarioId, resposta['usuarioId']! as String);
     });
@@ -166,11 +169,15 @@ class ClienteSincronizacao {
 
     final enviar = await _fila.pendentes();
     // 1. Fotos primeiro (só as que o PC ainda não tem).
-    for (final f in enviar.where((f) => f.tipo == TipoOperacao.adicionarAnexo)) {
+    for (final f in enviar.where(
+      (f) => f.tipo == TipoOperacao.adicionarAnexo,
+    )) {
       final d = (jsonDecode(f.dados) as Map).cast<String, Object?>();
       final hash = d['hash']! as String;
       final ext = d['extensao']! as String;
-      final url = base.resolve('/v1/arquivos/$hash${ext.isEmpty ? '' : '.$ext'}');
+      final url = base.resolve(
+        '/v1/arquivos/$hash${ext.isEmpty ? '' : '.$ext'}',
+      );
       final tem = await _pedido(
         () => _http.head(url, headers: cabecalho),
         aceitar404: true,
@@ -200,9 +207,9 @@ class ClienteSincronizacao {
         body: corpo,
       ),
     );
-    final resposta = ((await CifraSync.decifrarJson(r.bodyBytes, chave))!
-            as Map)
-        .cast<String, Object?>();
+    final resposta =
+        ((await CifraSync.decifrarJson(r.bodyBytes, chave))! as Map)
+            .cast<String, Object?>();
     final situacoes = {
       for (final x in (resposta['resultados']! as List).cast<Map>())
         x['opId'] as String: (x['situacao'] as String, x['erro'] as String?),
@@ -244,10 +251,7 @@ class ClienteSincronizacao {
 
   /// Esquece o PC (para conectar de novo, ex.: depois de revogado).
   Future<void> desconectar() => _db.transaction(() async {
-    for (final c in [
-      ChavesSync.dispositivoId,
-      ChavesSync.chave,
-    ]) {
+    for (final c in [ChavesSync.dispositivoId, ChavesSync.chave]) {
       await (_db.delete(
         _db.configuracoes,
       )..where((x) => x.chave.equals(c))).go();
@@ -261,10 +265,8 @@ class ClienteSincronizacao {
     String situacao,
     DateTime quando,
     String? erro,
-  ) =>
-      (_db.update(
-        _db.filaSincronizacao,
-      )..where((f) => f.opId.equals(opId))).write(
+  ) => (_db.update(_db.filaSincronizacao)..where((f) => f.opId.equals(opId)))
+      .write(
         FilaSincronizacaoCompanion(
           situacao: Value(situacao),
           confirmadaEm: Value(quando),

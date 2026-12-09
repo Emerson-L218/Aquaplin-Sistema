@@ -59,7 +59,8 @@ Future<Map<String, List<Map<String, Object?>>>> tirarFoto(
       for (final l in linhas)
         {
           for (final MapEntry(:key, :value) in l.data.entries)
-            key: ocultas.contains(key) ||
+            key:
+                ocultas.contains(key) ||
                     (t == 'usuarios' &&
                         key == 'hash_senha' &&
                         l.data['id'] != usuarioId)
@@ -73,10 +74,7 @@ Future<Map<String, List<Map<String, Object?>>>> tirarFoto(
 
 /// Troca os dados do celular pelo retrato recebido do PC (tudo ou nada).
 /// Deve ser chamado dentro de uma transação.
-Future<void> aplicarFoto(
-  AquaplinDb db,
-  Map<String, Object?> foto,
-) async {
+Future<void> aplicarFoto(AquaplinDb db, Map<String, Object?> foto) async {
   await db.customStatement('PRAGMA defer_foreign_keys = ON');
   for (final t in tabelasDaFoto.reversed) {
     if (foto.containsKey(t)) await db.customStatement('DELETE FROM $t');
@@ -95,8 +93,7 @@ Future<void> aplicarFoto(
   }
   db.notifyUpdates({
     for (final t in db.allTables)
-      if (tabelasDaFoto.contains(t.actualTableName))
-        TableUpdate.onTable(t),
+      if (tabelasDaFoto.contains(t.actualTableName)) TableUpdate.onTable(t),
   });
 }
 

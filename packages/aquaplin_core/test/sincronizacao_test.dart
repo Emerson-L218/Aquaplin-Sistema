@@ -30,9 +30,8 @@ void main() {
     pastaCel = await Directory.systemTemp.createTemp('cel');
     adm = await criarUsuario(pc, Perfil.administrador);
     tecnico = await criarUsuario(pc, Perfil.tecnico, login: 'tec');
-    clienteId = await ServicoClientes(
-      pc,
-    ).criar(adm, const DadosCliente(nome: 'João', tipo: TipoCliente.fixo));
+    clienteId = await ServicoClientes(pc)
+        .criar(adm, const DadosCliente(nome: 'João', tipo: TipoCliente.fixo));
     cloro = await ServicoProdutos(pc).cadastrarManual(
       adm,
       const DadosProduto(
@@ -45,9 +44,9 @@ void main() {
     await ServicoEstoque(
       pc,
     ).registrarEstoqueInicial(adm, clienteId, cloro, 5, data: DateTime(2026));
-    limpeza = (await ServicoAtendimentos(
-      pc,
-    ).tipos(adm)).firstWhere((t) => t.nome == 'Limpeza').id;
+    limpeza = (await ServicoAtendimentos(pc).tipos(adm))
+        .firstWhere((t) => t.nome == 'Limpeza')
+        .id;
     central = SincronizacaoCentral(pc, pastaAnexos: pastaPc.path);
     servidor = await ServidorSincronizacao.iniciar(
       central,
@@ -70,6 +69,19 @@ void main() {
     final p = await central.iniciarPareamento(adm, tecnico, 'Celular teste');
     await cliente.parear(endereco, p.codigo.toLowerCase(), 'Moto G');
   }
+
+  test('endereço do Wi-Fi vem antes dos adaptadores virtuais', () {
+    expect(
+      ordenarEnderecos([
+        (interface: 'vEthernet (WSL)', endereco: '172.27.96.1'),
+        (interface: 'Ethernet 3', endereco: '192.0.2.2'),
+        (interface: 'Conexão Local* 2', endereco: '169.254.10.4'),
+        (interface: 'Wi-Fi', endereco: '192.168.0.15'),
+        (interface: 'VirtualBox Host-Only Network', endereco: '192.168.56.1'),
+      ]),
+      ['192.168.0.15', '192.0.2.2', '192.168.56.1', '172.27.96.1'],
+    );
+  });
 
   test('cifra: chave errada não abre e código é normalizado', () async {
     final chave = CifraSync.novaChave();
@@ -198,11 +210,10 @@ void main() {
   test('operação recusada pelo PC fica visível no celular', () async {
     await parear();
     // Operação forjada em nome de outro usuário.
-    await FilaOperacoes(celular).enfileirar(
-      TipoOperacao.situacaoServico,
-      adm,
-      {'servicoId': 'x', 'situacao': 'CONCLUIDO'},
-    );
+    await FilaOperacoes(celular).enfileirar(TipoOperacao.situacaoServico, adm, {
+      'servicoId': 'x',
+      'situacao': 'CONCLUIDO',
+    });
     final res = await cliente.sincronizar();
     expect(res.rejeitadas, hasLength(1));
     expect(res.rejeitadas.single.$2, contains('outro usuário'));

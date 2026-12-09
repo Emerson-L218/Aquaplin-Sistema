@@ -280,12 +280,9 @@ class FilaOperacoes {
 // ---------------------------------------------------------------------------
 
 class ServicoAtendimentosComFila extends ServicoAtendimentos {
-  ServicoAtendimentosComFila(
-    this._banco, {
-    super.relogio,
-    super.dispositivoId,
-  }) : _fila = FilaOperacoes(_banco, relogio: relogio),
-       super(_banco);
+  ServicoAtendimentosComFila(this._banco, {super.relogio, super.dispositivoId})
+    : _fila = FilaOperacoes(_banco, relogio: relogio),
+      super(_banco);
 
   final AquaplinDb _banco;
   final FilaOperacoes _fila;

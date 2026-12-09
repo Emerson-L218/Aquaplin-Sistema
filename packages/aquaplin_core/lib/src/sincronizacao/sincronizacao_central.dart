@@ -96,9 +96,7 @@ class SincronizacaoCentral {
     await _permissoes.exigir(executorId, P.dispositivosGerenciar);
     final lista =
         await (_db.select(_db.dispositivos)
-              ..where(
-                (d) => d.tipo.equals('TECNICO') & d.excluidoEm.isNull(),
-              )
+              ..where((d) => d.tipo.equals('TECNICO') & d.excluidoEm.isNull())
               ..orderBy([(d) => OrderingTerm.desc(d.criadoEm)]))
             .get();
     final nomes = {
@@ -205,7 +203,9 @@ class SincronizacaoCentral {
           chave: Value(base64Encode(chave)),
           chavePareamento: const Value(null),
           pareamentoExpiraEm: const Value(null),
-          nome: nome == null || nome.isEmpty ? const Value.absent() : Value(nome),
+          nome: nome == null || nome.isEmpty
+              ? const Value.absent()
+              : Value(nome),
           atualizadoEm: Value(agora),
         ),
       );
@@ -233,8 +233,9 @@ class SincronizacaoCentral {
     }
     final foto = await tirarFoto(_db, d.usuarioId!);
     final agora = _agora();
-    await (_db.update(_db.dispositivos)..where((x) => x.id.equals(d.id)))
-        .write(DispositivosCompanion(ultimaSincronizacao: Value(agora)));
+    await (_db.update(_db.dispositivos)..where((x) => x.id.equals(d.id))).write(
+      DispositivosCompanion(ultimaSincronizacao: Value(agora)),
+    );
     _alteracoes.add(null);
     return CifraSync.cifrarJson({
       'resultados': resultados,
