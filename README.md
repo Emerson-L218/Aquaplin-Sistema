@@ -10,7 +10,7 @@ mesmos identificadores.
 
 ## Situação
 
-Entrega 10 (aplicativo Android do técnico e sincronização pelo Wi-Fi do escritório) — veja a seção 2.8 do planejamento para as próximas entregas.
+Entrega 11 (testes finais e documentação: conclusão da 1ª etapa) — a documentação completa está em [docs/](docs/).
 
 ## Estrutura
 
@@ -22,21 +22,24 @@ docs/                     documentação e referências (planilha de produtos, l
 .github/workflows/        testes automáticos e geração do instalador e do APK
 ```
 
-## Instalação (usuário)
+## Documentação
 
-Cada execução do GitHub Actions (aba **Actions** → "Testes e builds") gera:
+| Documento | Conteúdo |
+|---|---|
+| [02-PENDENCIAS](docs/02-PENDENCIAS.md) | Pendências e melhorias futuras |
+| [03-RELATORIO-DE-TESTES](docs/03-RELATORIO-DE-TESTES.md) | Testes da Fase 4 e critérios de conclusão |
+| [04-ARQUITETURA](docs/04-ARQUITETURA.md) | Arquitetura implementada |
+| [05-BANCO-DE-DADOS](docs/05-BANCO-DE-DADOS.md) | Estrutura do banco (gerada do banco real) |
+| [06-FUNCIONALIDADES](docs/06-FUNCIONALIDADES.md) | Funcionalidades e permissões |
+| [07-INSTALACAO-WINDOWS](docs/07-INSTALACAO-WINDOWS.md) | Instalar e atualizar no computador |
+| [08-INSTALACAO-ANDROID](docs/08-INSTALACAO-ANDROID.md) | Instalar e atualizar no celular |
+| [09-BACKUP-E-RESTAURACAO](docs/09-BACKUP-E-RESTAURACAO.md) | Backup e restauração |
+| [10-SINCRONIZACAO](docs/10-SINCRONIZACAO.md) | Procedimento de sincronização |
+| [11-MANUAL-DE-USO](docs/11-MANUAL-DE-USO.md) | Manual básico de utilização |
 
-- `AquaPlin-Sistemas-Windows-<versão>` → `AquaPlin-Sistemas-Setup-<versão>.exe` (instalador Windows);
-- `AquaPlin-Tecnico-Android` → `app-release.apk`.
-
-O instalador ainda não é assinado digitalmente, então o Windows pode mostrar o aviso do SmartScreen:
-clique em **Mais informações → Executar assim mesmo**. Os dados ficam em
-`%APPDATA%\br.com.aquaplin\aquaplin\aquaplin.sqlite` e não são apagados ao atualizar ou desinstalar.
-
-O programa é instalado sempre em `C:\Arquivos de Programas\AquaPlin Sistemas` (fora de pastas
-sincronizadas como o OneDrive, que travam arquivos durante a atualização). Para atualizar, basta
-executar o instalador novo: ele fecha o AquaPlin, se estiver aberto, e remove a cópia antiga que
-tenha sido instalada em outra pasta, sem tocar nos dados nem nos outros arquivos dessa pasta.
+Os instaladores (`AquaPlin-Sistemas-Setup-<versão>.exe` e
+`AquaPlin-Tecnico-<versão>.apk`) são publicados na aba **Releases** a cada
+versão.
 
 ## Desenvolvimento
 
@@ -46,6 +49,7 @@ Requer Flutter 3.50 (Dart 3.14).
 cd packages/aquaplin_core
 dart pub get
 dart run build_runner build   # após alterar tabelas do banco
+dart run tool/gerar_doc_banco.dart > ../../docs/05-BANCO-DE-DADOS.md
 dart test
 
 cd ../../apps/aquaplin

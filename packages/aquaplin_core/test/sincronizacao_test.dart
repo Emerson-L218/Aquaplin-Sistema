@@ -237,6 +237,58 @@ void main() {
     );
   });
 
+  test(
+    'sem rede: trabalha no celular e envia tudo depois, sem duplicar',
+    () async {
+      await parear();
+      await servidor.parar(); // fora do Wi-Fi do escritório
+      final servicos = ServicoAtendimentosComFila(celular);
+      for (var i = 1; i <= 3; i++) {
+        await servicos.registrar(
+          tecnico,
+          clienteId,
+          DadosServico(
+            tipoId: limpeza,
+            natureza: NaturezaServico.rotina,
+            data: DateTime(2026, 2, i),
+          ),
+          aplicacoes: [AplicacaoDados(produtoId: cloro, quantidade: 1)],
+        );
+      }
+      expect(await ServicoEstoque(celular).saldo(tecnico, clienteId, cloro), 2);
+      await expectLater(
+        cliente.sincronizar(),
+        throwsA(isA<FalhaSincronizacao>()),
+      );
+      expect(await cliente.fila.contarPendentes(), 3, reason: 'nada se perde');
+
+      // De volta ao escritório.
+      servidor = await ServidorSincronizacao.iniciar(
+        central,
+        porta: 0,
+        endereco: InternetAddress.loopbackIPv4,
+      );
+      await celular
+          .into(celular.configuracoes)
+          .insertOnConflictUpdate(
+            ConfiguracoesCompanion.insert(
+              chave: ChavesSync.endereco,
+              valor: 'http://127.0.0.1:${servidor.porta}',
+              atualizadoEm: DateTime.now(),
+            ),
+          );
+      final r = await cliente.sincronizar();
+      expect(r.confirmadas, 3);
+      await cliente.sincronizar();
+      expect(
+        await ServicoAtendimentos(pc).listar(adm, clienteId),
+        hasLength(3),
+      );
+      expect(await ServicoEstoque(pc).saldo(adm, clienteId, cloro), 2);
+      expect(await ServicoEstoque(celular).saldo(tecnico, clienteId, cloro), 2);
+    },
+  );
+
   test('sem PC ligado a mensagem é clara', () async {
     await parear();
     await servidor.parar();
