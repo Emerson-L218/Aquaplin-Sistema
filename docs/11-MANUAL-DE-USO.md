@@ -19,6 +19,12 @@ na barra lateral › **Trocar usuário**.
   (mesmo código e histórico).
 - Fim da temporada: o programa avisa quais temporários encerrar; o
   administrador confirma.
+- **Importar planilha** (botão na lista de clientes): traz vários clientes
+  de uma planilha do Excel, por exemplo a do antigo app Gestão. O programa
+  mostra a prévia (novos, possíveis repetidos e linhas com problema) e só
+  grava os marcados depois de **Importar**. Clientes "Inativo" entram já
+  arquivados; a piscina só é criada quando a planilha traz comprimento,
+  largura e profundidade média (senão o volume vai para as observações).
 
 ### Ficha do cliente
 Abra o cliente e use as abas:

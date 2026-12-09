@@ -7,6 +7,7 @@ import '../shell/estado_shell.dart';
 import '../tema.dart';
 import '../ui/painel.dart';
 import 'ficha_cliente.dart';
+import 'importacao_clientes.dart';
 
 final _paginaClientesProvider = FutureProvider.autoDispose<PaginaClientes>((
   ref,
@@ -109,6 +110,15 @@ class _ListaClientesState extends ConsumerState<_ListaClientes> {
                   .abrirCliente(novoCliente),
               icon: const Icon(Icons.person_add_alt_1, size: 18),
               label: const Text('Novo cliente'),
+            ),
+          if (!widget.historico &&
+              ServicoImportacaoClientes.permissoes.every(sessao.pode))
+            TextButton.icon(
+              key: const ValueKey('clientes.importar'),
+              style: TextButton.styleFrom(foregroundColor: Colors.white),
+              onPressed: () => abrirImportacaoClientes(context),
+              icon: const Icon(Icons.upload_file, size: 18),
+              label: const Text('Importar planilha'),
             ),
         ],
         child: Column(

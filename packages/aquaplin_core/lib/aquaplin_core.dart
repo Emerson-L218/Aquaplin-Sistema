@@ -15,6 +15,7 @@ export 'src/banco/tabelas_estoque.dart';
 export 'src/banco/tabelas_produtos.dart';
 export 'src/banco/tabelas_servicos.dart';
 export 'src/clientes/cep.dart';
+export 'src/clientes/importacao_clientes.dart';
 export 'src/clientes/servico_clientes.dart';
 export 'src/clientes/validacoes.dart';
 export 'src/equipamentos/consumo.dart';

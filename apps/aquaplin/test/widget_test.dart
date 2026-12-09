@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:aquaplin/clientes/importacao_clientes.dart';
 import 'package:aquaplin/dados/banco_local.dart';
 import 'package:aquaplin/dados/servicos.dart';
 import 'package:aquaplin/dados/sincronizacao.dart';
@@ -587,6 +588,64 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('importa clientes da planilha com prévia e confirmação', (
+      tester,
+    ) async {
+      final bytes = File('test/dados/clientes_exemplo.xlsx').readAsBytesSync();
+      final db = await abrirApp(
+        tester,
+        overrides: [
+          escolherPlanilhaClientesProvider.overrideWithValue(
+            () async => (nome: 'clientes_exemplo.xlsx', bytes: bytes),
+          ),
+        ],
+      );
+      await criarCliente(tester, db, 'Bruno Exemplo', telefone: '48999990002');
+      await abrirListaClientes(tester);
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('clientes.importar')),
+      );
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('importarClientes.escolher')),
+      );
+      await esperar(tester, 30);
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('importarClientes.resumo')))
+            .data,
+        contains('3 linha(s) — 2 novo(s), 1 possível(is) repetido(s)'),
+      );
+      // Nada gravado ainda (só o cliente criado antes do teste).
+      expect(
+        await tester.runAsync(() => db.select(db.clientes).get()),
+        hasLength(1),
+      );
+      expect(find.text('Importar 2 clientes'), findsOneWidget);
+
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('importarClientes.confirmar')),
+      );
+      await esperar(tester, 30);
+      expect(
+        find.textContaining('Importação concluída: 2 clientes cadastrados'),
+        findsOneWidget,
+      );
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('importarClientes.fechar')),
+      );
+      expect(find.text('Ana Exemplo'), findsOneWidget);
+      // Carla estava inativa: foi importada já arquivada.
+      expect(find.text('Carla Exemplo'), findsNothing);
+      final piscinas = await tester.runAsync(
+        () => db.select(db.piscinas).get(),
+      );
+      expect(piscinas!.single.volumeM3, closeTo(22.5, 0.001));
     });
 
     testWidgets('CEP sem internet permite preencher à mão', (tester) async {
