@@ -273,6 +273,53 @@ class ServicoAtendimentos {
     return [for (final s in await q.get()) await _detalhe(s)];
   }
 
+  /// Último serviço (não cancelado) do cliente, base para "repetir o
+  /// último serviço". `null` se o cliente ainda não teve nenhum.
+  Future<ServicoDetalhe?> ultimoServico(
+    String executorId,
+    String clienteId, {
+    NaturezaServico natureza = NaturezaServico.rotina,
+  }) async {
+    await _permissoes.exigir(executorId, P.clientesVer);
+    final s =
+        await (_db.select(_db.servicos)
+              ..where(
+                (s) =>
+                    s.clienteId.equals(clienteId) &
+                    s.excluidoEm.isNull() &
+                    s.natureza.equals(natureza.codigo) &
+                    s.situacao.equals(SituacaoServico.cancelado.codigo).not(),
+              )
+              ..orderBy([
+                (s) => OrderingTerm.desc(s.data),
+                (s) => OrderingTerm.desc(s.id),
+              ])
+              ..limit(1))
+            .getSingleOrNull();
+    return s == null ? null : _detalhe(s);
+  }
+
+  /// Clientes que já têm serviço (não cancelado) no dia de [dia]: a rota
+  /// do dia do técnico mostra esses como "atendidos".
+  Future<Set<String>> atendidosNoDia(String executorId, DateTime dia) async {
+    await _permissoes.exigir(executorId, P.clientesVer);
+    final inicio = DateTime(dia.year, dia.month, dia.day);
+    final fim = inicio.add(const Duration(days: 1));
+    final linhas =
+        await (_db.selectOnly(_db.servicos, distinct: true)
+              ..addColumns([_db.servicos.clienteId])
+              ..where(
+                _db.servicos.excluidoEm.isNull() &
+                    _db.servicos.data.isBiggerOrEqualValue(inicio) &
+                    _db.servicos.data.isSmallerThanValue(fim) &
+                    _db.servicos.situacao
+                        .equals(SituacaoServico.cancelado.codigo)
+                        .not(),
+              ))
+            .get();
+    return {for (final l in linhas) l.read(_db.servicos.clienteId)!};
+  }
+
   Future<ServicoDetalhe> servico(String executorId, String servicoId) async {
     await _permissoes.exigir(executorId, P.clientesVer);
     return _detalhe(await _servicoRow(servicoId));
