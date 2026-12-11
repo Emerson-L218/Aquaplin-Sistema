@@ -146,6 +146,10 @@ class _TelaClienteTecnicoState extends ConsumerState<TelaClienteTecnico> {
                     '${formatarCodigoCliente(c.codigo)} · '
                         '${TipoCliente.porCodigo(c.tipo).nome}',
                   ),
+                  _Linha(
+                    'Dias de atendimento',
+                    DiaSemana.descrever(d.ficha.diasAtendimento),
+                  ),
                   if (c.telefone1 ?? c.whatsapp case final t?)
                     _Linha('Telefone', t),
                   if (e != null && _endereco(e).isNotEmpty)

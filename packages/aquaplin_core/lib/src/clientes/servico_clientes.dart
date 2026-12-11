@@ -28,6 +28,51 @@ enum TipoCliente {
       values.firstWhere((t) => t.codigo == codigo);
 }
 
+/// Dia da semana de atendimento.
+enum DiaSemana {
+  seg('SEG', 'Seg', 'Segunda'),
+  ter('TER', 'Ter', 'Terça'),
+  qua('QUA', 'Qua', 'Quarta'),
+  qui('QUI', 'Qui', 'Quinta'),
+  sex('SEX', 'Sex', 'Sexta'),
+  sab('SAB', 'Sáb', 'Sábado'),
+  dom('DOM', 'Dom', 'Domingo');
+
+  const DiaSemana(this.codigo, this.curto, this.nome);
+
+  final String codigo;
+  final String curto;
+  final String nome;
+
+  /// Dia da semana de uma data (segunda = [seg]).
+  static DiaSemana daData(DateTime d) => values[d.weekday - 1];
+
+  /// Lê o texto gravado no banco (ex.: `SEG,QUI`), na ordem da semana.
+  static Set<DiaSemana> lerTexto(String? texto) {
+    final codigos = (texto ?? '').split(',').map((c) => c.trim()).toSet();
+    return {
+      for (final d in values)
+        if (codigos.contains(d.codigo)) d,
+    };
+  }
+
+  /// Texto para gravar no banco; nulo quando nenhum dia foi marcado.
+  static String? paraTexto(Set<DiaSemana> dias) => dias.isEmpty
+      ? null
+      : [
+          for (final d in values)
+            if (dias.contains(d)) d.codigo,
+        ].join(',');
+
+  /// Texto para mostrar (ex.: "Seg, Qui"); "Não informado" se vazio.
+  static String descrever(Set<DiaSemana> dias) => dias.isEmpty
+      ? 'Não informado'
+      : [
+          for (final d in values)
+            if (dias.contains(d)) d.curto,
+        ].join(', ');
+}
+
 /// Código legível do cliente, ex.: CLI-000123.
 String formatarCodigoCliente(int codigo) =>
     'CLI-${codigo.toString().padLeft(6, '0')}';
@@ -51,6 +96,7 @@ class DadosCliente {
     this.cidade,
     this.uf,
     this.referencia,
+    this.diasAtendimento,
   });
 
   final String nome;
@@ -69,6 +115,10 @@ class DadosCliente {
   final String? cidade;
   final String? uf;
   final String? referencia;
+
+  /// Dias de atendimento. Nulo = não mexer nos dias já gravados (ex.: na
+  /// importação de planilha).
+  final Set<DiaSemana>? diasAtendimento;
 
   /// Telefones informados, só com dígitos.
   Iterable<String> get telefones => [
@@ -131,7 +181,11 @@ class FichaCliente {
     cidade: endereco?.cidade,
     uf: endereco?.uf,
     referencia: endereco?.referencia,
+    diasAtendimento: diasAtendimento,
   );
+
+  Set<DiaSemana> get diasAtendimento =>
+      DiaSemana.lerTexto(cliente.diasAtendimento);
 }
 
 /// Linha da lista de clientes.
@@ -147,6 +201,8 @@ class ResumoCliente {
   bool get arquivado => cliente.arquivadoEm != null;
   String? get telefone =>
       cliente.telefone1 ?? cliente.whatsapp ?? cliente.telefone2;
+  Set<DiaSemana> get diasAtendimento =>
+      DiaSemana.lerTexto(cliente.diasAtendimento);
 }
 
 enum SituacaoFiltro { ativos, arquivados, todos }
@@ -161,10 +217,14 @@ class FiltroClientes {
     this.ordem = OrdemClientes.nome,
     this.limite = 50,
     this.deslocamento = 0,
+    this.dia,
   });
 
   final String texto;
   final TipoCliente? tipo;
+
+  /// Só clientes atendidos neste dia da semana.
+  final DiaSemana? dia;
   final SituacaoFiltro situacao;
   final OrdemClientes ordem;
   final int limite;
@@ -231,6 +291,33 @@ class ContagemClientes {
   int get ativos => fixos + temporariosNaTemporada;
 }
 
+/// Uma linha do histórico de mensalidades, com o valor que vinha antes.
+class ItemMensalidade {
+  ItemMensalidade(this.registro, this.valorAnterior, this.usuarioNome);
+
+  final MensalidadeRow registro;
+
+  /// Valor anterior (nulo na primeira mensalidade).
+  final double? valorAnterior;
+
+  /// Quem registrou o valor.
+  final String? usuarioNome;
+
+  double get valor => registro.valor;
+  DateTime get vigenteDesde => registro.vigenteDesde;
+  String? get motivo => registro.motivo;
+}
+
+/// Mensalidade em vigor hoje e, se houver, um reajuste já agendado.
+class SituacaoMensalidade {
+  const SituacaoMensalidade({this.atual, this.proxima});
+
+  final MensalidadeRow? atual;
+  final MensalidadeRow? proxima;
+
+  bool get vazia => atual == null && proxima == null;
+}
+
 /// Cadastro de clientes. Toda operação confere a permissão de quem executa.
 class ServicoClientes {
   ServicoClientes(this._db, {DateTime Function()? relogio, this.dispositivoId})
@@ -270,6 +357,9 @@ class ServicoClientes {
           break;
       }
       if (filtro.tipo != null) e = e & c.tipo.equals(filtro.tipo!.codigo);
+      if (filtro.dia != null) {
+        e = e & c.diasAtendimento.like('%${filtro.dia!.codigo}%');
+      }
       for (final termo in _termos(filtro.texto)) {
         e = e & c.indiceBusca.like('%$termo%');
       }
@@ -379,6 +469,115 @@ class ServicoClientes {
   // Gravação
   // -------------------------------------------------------------------------
 
+  /// Mensalidade em vigor hoje (e o próximo reajuste, se já cadastrado).
+  /// Só administrador e gestor (o técnico não vê valores).
+  Future<SituacaoMensalidade> mensalidade(
+    String executorId,
+    String clienteId,
+  ) async {
+    await _permissoes.exigir(executorId, P.mensalidadesGerenciar);
+    final linhas = await _mensalidades(clienteId);
+    final hoje = _dia(_agora());
+    MensalidadeRow? atual;
+    MensalidadeRow? proxima;
+    for (final m in linhas) {
+      // `linhas` vem da mais recente para a mais antiga.
+      if (m.vigenteDesde.isAfter(hoje)) {
+        proxima = m;
+      } else {
+        atual = m;
+        break;
+      }
+    }
+    return SituacaoMensalidade(atual: atual, proxima: proxima);
+  }
+
+  /// Todas as mensalidades do cliente, da mais recente para a mais antiga,
+  /// com o valor anterior e quem registrou.
+  Future<List<ItemMensalidade>> historicoMensalidades(
+    String executorId,
+    String clienteId,
+  ) async {
+    await _permissoes.exigir(executorId, P.mensalidadesGerenciar);
+    final linhas = await _mensalidades(clienteId);
+    final ids = {for (final m in linhas) ?m.criadoPor};
+    final nomes = {
+      for (final u in await (_db.select(
+        _db.usuarios,
+      )..where((u) => u.id.isIn(ids))).get())
+        u.id: u.nome,
+    };
+    return [
+      for (var i = 0; i < linhas.length; i++)
+        ItemMensalidade(
+          linhas[i],
+          i + 1 < linhas.length ? linhas[i + 1].valor : null,
+          nomes[linhas[i].criadoPor],
+        ),
+    ];
+  }
+
+  /// Registra o valor da mensalidade a partir de [vigenteDesde]. O valor
+  /// anterior continua no histórico; nada é apagado.
+  Future<String> reajustarMensalidade(
+    String executorId,
+    String clienteId, {
+    required double valor,
+    required DateTime vigenteDesde,
+    String? motivo,
+  }) async {
+    await _permissoes.exigir(executorId, P.mensalidadesGerenciar);
+    if (valor.isNaN || valor <= 0) {
+      throw ErroRegra('Informe um valor de mensalidade maior que zero.');
+    }
+    if (valor > 1000000) {
+      throw ErroRegra('Valor de mensalidade muito alto. Confira o número.');
+    }
+    final id = novoId();
+    await _db.transaction(() async {
+      await _ficha(clienteId);
+      final agora = _agora();
+      await _db
+          .into(_db.mensalidades)
+          .insert(
+            MensalidadesCompanion.insert(
+              id: id,
+              criadoEm: agora,
+              atualizadoEm: agora,
+              criadoPor: Value(executorId),
+              atualizadoPor: Value(executorId),
+              dispositivoOrigem: Value(dispositivoId),
+              clienteId: clienteId,
+              valor: (valor * 100).roundToDouble() / 100,
+              vigenteDesde: _dia(vigenteDesde),
+              motivo: Value(textoOuNulo(motivo)),
+            ),
+          );
+      await _auditoria.registrarOperacao(
+        tabela: 'mensalidades',
+        registroId: id,
+        operacao: OperacaoAuditoria.criacao,
+        usuarioId: executorId,
+        dispositivoId: dispositivoId,
+      );
+    });
+    return id;
+  }
+
+  Future<List<MensalidadeRow>> _mensalidades(String clienteId) =>
+      (_db.select(_db.mensalidades)
+            ..where(
+              (m) => m.clienteId.equals(clienteId) & m.excluidoEm.isNull(),
+            )
+            ..orderBy([
+              (m) => OrderingTerm.desc(m.vigenteDesde),
+              (m) => OrderingTerm.desc(m.criadoEm),
+              (m) => OrderingTerm.desc(m.id),
+            ]))
+          .get();
+
+  static DateTime _dia(DateTime d) => DateTime(d.year, d.month, d.day);
+
   /// Cadastra um cliente e devolve o ID. Temporários entram na temporada
   /// vigente (ou na próxima, se cadastrados fora da temporada).
   Future<String> criar(String executorId, DadosCliente dados) async {
@@ -408,6 +607,9 @@ class ServicoClientes {
               whatsapp: Value(_telefone(dados.whatsapp)),
               email: Value(textoOuNulo(dados.email)?.toLowerCase()),
               observacoes: Value(textoOuNulo(dados.observacoes)),
+              diasAtendimento: Value(
+                DiaSemana.paraTexto(dados.diasAtendimento ?? const {}),
+              ),
               indiceBusca: _indice(codigo, dados),
             ),
           );
@@ -471,6 +673,9 @@ class ServicoClientes {
           whatsapp: Value(_telefone(dados.whatsapp)),
           email: Value(textoOuNulo(dados.email)?.toLowerCase()),
           observacoes: Value(textoOuNulo(dados.observacoes)),
+          diasAtendimento: dados.diasAtendimento == null
+              ? const Value.absent()
+              : Value(DiaSemana.paraTexto(dados.diasAtendimento!)),
           indiceBusca: Value(_indice(c.codigo, dados)),
           atualizadoEm: Value(agora),
           atualizadoPor: Value(executorId),
@@ -986,6 +1191,7 @@ class ServicoClientes {
       'whatsapp': c.whatsapp,
       'email': c.email,
       'observacoes': c.observacoes,
+      'dias_atendimento': c.diasAtendimento,
       'cep': e?.cep,
       'logradouro': e?.logradouro,
       'numero': e?.numero,

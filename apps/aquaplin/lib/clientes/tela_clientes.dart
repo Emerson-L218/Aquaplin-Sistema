@@ -64,6 +64,7 @@ class _ListaClientesState extends ConsumerState<_ListaClientes> {
   void _filtrar({
     String? texto,
     Object? tipo = _manter,
+    Object? dia = _manter,
     SituacaoFiltro? situacao,
     OrdemClientes? ordem,
     int deslocamento = 0,
@@ -75,6 +76,7 @@ class _ListaClientesState extends ConsumerState<_ListaClientes> {
           FiltroClientes(
             texto: texto ?? f.texto,
             tipo: identical(tipo, _manter) ? f.tipo : tipo as TipoCliente?,
+            dia: identical(dia, _manter) ? f.dia : dia as DiaSemana?,
             situacao: situacao ?? f.situacao,
             ordem: ordem ?? f.ordem,
             limite: f.limite,
@@ -162,6 +164,18 @@ class _ListaClientesState extends ConsumerState<_ListaClientes> {
                     const DropdownMenuEntry(value: null, label: 'Todos'),
                     for (final t in TipoCliente.values)
                       DropdownMenuEntry(value: t, label: t.nome),
+                  ],
+                ),
+                DropdownMenu<DiaSemana?>(
+                  key: const ValueKey('clientes.filtroDia'),
+                  width: 190,
+                  label: const Text('Dia de atendimento'),
+                  initialSelection: filtro.dia,
+                  onSelected: (d) => _filtrar(dia: d),
+                  dropdownMenuEntries: [
+                    const DropdownMenuEntry(value: null, label: 'Todos'),
+                    for (final d in DiaSemana.values)
+                      DropdownMenuEntry(value: d, label: d.nome),
                   ],
                 ),
                 SegmentedButton<SituacaoFiltro>(
@@ -260,6 +274,7 @@ class _Tabela extends ConsumerWidget {
                 DataColumn(label: Text('Nome / razão social')),
                 DataColumn(label: Text('Tipo')),
                 DataColumn(label: Text('Telefone')),
+                DataColumn(label: Text('Dias')),
                 DataColumn(label: Text('Cidade')),
                 DataColumn(label: Text('Situação')),
               ],
@@ -280,6 +295,13 @@ class _Tabela extends ConsumerWidget {
                       ),
                       DataCell(EtiquetaTipo(c.tipo)),
                       DataCell(Text(formatarTelefone(c.telefone))),
+                      DataCell(
+                        Text(
+                          c.diasAtendimento.isEmpty
+                              ? '—'
+                              : DiaSemana.descrever(c.diasAtendimento),
+                        ),
+                      ),
                       DataCell(
                         Text(
                           [

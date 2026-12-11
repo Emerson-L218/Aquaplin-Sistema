@@ -1,6 +1,6 @@
 # Relação das funcionalidades (1ª etapa)
 
-Versão 0.11.0. Tudo abaixo está implementado **e coberto por testes
+Versão 0.13.0. Tudo abaixo está implementado **e coberto por testes
 automáticos** (ver `03-RELATORIO-DE-TESTES.md`).
 
 ## Programa do escritório (Windows)
@@ -8,7 +8,7 @@ automáticos** (ver `03-RELATORIO-DE-TESTES.md`).
 | Menu | Funcionalidade |
 |---|---|
 | Acesso | Criação do administrador no primeiro uso; login com senha (Argon2id); bloqueio de 5 min após 5 tentativas erradas; sessão expira após 12 h sem uso; troca de senha obrigatória no 1º acesso; trocar usuário |
-| Cadastro › Clientes | Clientes **fixos, temporários e avulsos**; código sequencial (CLI-000001); CPF/CNPJ, telefones, e-mail e CEP validados; endereço automático pelo CEP (ViaCEP; sem internet, preenchimento manual); aviso de cadastro parecido (telefone/nome/documento); pesquisa, filtros e paginação; arquivar e reativar com o mesmo código; temporadas de verão (temporários entram na temporada vigente ou na próxima, encerramento com confirmação do administrador); exclusão só pelo administrador e só sem histórico; **importação por planilha** (.xlsx) com prévia e aviso de repetidos |
+| Cadastro › Clientes | Clientes **fixos, temporários e avulsos**; código sequencial (CLI-000001); CPF/CNPJ, telefones, e-mail e CEP validados; endereço automático pelo CEP (ViaCEP; sem internet, preenchimento manual); aviso de cadastro parecido (telefone/nome/documento); pesquisa, filtros e paginação; arquivar e reativar com o mesmo código; temporadas de verão (temporários entram na temporada vigente ou na próxima, encerramento com confirmação do administrador); exclusão só pelo administrador e só sem histórico; **importação por planilha** (.xlsx) com prévia e aviso de repetidos; **dias de atendimento** (seg. a dom., mais de um) com filtro da lista por dia; **mensalidade com histórico de reajustes** (valor, data a partir da qual vale, motivo e quem registrou; nada é apagado) — o valor só aparece para administrador e gestor |
 | Ficha do cliente (10 abas) | Dados · Piscinas · Equipamentos · Estoque · Compras · Serviços · Extras · Manutenções · Histórico · Documentos |
 | Piscinas | Formatos retangular, quadrada, circular e oval; profundidade mínima/máxima ou média manual; **volume calculado na hora** (m³ e litros) com a memória de cálculo; histórico de alterações |
 | Equipamentos | **Vários equipamentos/motores por cliente**; potência em W, kW ou CV; horas por dia e dias por mês; **consumo em kWh** individual e total, com custo pela tarifa; substituição guarda o antigo; histórico por equipamento (serviços e manutenções) |
@@ -24,7 +24,7 @@ automáticos** (ver `03-RELATORIO-DE-TESTES.md`).
 ## Aplicativo do técnico (Android)
 
 Conectar ao computador por código; entrar com login e senha (sem rede);
-procurar clientes; ver dados, endereço, piscinas, produtos na casa do
+procurar clientes (com o filtro **atendimento de hoje**); ver dados, **dias de atendimento**, endereço, piscinas, produtos na casa do
 cliente e serviços; **registrar serviço** (rotina ou extra) com produtos
 aplicados; **aplicar produto**; fotos pela câmera ou galeria; trabalhar
 **sem rede** e **sincronizar** no Wi-Fi do escritório, sem duplicar nada;
@@ -39,6 +39,7 @@ cada usuário (Configurações › Usuários e permissões).
 |---|:-:|:-:|:-:|
 | Consultar clientes | ✔ | ✔ | ✔ |
 | Cadastrar e alterar clientes | ✔ | ✔ | — |
+| Ver e reajustar mensalidades | ✔ | ✔ | — |
 | Arquivar e reativar clientes | ✔ | ✔ | — |
 | Excluir clientes sem histórico | ✔ | — | — |
 | Consultar o histórico dos clientes | ✔ | ✔ | ✔ |

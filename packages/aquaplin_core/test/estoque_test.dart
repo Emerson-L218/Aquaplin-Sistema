@@ -567,6 +567,7 @@ void main() {
       a,
       const DadosProduto(marca: 'M', categoria: 'C', nome: 'P', unidade: 'kg'),
     );
+    await banco.customStatement('DROP TABLE mensalidades');
     for (final t in [
       'fila_sincronizacao',
       'operacoes_recebidas',
@@ -593,6 +594,9 @@ void main() {
     );
     await banco.customStatement(
       'ALTER TABLE dispositivos DROP COLUMN pareamento_expira_em',
+    );
+    await banco.customStatement(
+      'ALTER TABLE clientes DROP COLUMN dias_atendimento',
     );
     await banco.customStatement('PRAGMA user_version = 5');
     await banco.close();

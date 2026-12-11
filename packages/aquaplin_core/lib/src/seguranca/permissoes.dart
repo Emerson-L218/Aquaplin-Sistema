@@ -56,6 +56,7 @@ abstract final class P {
   // Cadastro
   static const clientesVer = 'cadastro.clientes.ver';
   static const clientesEditar = 'cadastro.clientes.editar';
+  static const mensalidadesGerenciar = 'cadastro.mensalidades.gerenciar';
   static const clientesArquivar = 'cadastro.clientes.arquivar';
   static const clientesExcluir = 'cadastro.clientes.excluir';
   static const historicoVer = 'cadastro.historico.ver';
@@ -103,6 +104,13 @@ const List<DefinicaoPermissao> catalogoPermissoes = [
     modulo: 'cadastro',
     descricao: 'Cadastrar e alterar clientes',
     perfisPadrao: _admGes,
+  ),
+  DefinicaoPermissao(
+    codigo: P.mensalidadesGerenciar,
+    modulo: 'cadastro',
+    descricao: 'Ver e reajustar mensalidades dos clientes',
+    perfisPadrao: _admGes,
+    restrita: true,
   ),
   DefinicaoPermissao(
     codigo: P.clientesArquivar,

@@ -5,6 +5,7 @@ import '../banco/banco.dart';
 /// Tabelas que o PC envia ao celular, na ordem em que podem ser gravadas
 /// (as "mães" antes das "filhas"). Ficam de fora: auditoria, sessões,
 /// dispositivos (chaves), configurações, sequências e importações.
+/// `mensalidades` também fica de fora: valores só no PC (admin/gestor).
 const tabelasDaFoto = [
   'perfis',
   'permissoes',
@@ -82,8 +83,15 @@ Future<void> aplicarFoto(AquaplinDb db, Map<String, Object?> foto) async {
   for (final t in tabelasDaFoto) {
     final linhas = foto[t] as List?;
     if (linhas == null) continue;
+    // Só as colunas que este banco conhece: um celular com versão mais
+    // antiga que a do PC continua recebendo os dados que entende.
+    final conhecidas = {
+      for (final c
+          in db.allTables.firstWhere((x) => x.actualTableName == t).$columns)
+        c.name,
+    };
     for (final l in linhas.cast<Map>()) {
-      final colunas = l.keys.cast<String>().toList();
+      final colunas = l.keys.cast<String>().where(conhecidas.contains).toList();
       await db.customInsert(
         'INSERT INTO $t (${colunas.join(', ')}) '
         'VALUES (${List.filled(colunas.length, '?').join(', ')})',

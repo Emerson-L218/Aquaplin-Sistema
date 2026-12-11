@@ -61,6 +61,7 @@ class TelaPrincipalTecnico extends ConsumerStatefulWidget {
 class _TelaPrincipalTecnicoState extends ConsumerState<TelaPrincipalTecnico> {
   final _busca = TextEditingController();
   String _texto = '';
+  bool _soHoje = false;
 
   @override
   void dispose() {
@@ -72,11 +73,16 @@ class _TelaPrincipalTecnicoState extends ConsumerState<TelaPrincipalTecnico> {
   Widget build(BuildContext context) {
     final sessao = ref.watch(sessaoProvider)!;
     ref.watch(versaoClientesProvider);
+    final hoje = DiaSemana.daData(DateTime.now());
     final clientes = ref
         .watch(servicoClientesProvider)
         .pesquisar(
           sessao.usuarioId,
-          FiltroClientes(texto: _texto, limite: 200),
+          FiltroClientes(
+            texto: _texto,
+            limite: 200,
+            dia: _soHoje ? hoje : null,
+          ),
         );
     return Scaffold(
       backgroundColor: CoresAquaplin.fundo,
@@ -132,6 +138,17 @@ class _TelaPrincipalTecnicoState extends ConsumerState<TelaPrincipalTecnico> {
               ),
             ),
             const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilterChip(
+                key: const ValueKey('cel.soHoje'),
+                avatar: const Icon(Icons.today, size: 18),
+                label: Text('Atendimento de hoje (${hoje.nome})'),
+                selected: _soHoje,
+                onSelected: (v) => setState(() => _soHoje = v),
+              ),
+            ),
+            const SizedBox(height: 8),
             FutureBuilder<PaginaClientes>(
               future: clientes,
               builder: (context, snap) {
@@ -143,11 +160,16 @@ class _TelaPrincipalTecnicoState extends ConsumerState<TelaPrincipalTecnico> {
                   );
                 }
                 if (pagina.itens.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.all(24),
+                  return Padding(
+                    padding: const EdgeInsets.all(24),
                     child: Text(
-                      'Nenhum cliente encontrado. Os clientes são cadastrados '
-                      'no escritório e chegam aqui ao sincronizar.',
+                      _soHoje
+                          ? 'Nenhum cliente marcado para ${hoje.nome.toLowerCase()}. '
+                                'Os dias de atendimento são definidos no '
+                                'escritório, na ficha do cliente.'
+                          : 'Nenhum cliente encontrado. Os clientes são '
+                                'cadastrados no escritório e chegam aqui ao '
+                                'sincronizar.',
                       textAlign: TextAlign.center,
                     ),
                   );
@@ -175,6 +197,8 @@ class _TelaPrincipalTecnicoState extends ConsumerState<TelaPrincipalTecnico> {
                                   e.bairro,
                                   e.cidade,
                                 ].whereType<String>().join(', '),
+                              if (c.diasAtendimento.isNotEmpty)
+                                DiaSemana.descrever(c.diasAtendimento),
                             ].where((t) => t.isNotEmpty).join(' · '),
                           ),
                           trailing: const Icon(Icons.chevron_right),

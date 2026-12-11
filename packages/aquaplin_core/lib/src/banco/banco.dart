@@ -37,6 +37,7 @@ part 'banco.g.dart';
     Enderecos,
     Temporadas,
     ClienteTemporadas,
+    Mensalidades,
     Piscinas,
     CategoriasEquipamento,
     Equipamentos,
@@ -160,6 +161,14 @@ class AquaplinDb extends _$AquaplinDb {
         await m.addColumn(dispositivos, dispositivos.pareamentoExpiraEm);
         await m.createTable(filaSincronizacao);
         await m.createTable(operacoesRecebidas);
+      }
+      if (from < 9) {
+        // Dias de atendimento e mensalidade com histórico.
+        // Bancos anteriores à Entrega 3 acabaram de criar `clientes` já com
+        // a coluna nova (bloco `from < 2`).
+        if (from >= 2) await m.addColumn(clientes, clientes.diasAtendimento);
+        await m.createTable(mensalidades);
+        await m.createIndex(idxMensalidadesCliente);
       }
     },
     beforeOpen: (details) async {
@@ -306,7 +315,7 @@ class AquaplinDb extends _$AquaplinDb {
 }
 
 /// Versão atual da estrutura do banco (gravada em `PRAGMA user_version`).
-const versaoEsquemaAtual = 8;
+const versaoEsquemaAtual = 9;
 
 /// Chaves conhecidas da tabela de configurações.
 abstract final class ChavesConfig {

@@ -10,7 +10,7 @@ mesmos identificadores.
 
 ## Situação
 
-Entrega 11 (testes finais e documentação: conclusão da 1ª etapa) — a documentação completa está em [docs/](docs/).
+Versão 0.13.0: dias de atendimento e mensalidade com histórico na ficha do cliente (após a Entrega 11, que concluiu a 1ª etapa) — a documentação completa está em [docs/](docs/).
 
 ## Estrutura
 
