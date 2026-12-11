@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../dados/atualizacao.dart';
 import '../dados/servicos.dart';
 import '../dados/sincronizacao.dart';
+import '../servicos/servicos_cliente.dart';
 import '../tema.dart';
 import '../ui/formatos.dart';
 import 'cliente_tecnico.dart';
@@ -54,6 +55,17 @@ void _recarregarTudo(WidgetRef ref) {
   ref.read(versaoEstoqueProvider.notifier).alterou();
 }
 
+/// Clientes que já têm serviço registrado hoje (rota do dia).
+final atendidosHojeProvider = FutureProvider.autoDispose<Set<String>>((ref) {
+  ref.watch(versaoClientesProvider);
+  ref.watch(versaoCelularProvider);
+  final sessao = ref.watch(sessaoProvider);
+  if (sessao == null) return const <String>{};
+  return ref
+      .watch(servicoAtendimentosProvider)
+      .atendidosNoDia(sessao.usuarioId, DateTime.now());
+});
+
 /// Tela inicial do técnico: sincronização e lista de clientes.
 class TelaPrincipalTecnico extends ConsumerStatefulWidget {
   const TelaPrincipalTecnico({super.key});
@@ -74,11 +86,39 @@ class _TelaPrincipalTecnicoState extends ConsumerState<TelaPrincipalTecnico> {
     super.dispose();
   }
 
+  /// Botão "Atendido" da rota do dia: abre o registro já preenchido com o
+  /// último serviço do cliente; é só conferir e salvar.
+  Future<void> _marcarAtendido(String clienteId) async {
+    final r = await showDialog<ResultadoServico>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => DialogoServico(
+        clienteId: clienteId,
+        natureza: NaturezaServico.rotina,
+        repetirUltimo: true,
+      ),
+    );
+    if (r == null || !mounted) return;
+    _recarregarTudo(ref);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          r.pendencias > 0
+              ? 'Atendimento guardado. Algum produto passou do saldo: o '
+                    'escritório vai conferir.'
+              : 'Atendimento guardado no celular. Sincronize no escritório.',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final sessao = ref.watch(sessaoProvider)!;
     ref.watch(versaoClientesProvider);
     final hoje = DiaSemana.daData(DateTime.now());
+    final atendidos = ref.watch(atendidosHojeProvider).value ?? const {};
+    final podeRegistrar = sessao.pode(P.servicosRegistrar);
     final clientes = ref
         .watch(servicoClientesProvider)
         .pesquisar(
@@ -206,7 +246,34 @@ class _TelaPrincipalTecnicoState extends ConsumerState<TelaPrincipalTecnico> {
                                 DiaSemana.descrever(c.diasAtendimento),
                             ].where((t) => t.isNotEmpty).join(' · '),
                           ),
-                          trailing: const Icon(Icons.chevron_right),
+                          trailing: atendidos.contains(c.id)
+                              ? const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.check_circle,
+                                      color: CoresAquaplin.sucesso,
+                                      size: 20,
+                                    ),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      'Atendido',
+                                      style: TextStyle(
+                                        color: CoresAquaplin.sucesso,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : _soHoje && podeRegistrar && !c.arquivado
+                              ? FilledButton.tonal(
+                                  key: ValueKey(
+                                    'cel.atendido.${c.cliente.nome}',
+                                  ),
+                                  onPressed: () => _marcarAtendido(c.id),
+                                  child: const Text('Atendido'),
+                                )
+                              : const Icon(Icons.chevron_right),
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
                               builder: (_) =>

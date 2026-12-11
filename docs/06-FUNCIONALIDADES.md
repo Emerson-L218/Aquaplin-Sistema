@@ -15,7 +15,7 @@ automáticos** (ver `03-RELATORIO-DE-TESTES.md`).
 | Produtos | Base oficial **única** importada da planilha (Marca, Categoria, Produto, Função) com prévia; reimportar não duplica e não apaga; divergências só mudam a base se marcadas; unidade, desativação e cadastro manual só pelo administrador |
 | Estoque do cliente | Estoque inicial, compras (com fornecedor, validade e valores), reposições, aplicações, perdas, vencidos e ajustes — **tudo por movimentações com lotes** (FIFO por validade); saldo nunca negativo (excedente vira pendência para o administrador); estorno e correção; **histórico de compras preservado**; consumo médio mensal e **duração estimada** do saldo; estoque mínimo |
 | Produtos › Pendências de estoque | O administrador resolve as saídas maiores que o saldo (entrada não lançada, quantidade corrigida, aceitar ou estornar) |
-| Serviços e manutenções | Serviços de rotina e extras com tipo, data, situação, técnico, piscina, equipamentos, materiais, **produtos aplicados (descontam o estoque uma única vez)**, observações e fotos; manutenções de equipamento; histórico organizado nas abas |
+| Serviços e manutenções | **Repetir último serviço** (preenche tipo, piscina, descrição, equipamentos, materiais e produtos com as mesmas quantidades); serviços de rotina e extras com tipo, data, situação, técnico, piscina, equipamentos, materiais, **produtos aplicados (descontam o estoque uma única vez)**, observações e fotos; manutenções de equipamento; histórico organizado nas abas |
 | Documentos e fotos | Anexos em qualquer parte da ficha; o mesmo arquivo nunca é guardado duas vezes |
 | Relatórios › Consumo de produtos | **Só administrador**: comparativo (mês, 3, 6 e 12 meses contra o período anterior), ranking de produtos, meses de maior e menor consumo, média mensal, evolução em gráfico, reposição necessária e maior variação, por cliente ou geral |
 | Configurações | Usuários e permissões (perfis + exceções por usuário); backup e restauração; dispositivos e sincronização; **atualização do sistema com um clique** (verifica no GitHub, faz backup, instala por cima e abre de novo; já baixa o app do técnico para os celulares) |
@@ -25,7 +25,7 @@ automáticos** (ver `03-RELATORIO-DE-TESTES.md`).
 ## Aplicativo do técnico (Android)
 
 Conectar ao computador por código; entrar com login e senha (sem rede);
-procurar clientes (com o filtro **atendimento de hoje**); ver dados, **dias de atendimento**, endereço, piscinas, produtos na casa do
+procurar clientes (com o filtro **atendimento de hoje**, que vira a **rota do dia**: botão **Atendido** abre o registro já preenchido com o último serviço e o cliente fica marcado como atendido); botões **Ligar, WhatsApp e Mapa** na ficha do cliente; ver dados, **dias de atendimento**, endereço, piscinas, produtos na casa do
 cliente e serviços; **registrar serviço** (rotina ou extra) com produtos
 aplicados; **aplicar produto**; fotos pela câmera ou galeria; trabalhar
 **sem rede** e **sincronizar** no Wi-Fi do escritório, sem duplicar nada; **atualizar o app** com a versão que está no computador (botão "Atualizar app");
