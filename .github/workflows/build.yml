@@ -151,3 +151,23 @@ jobs:
             --title "AquaPlin Sistemas $TAG (teste)" \
             --notes "Versão de teste gerada automaticamente a partir da branch $GITHUB_REF_NAME." || true
           gh release upload "$TAG" "AquaPlin-Tecnico-${{ steps.versao.outputs.valor }}.apk" --clobber
+
+  # Depois do merge na main, a versão vira "aprovada" (Latest): é ela que o
+  # botão "Verificar atualização" do programa encontra. As versões de teste
+  # dos PRs continuam como pré-lançamento e não aparecem para atualizar.
+  aprovar:
+    name: Marcar versão aprovada
+    needs: [windows, android]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Marcar como Latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSAO=$(grep '^version:' apps/aquaplin/pubspec.yaml | sed 's/version: *//; s/+.*//')
+          TAG="v$VERSAO-dev"
+          gh release edit "$TAG" --prerelease=false --latest \
+            --title "AquaPlin Sistemas $TAG" \
+            --notes "Versão aprovada (merge na main em $(date -u +%d/%m/%Y)). Atualize pelo menu Configurações > Atualização do sistema."

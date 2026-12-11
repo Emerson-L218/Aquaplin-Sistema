@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 
+import '../atualizacao/servico_atualizacao.dart';
 import '../banco/banco.dart';
 import '../ids.dart';
 import '../seguranca/permissoes.dart';
@@ -53,12 +54,17 @@ class SincronizacaoCentral {
   SincronizacaoCentral(
     this._db, {
     required this.pastaAnexos,
+    this.pacotes,
     DateTime Function()? relogio,
     this.validadePareamento = const Duration(minutes: 15),
   }) : _agora = relogio ?? DateTime.now;
 
   final AquaplinDb _db;
   final String pastaAnexos;
+
+  /// Onde fica o app do técnico baixado pelo PC (para atualizar os
+  /// celulares pela rede do escritório).
+  final PacotesAtualizacao? pacotes;
   final DateTime Function() _agora;
   final Duration validadePareamento;
 
@@ -264,6 +270,20 @@ class SincronizacaoCentral {
     final (_, chave) = await _dispositivo(dispositivoId);
     final bytes = await CifraSync.decifrar(corpo, chave);
     await _executor.anexos.guardarArquivo(hash, extensao, bytes);
+  }
+
+  /// Versão do app do técnico que o PC tem para entregar (resposta
+  /// cifrada; `apk` nulo se o PC não tem nenhuma).
+  Future<Uint8List> infoAtualizacao(String dispositivoId) async {
+    final (_, chave) = await _dispositivo(dispositivoId);
+    final apk = await pacotes?.apkMaisRecente();
+    return CifraSync.cifrarJson({'apk': apk?.paraJson()}, chave);
+  }
+
+  /// Arquivo do app do técnico para o celular baixar.
+  Future<ApkNoPc?> apkParaCelular(String dispositivoId) async {
+    await _dispositivo(dispositivoId);
+    return pacotes?.apkMaisRecente();
   }
 
   // -------------------------------------------------------------------------

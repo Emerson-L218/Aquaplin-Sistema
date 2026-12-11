@@ -10,6 +10,7 @@ abstract final class Paginas {
   static const usuarios = 'config.usuarios';
   static const backup = 'config.backup';
   static const sincronizacao = 'config.sincronizacao';
+  static const atualizacao = 'config.atualizacao';
   static const produtos = 'produtos.base';
   static const importarProdutos = 'produtos.importar';
   static const pendenciasEstoque = 'produtos.pendencias';

@@ -5,6 +5,7 @@ import 'package:drift/drift.dart' show BooleanExpressionOperators;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
+import 'atualizacao.dart';
 import 'banco_local.dart';
 import 'servicos.dart';
 
@@ -16,6 +17,7 @@ final sincronizacaoCentralProvider = Provider<SincronizacaoCentral>(
   (ref) => SincronizacaoCentral(
     ref.watch(bancoProvider),
     pastaAnexos: ref.watch(pastaAnexosProvider),
+    pacotes: ref.watch(pacotesAtualizacaoProvider),
   ),
 );
 

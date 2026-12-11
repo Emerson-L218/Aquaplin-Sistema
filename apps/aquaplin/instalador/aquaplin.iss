@@ -55,6 +55,9 @@ Name: "{autodesktop}\AquaPlin Sistemas"; Filename: "{app}\aquaplin.exe"; Tasks: 
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""AquaPlin Sincronizacao"""; Flags: runhidden; StatusMsg: "Configurando a sincronização com os celulares..."
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""AquaPlin Sincronizacao"" dir=in action=allow program=""{app}\aquaplin.exe"" protocol=TCP localport=47321 remoteip=localsubnet profile=any"; Flags: runhidden
 Filename: "{app}\aquaplin.exe"; Description: "Abrir o AquaPlin Sistemas"; Flags: nowait postinstall skipifsilent
+; Atualização pelo botão do programa (instalação silenciosa): abre o
+; programa de novo sozinho, já na versão nova, como o usuário normal.
+Filename: "{app}\aquaplin.exe"; Flags: nowait runasoriginaluser; Check: WizardSilent
 
 [UninstallRun]
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""AquaPlin Sincronizacao"""; Flags: runhidden; RunOnceId: "RemoverFirewall"

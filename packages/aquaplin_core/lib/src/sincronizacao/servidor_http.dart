@@ -15,7 +15,9 @@ const portaSincronizacao = 47321;
 /// - `POST /v1/parear`              primeiro contato do celular;
 /// - `POST /v1/sincronizar`         envia operações e recebe os dados;
 /// - `HEAD /v1/arquivos/<hash>.<ext>` o PC já tem a foto?
-/// - `PUT  /v1/arquivos/<hash>.<ext>` envia a foto.
+/// - `PUT  /v1/arquivos/<hash>.<ext>` envia a foto;
+/// - `POST /v1/atualizacao`         versão do app que o PC tem (cifrada);
+/// - `GET  /v1/atualizacao/apk`     baixa o app (conferido pelo SHA-256).
 Handler criarHandlerSincronizacao(SincronizacaoCentral central) {
   return (Request req) async {
     final caminho = req.url.path;
@@ -31,6 +33,20 @@ Handler criarHandlerSincronizacao(SincronizacaoCentral central) {
       if (req.method == 'POST' && caminho == 'v1/sincronizar') {
         return _binario(
           await central.sincronizar(dispositivo, await _corpo(req)),
+        );
+      }
+      if (req.method == 'POST' && caminho == 'v1/atualizacao') {
+        return _binario(await central.infoAtualizacao(dispositivo));
+      }
+      if (req.method == 'GET' && caminho == 'v1/atualizacao/apk') {
+        final apk = await central.apkParaCelular(dispositivo);
+        if (apk == null) return Response.notFound('Sem atualização no PC.');
+        return Response.ok(
+          File(apk.caminho).openRead(),
+          headers: {
+            'content-type': 'application/vnd.android.package-archive',
+            'content-length': '${apk.tamanho}',
+          },
         );
       }
       final arquivo = RegExp(r'^v1/arquivos/([0-9a-f]{64})\.?([a-z0-9]*)$')

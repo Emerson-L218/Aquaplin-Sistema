@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pasta onde o app guarda a versão nova baixada do PC (para instalar). -->
+<paths>
+    <files-path name="atualizacoes" path="atualizacoes/" />
+</paths>

@@ -151,6 +151,12 @@ const List<DescritorModulo> modulosRegistrados = [
         permissao: P.dispositivosGerenciar,
         situacao: SituacaoModulo.disponivel,
       ),
+      ItemMenu(
+        codigo: 'config.atualizacao',
+        rotulo: 'Atualização do sistema',
+        permissao: P.configuracoesGerais,
+        situacao: SituacaoModulo.disponivel,
+      ),
     ],
   ),
   // Módulos de etapas futuras: registrados, mas fora do menu.
