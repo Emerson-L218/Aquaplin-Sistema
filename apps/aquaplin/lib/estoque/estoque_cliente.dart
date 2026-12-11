@@ -94,7 +94,7 @@ class _SecaoEstoqueState extends ConsumerState<SecaoEstoque> {
   }
 
   Future<void> _lancar(
-    TipoLancamento tipo, {
+    TipoLancamentoEstoque tipo, {
     ProdutoComCategoria? produto,
   }) async {
     final r = await showDialog<Object>(
@@ -115,7 +115,7 @@ class _SecaoEstoqueState extends ConsumerState<SecaoEstoque> {
       );
     } else {
       await _depois(
-        tipo == TipoLancamento.saida
+        tipo == TipoLancamentoEstoque.saida
             ? 'Saída registrada.'
             : 'Entrada registrada.',
       );
@@ -198,7 +198,8 @@ class _SecaoEstoqueState extends ConsumerState<SecaoEstoque> {
                     if (sessao.pode(P.estoqueComprar))
                       OutlinedButton.icon(
                         key: const ValueKey('estoque.inicial'),
-                        onPressed: () => _lancar(TipoLancamento.estoqueInicial),
+                        onPressed: () =>
+                            _lancar(TipoLancamentoEstoque.estoqueInicial),
                         icon: const Icon(Icons.inventory_outlined, size: 18),
                         label: const Text('Estoque inicial'),
                       ),
@@ -206,7 +207,7 @@ class _SecaoEstoqueState extends ConsumerState<SecaoEstoque> {
                         sessao.pode(P.estoqueAjustar))
                       OutlinedButton.icon(
                         key: const ValueKey('estoque.saida'),
-                        onPressed: () => _lancar(TipoLancamento.saida),
+                        onPressed: () => _lancar(TipoLancamentoEstoque.saida),
                         icon: const Icon(Icons.outbox_outlined, size: 18),
                         label: const Text('Lançar saída'),
                       ),
@@ -214,7 +215,7 @@ class _SecaoEstoqueState extends ConsumerState<SecaoEstoque> {
                         sessao.pode(P.estoqueAjustar))
                       OutlinedButton.icon(
                         key: const ValueKey('estoque.entrada'),
-                        onPressed: () => _lancar(TipoLancamento.entrada),
+                        onPressed: () => _lancar(TipoLancamentoEstoque.entrada),
                         icon: const Icon(
                           Icons.move_to_inbox_outlined,
                           size: 18,

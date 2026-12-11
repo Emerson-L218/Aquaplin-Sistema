@@ -564,6 +564,41 @@ class ServicoClientes {
     return id;
   }
 
+  /// Dia do mês em que vence a mensalidade do cliente (1 a 31; nulo volta
+  /// ao padrão, dia 10). Usado ao gerar as mensalidades no Financeiro.
+  Future<void> definirDiaVencimento(
+    String executorId,
+    String clienteId,
+    int? dia,
+  ) async {
+    await _permissoes.exigir(executorId, P.mensalidadesGerenciar);
+    if (dia != null && (dia < 1 || dia > 31)) {
+      throw ErroRegra('O dia de vencimento deve ser de 1 a 31.');
+    }
+    await _db.transaction(() async {
+      final antes = (await _ficha(clienteId)).cliente;
+      if (antes.diaVencimento == dia) return;
+      await (_db.update(
+        _db.clientes,
+      )..where((c) => c.id.equals(clienteId))).write(
+        ClientesCompanion(
+          diaVencimento: Value(dia),
+          atualizadoEm: Value(_agora()),
+          atualizadoPor: Value(executorId),
+          versao: Value(antes.versao + 1),
+        ),
+      );
+      await _auditoria.registrarAlteracoes(
+        tabela: _tabela,
+        registroId: clienteId,
+        antes: {'diaVencimento': antes.diaVencimento},
+        depois: {'diaVencimento': dia},
+        usuarioId: executorId,
+        dispositivoId: dispositivoId,
+      );
+    });
+  }
+
   Future<List<MensalidadeRow>> _mensalidades(String clienteId) =>
       (_db.select(_db.mensalidades)
             ..where(

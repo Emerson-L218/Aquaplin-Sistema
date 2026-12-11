@@ -420,7 +420,7 @@ class _DialogoCompraState extends ConsumerState<DialogoCompra> {
 // ---------------------------------------------------------------------------
 
 /// Tipo de lançamento aberto pelo diálogo.
-enum TipoLancamento { estoqueInicial, entrada, saida }
+enum TipoLancamentoEstoque { estoqueInicial, entrada, saida }
 
 /// Estoque inicial, entrada avulsa (reposição/ajuste) ou saída (aplicação,
 /// perda, vencido, ajuste). Retorna o resultado da saída (com pendência,
@@ -434,7 +434,7 @@ class DialogoLancamento extends ConsumerStatefulWidget {
   });
 
   final String clienteId;
-  final TipoLancamento tipo;
+  final TipoLancamentoEstoque tipo;
   final ProdutoComCategoria? produto;
 
   @override
@@ -470,12 +470,12 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
   }
 
   List<MotivoMovimentacao> _motivos(SessaoAtiva s) => switch (widget.tipo) {
-    TipoLancamento.estoqueInicial => [MotivoMovimentacao.estoqueInicial],
-    TipoLancamento.entrada => [
+    TipoLancamentoEstoque.estoqueInicial => [MotivoMovimentacao.estoqueInicial],
+    TipoLancamentoEstoque.entrada => [
       if (s.pode(P.estoqueComprar)) MotivoMovimentacao.reposicao,
       if (s.pode(P.estoqueAjustar)) MotivoMovimentacao.ajustePositivo,
     ],
-    TipoLancamento.saida => [
+    TipoLancamentoEstoque.saida => [
       if (s.pode(P.estoqueAplicar)) MotivoMovimentacao.aplicacao,
       if (s.pode(P.estoqueAjustar)) ...[
         MotivoMovimentacao.perda,
@@ -505,12 +505,12 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
   }
 
   String get _titulo => switch (widget.tipo) {
-    TipoLancamento.estoqueInicial => 'Estoque inicial',
-    TipoLancamento.entrada => 'Entrada avulsa',
-    TipoLancamento.saida => 'Lançar saída',
+    TipoLancamentoEstoque.estoqueInicial => 'Estoque inicial',
+    TipoLancamentoEstoque.entrada => 'Entrada avulsa',
+    TipoLancamentoEstoque.saida => 'Lançar saída',
   };
 
-  bool get _entrada => widget.tipo != TipoLancamento.saida;
+  bool get _entrada => widget.tipo != TipoLancamentoEstoque.saida;
 
   Future<void> _gravar() async {
     final p = _produto;
@@ -611,7 +611,7 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (widget.tipo == TipoLancamento.estoqueInicial)
+              if (widget.tipo == TipoLancamentoEstoque.estoqueInicial)
                 const Padding(
                   padding: EdgeInsets.only(bottom: 10),
                   child: Text(

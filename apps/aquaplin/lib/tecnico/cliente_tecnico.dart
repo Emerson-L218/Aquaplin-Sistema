@@ -91,7 +91,7 @@ class _TelaClienteTecnicoState extends ConsumerState<TelaClienteTecnico> {
       barrierDismissible: false,
       builder: (_) => DialogoLancamento(
         clienteId: widget.clienteId,
-        tipo: TipoLancamento.saida,
+        tipo: TipoLancamentoEstoque.saida,
         produto: produto,
       ),
     );

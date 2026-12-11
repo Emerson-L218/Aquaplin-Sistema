@@ -14,6 +14,11 @@ abstract final class Paginas {
   static const importarProdutos = 'produtos.importar';
   static const pendenciasEstoque = 'produtos.pendencias';
   static const relatoriosConsumo = 'relatorios.consumo';
+  static const financeiroPainel = 'financeiro.painel';
+  static const financeiroLancamentos = 'financeiro.lancamentos';
+  static const financeiroMensalidades = 'financeiro.mensalidades';
+  static const fornecedores = 'financeiro.fornecedores';
+  static const financeiroCadastros = 'financeiro.cadastros';
 }
 
 /// Página aberta na área central de trabalho.

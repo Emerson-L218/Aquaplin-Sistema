@@ -134,6 +134,7 @@ void main() {
     for (final codigo in [
       'cadastro',
       'produtos',
+      'financeiro',
       'relatorios',
       'configuracoes',
       'ajuda',
@@ -145,7 +146,6 @@ void main() {
       );
     }
     // Módulos futuros não entram no menu (sem telas fictícias).
-    expect(find.byKey(const ValueKey('menu.financeiro')), findsNothing);
     expect(find.byKey(const ValueKey('menu.agenda')), findsNothing);
   });
 
