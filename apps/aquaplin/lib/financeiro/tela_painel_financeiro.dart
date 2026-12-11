@@ -68,7 +68,10 @@ class _TelaPainelFinanceiroState extends ConsumerState<TelaPainelFinanceiro> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 SeletorMes(
                   mes: _mes,
@@ -77,7 +80,6 @@ class _TelaPainelFinanceiroState extends ConsumerState<TelaPainelFinanceiro> {
                     _carregar();
                   },
                 ),
-                const Spacer(),
                 if (sessao.pode(P.financeiroLancar)) ...[
                   OutlinedButton.icon(
                     key: const ValueKey('painel.receita'),
@@ -85,7 +87,6 @@ class _TelaPainelFinanceiroState extends ConsumerState<TelaPainelFinanceiro> {
                     icon: const Icon(Icons.add, size: 18),
                     label: const Text('Lançar receita'),
                   ),
-                  const SizedBox(width: 8),
                   OutlinedButton.icon(
                     key: const ValueKey('painel.despesa'),
                     onPressed: () => _lancar(TipoLancamento.despesa),
@@ -94,7 +95,6 @@ class _TelaPainelFinanceiroState extends ConsumerState<TelaPainelFinanceiro> {
                   ),
                 ],
                 if (sessao.pode(P.mensalidadesGerenciar)) ...[
-                  const SizedBox(width: 8),
                   OutlinedButton.icon(
                     onPressed: () => ref
                         .read(paginaAtivaProvider.notifier)

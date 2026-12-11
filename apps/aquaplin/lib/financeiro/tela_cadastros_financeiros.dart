@@ -82,39 +82,42 @@ class _TelaCadastrosFinanceirosState
         preencher: true,
         child: !_carregado
             ? const Center(child: CircularProgressIndicator())
-            : DefaultTabController(
-                length: 4,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const TabBar(
-                      isScrollable: true,
-                      tabs: [
-                        Tab(text: 'Contas e caixa'),
-                        Tab(text: 'Categorias de despesa'),
-                        Tab(text: 'Categorias de receita'),
-                        Tab(text: 'Formas de pagamento e regras'),
-                      ],
-                    ),
-                    Expanded(
-                      child: TabBarView(
-                        children: [
-                          _abaContas(s.pode(P.financeiroContas)),
-                          _abaCategorias(
-                            TipoLancamento.despesa,
-                            _catDespesa,
-                            s.pode(P.financeiroCategorias),
-                          ),
-                          _abaCategorias(
-                            TipoLancamento.receita,
-                            _catReceita,
-                            s.pode(P.financeiroCategorias),
-                          ),
-                          _abaFormas(s.pode(P.financeiroContas)),
+            : Material(
+                type: MaterialType.transparency,
+                child: DefaultTabController(
+                  length: 4,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const TabBar(
+                        isScrollable: true,
+                        tabs: [
+                          Tab(text: 'Contas e caixa'),
+                          Tab(text: 'Categorias de despesa'),
+                          Tab(text: 'Categorias de receita'),
+                          Tab(text: 'Formas de pagamento e regras'),
                         ],
                       ),
-                    ),
-                  ],
+                      Expanded(
+                        child: TabBarView(
+                          children: [
+                            _abaContas(s.pode(P.financeiroContas)),
+                            _abaCategorias(
+                              TipoLancamento.despesa,
+                              _catDespesa,
+                              s.pode(P.financeiroCategorias),
+                            ),
+                            _abaCategorias(
+                              TipoLancamento.receita,
+                              _catReceita,
+                              s.pode(P.financeiroCategorias),
+                            ),
+                            _abaFormas(s.pode(P.financeiroContas)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
       ),

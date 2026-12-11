@@ -133,42 +133,46 @@ class _TelaMensalidadesMesState extends ConsumerState<TelaMensalidadesMes> {
                         'mensalidade na ficha do cliente (aba Dados).',
                       ),
                     )
-                  : ListView(
-                      children: [
-                        for (final p in previa)
-                          CheckboxListTile(
-                            key: ValueKey('mensalidade.${p.cliente.codigo}'),
-                            dense: true,
-                            value:
-                                p.jaGerada || _marcados.contains(p.cliente.id),
-                            onChanged: p.jaGerada
-                                ? null
-                                : (v) => setState(() {
-                                    if (v == true) {
-                                      _marcados.add(p.cliente.id);
-                                    } else {
-                                      _marcados.remove(p.cliente.id);
-                                    }
-                                  }),
-                            title: Text(
-                              '${p.cliente.nome} '
-                              '(${formatarCodigoCliente(p.cliente.codigo)})',
-                            ),
-                            subtitle: Text(
-                              'Vence ${formatarData(p.vencimento)}'
-                              '${p.jaGerada ? ' · já gerada' : ''}',
-                            ),
-                            secondary: Text(
-                              formatarDinheiro(p.valor),
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: p.jaGerada
-                                    ? CoresAquaplin.textoSecundario
-                                    : CoresAquaplin.sucesso,
+                  : Material(
+                      type: MaterialType.transparency,
+                      child: ListView(
+                        children: [
+                          for (final p in previa)
+                            CheckboxListTile(
+                              key: ValueKey('mensalidade.${p.cliente.codigo}'),
+                              dense: true,
+                              value:
+                                  p.jaGerada ||
+                                  _marcados.contains(p.cliente.id),
+                              onChanged: p.jaGerada
+                                  ? null
+                                  : (v) => setState(() {
+                                      if (v == true) {
+                                        _marcados.add(p.cliente.id);
+                                      } else {
+                                        _marcados.remove(p.cliente.id);
+                                      }
+                                    }),
+                              title: Text(
+                                '${p.cliente.nome} '
+                                '(${formatarCodigoCliente(p.cliente.codigo)})',
+                              ),
+                              subtitle: Text(
+                                'Vence ${formatarData(p.vencimento)}'
+                                '${p.jaGerada ? ' · já gerada' : ''}',
+                              ),
+                              secondary: Text(
+                                formatarDinheiro(p.valor),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: p.jaGerada
+                                      ? CoresAquaplin.textoSecundario
+                                      : CoresAquaplin.sucesso,
+                                ),
                               ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
             ),
             const Divider(),

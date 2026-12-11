@@ -113,54 +113,57 @@ class _TelaFornecedoresState extends ConsumerState<TelaFornecedores> {
                   label: const Text('Novo'),
                 ),
               ],
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextField(
-                    controller: _texto,
-                    decoration: const InputDecoration(
-                      labelText: 'Procurar',
-                      hintText: 'Nome, CNPJ, telefone ou código',
-                      suffixIcon: Icon(Icons.search, size: 18),
+              child: Material(
+                type: MaterialType.transparency,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: _texto,
+                      decoration: const InputDecoration(
+                        labelText: 'Procurar',
+                        hintText: 'Nome, CNPJ, telefone ou código',
+                        suffixIcon: Icon(Icons.search, size: 18),
+                      ),
+                      onChanged: (_) => _carregar(),
                     ),
-                    onChanged: (_) => _carregar(),
-                  ),
-                  CheckboxListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Mostrar arquivados'),
-                    value: _arquivados,
-                    onChanged: (v) {
-                      _arquivados = v ?? false;
-                      _carregar();
-                    },
-                  ),
-                  Expanded(
-                    child: lista == null
-                        ? const Center(child: CircularProgressIndicator())
-                        : lista.isEmpty
-                        ? const Center(child: Text('Nenhum fornecedor.'))
-                        : ListView(
-                            children: [
-                              for (final f in lista)
-                                ListTile(
-                                  dense: true,
-                                  selected: _aberto?.id == f.id,
-                                  title: Text(f.nome),
-                                  subtitle: Text(
-                                    [
-                                      formatarCodigoFornecedor(f.codigo),
-                                      if (f.documento != null)
-                                        formatarDocumento(f.documento),
-                                      if (f.arquivadoEm != null) 'arquivado',
-                                    ].join(' · '),
+                    CheckboxListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Mostrar arquivados'),
+                      value: _arquivados,
+                      onChanged: (v) {
+                        _arquivados = v ?? false;
+                        _carregar();
+                      },
+                    ),
+                    Expanded(
+                      child: lista == null
+                          ? const Center(child: CircularProgressIndicator())
+                          : lista.isEmpty
+                          ? const Center(child: Text('Nenhum fornecedor.'))
+                          : ListView(
+                              children: [
+                                for (final f in lista)
+                                  ListTile(
+                                    dense: true,
+                                    selected: _aberto?.id == f.id,
+                                    title: Text(f.nome),
+                                    subtitle: Text(
+                                      [
+                                        formatarCodigoFornecedor(f.codigo),
+                                        if (f.documento != null)
+                                          formatarDocumento(f.documento),
+                                        if (f.arquivadoEm != null) 'arquivado',
+                                      ].join(' · '),
+                                    ),
+                                    onTap: () => _abrir(f),
                                   ),
-                                  onTap: () => _abrir(f),
-                                ),
-                            ],
-                          ),
-                  ),
-                ],
+                              ],
+                            ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -186,7 +189,12 @@ class _TelaFornecedoresState extends ConsumerState<TelaFornecedores> {
                   ),
                 ],
               ],
-              child: _aberto == null ? const SizedBox() : _ficha(_aberto!),
+              child: _aberto == null
+                  ? const SizedBox()
+                  : Material(
+                      type: MaterialType.transparency,
+                      child: _ficha(_aberto!),
+                    ),
             ),
           ),
         ],
@@ -220,39 +228,42 @@ class _TelaFornecedoresState extends ConsumerState<TelaFornecedores> {
                   'em aberto ${formatarDinheiro(aberto)}',
               child: lancs.isEmpty
                   ? const Text('Nenhum lançamento com este fornecedor.')
-                  : Column(
-                      children: [
-                        for (final l in lancs)
-                          ListTile(
-                            dense: true,
-                            title: Text(
-                              '${formatarNumeroLancamento(l.lancamento.numero)} · '
-                              '${l.lancamento.descricao}',
+                  : Material(
+                      type: MaterialType.transparency,
+                      child: Column(
+                        children: [
+                          for (final l in lancs)
+                            ListTile(
+                              dense: true,
+                              title: Text(
+                                '${formatarNumeroLancamento(l.lancamento.numero)} · '
+                                '${l.lancamento.descricao}',
+                              ),
+                              subtitle: Text(
+                                'Parcela ${l.parcela.numero}/${l.parcela.totalParcelas}'
+                                ' · vence ${formatarData(l.parcela.vencimento)}',
+                              ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(formatarDinheiro(l.parcela.valor)),
+                                  const SizedBox(width: 8),
+                                  () {
+                                    final (t, c) = situacaoParcela(
+                                      l,
+                                      DateTime.now(),
+                                    );
+                                    return EtiquetaSituacao(t, c);
+                                  }(),
+                                ],
+                              ),
+                              onTap: () => abrirDetalheLancamento(
+                                context,
+                                l.lancamento.id,
+                              ),
                             ),
-                            subtitle: Text(
-                              'Parcela ${l.parcela.numero}/${l.parcela.totalParcelas}'
-                              ' · vence ${formatarData(l.parcela.vencimento)}',
-                            ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(formatarDinheiro(l.parcela.valor)),
-                                const SizedBox(width: 8),
-                                () {
-                                  final (t, c) = situacaoParcela(
-                                    l,
-                                    DateTime.now(),
-                                  );
-                                  return EtiquetaSituacao(t, c);
-                                }(),
-                              ],
-                            ),
-                            onTap: () => abrirDetalheLancamento(
-                              context,
-                              l.lancamento.id,
-                            ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
             ),
         ],

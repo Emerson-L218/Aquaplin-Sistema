@@ -8,8 +8,9 @@ import '../ui/formatos.dart';
 
 /// Validação de um campo de valor em reais.
 String? validarReais(String? texto, {bool obrigatorio = true}) {
-  if ((texto ?? '').trim().isEmpty)
+  if ((texto ?? '').trim().isEmpty) {
     return obrigatorio ? 'Informe o valor' : null;
+  }
   final v = lerReais(texto);
   if (v == null) return 'Só números, ex.: 250,00';
   if (v <= 0) return 'Maior que zero';
@@ -57,8 +58,9 @@ class CampoData extends StatelessWidget {
       ),
       onChanged: (_) => aoMudar?.call(),
       validator: (v) {
-        if ((v ?? '').trim().isEmpty)
+        if ((v ?? '').trim().isEmpty) {
           return obrigatorio ? 'Informe a data' : null;
+        }
         return lerData(v) == null ? 'Use dd/mm/aaaa' : null;
       },
     );
@@ -235,7 +237,12 @@ class EtiquetaSituacao extends StatelessWidget {
   if (s == SituacaoParcela.pago) {
     return (s.nomePara(l.tipo), CoresAquaplin.sucesso);
   }
-  if (l.vencida(hoje)) return ('Vencida', CoresAquaplin.erro);
+  if (l.vencida(hoje)) {
+    return (
+      s == SituacaoParcela.parcial ? 'Vencida · parte paga' : 'Vencida',
+      CoresAquaplin.erro,
+    );
+  }
   return (s.nomePara(l.tipo), CoresAquaplin.medio);
 }
 

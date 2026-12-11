@@ -378,47 +378,50 @@ class _DetalheLancamentoDialogoState
                   'Nenhum comprovante anexado.',
                   style: TextStyle(color: CoresAquaplin.textoSecundario),
                 )
-              : Column(
-                  children: [
-                    for (final c in d.comprovantes)
-                      ListTile(
-                        dense: true,
-                        leading: const Icon(Icons.receipt_long_outlined),
-                        title: Text(c.nomeOriginal),
-                        subtitle: Text(
-                          '${TipoComprovante.doCodigo(c.tipo).nome} · '
-                          '${formatarTamanho(c.tamanho)} · '
-                          '${formatarDataHora(c.criadoEm)}',
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              tooltip: 'Abrir',
-                              icon: const Icon(Icons.open_in_new, size: 18),
-                              onPressed: () => ref.read(abrirArquivoProvider)(
-                                _fin.arquivoComprovante(c).path,
-                              ),
-                            ),
-                            if (_sessao.pode(P.financeiroAprovar))
+              : Material(
+                  type: MaterialType.transparency,
+                  child: Column(
+                    children: [
+                      for (final c in d.comprovantes)
+                        ListTile(
+                          dense: true,
+                          leading: const Icon(Icons.receipt_long_outlined),
+                          title: Text(c.nomeOriginal),
+                          subtitle: Text(
+                            '${TipoComprovante.doCodigo(c.tipo).nome} · '
+                            '${formatarTamanho(c.tamanho)} · '
+                            '${formatarDataHora(c.criadoEm)}',
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
                               IconButton(
-                                tooltip: 'Remover (anexado por engano)',
-                                icon: const Icon(
-                                  Icons.delete_outline,
-                                  size: 18,
-                                ),
-                                onPressed: () => _acao(
-                                  () => _fin.removerComprovante(
-                                    _sessao.usuarioId,
-                                    c.id,
-                                  ),
-                                  'Comprovante removido.',
+                                tooltip: 'Abrir',
+                                icon: const Icon(Icons.open_in_new, size: 18),
+                                onPressed: () => ref.read(abrirArquivoProvider)(
+                                  _fin.arquivoComprovante(c).path,
                                 ),
                               ),
-                          ],
+                              if (_sessao.pode(P.financeiroAprovar))
+                                IconButton(
+                                  tooltip: 'Remover (anexado por engano)',
+                                  icon: const Icon(
+                                    Icons.delete_outline,
+                                    size: 18,
+                                  ),
+                                  onPressed: () => _acao(
+                                    () => _fin.removerComprovante(
+                                      _sessao.usuarioId,
+                                      c.id,
+                                    ),
+                                    'Comprovante removido.',
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
         ),
         const SizedBox(height: 10),
@@ -474,7 +477,7 @@ class _DetalheLancamentoDialogoState
                 child: Text('Vence ${formatarData(p.vencimento)}'),
               ),
               SizedBox(
-                width: 130,
+                width: 160,
                 child: Text('Competência ${mesAno(p.competencia)}'),
               ),
               EtiquetaSituacao(texto, cor),

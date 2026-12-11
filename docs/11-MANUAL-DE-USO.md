@@ -57,6 +57,23 @@ Abra o cliente e use as abas:
 - **Produtos › Pendências de estoque** (administrador): resolva as saídas
   maiores que o saldo.
 
+### Financeiro (administrador e gestor)
+
+- **Painel financeiro**: escolha o mês nas setas. O primeiro bloco mostra o
+  dinheiro que entrou e saiu de fato; o segundo, o que pertence ao mês
+  (mesmo sem pagar); o terceiro, o que está em aberto e vencido.
+- **Lançamentos**: botões *Lançar receita* e *Lançar despesa* no alto. Na
+  despesa, escolha a classificação (custo direto, indireto ou
+  investimento) e, embaixo, se foi paga agora, fica pendente, é parcelada
+  ou se repete todo mês. Clique numa linha para ver tudo sobre o
+  lançamento, registrar pagamentos, anexar o comprovante, corrigir ou
+  cancelar (com motivo).
+- **Gerar mensalidades do mês**: no começo do mês, confira a lista e clique
+  em *Gerar contas a receber*. O dia de vencimento de cada cliente fica na
+  ficha, ao lado da mensalidade (*mudar*).
+- **Fornecedores** e **Contas, categorias e formas de pagamento**: cadastros
+  usados nos lançamentos.
+
 ### Relatórios (administrador)
 **Relatórios › Consumo de produtos**: escolha o cliente (ou todos), o
 produto e o período do comparativo.

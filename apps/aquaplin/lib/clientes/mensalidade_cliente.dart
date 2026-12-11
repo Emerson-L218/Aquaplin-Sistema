@@ -183,7 +183,8 @@ class _BlocoMensalidadeState extends ConsumerState<BlocoMensalidade> {
                       'Vale desde ${formatarData(atual.vigenteDesde)}',
                       style: const TextStyle(fontSize: 12),
                     ),
-                  Row(
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
                         'Vence todo dia '

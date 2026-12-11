@@ -61,3 +61,25 @@ verificado, arquivo corrompido não é restaurado.
 
 Teste real feito pelo Emerson em 09/12/2026: celular conectado ao computador
 pelo Wi-Fi do escritório, login do técnico e sincronização funcionando.
+
+## Financeiro — Entrega F1 (versão 0.14.0)
+
+Testes novos: `packages/aquaplin_core/test/financeiro_test.dart` (17) e
+`apps/aquaplin/test/financeiro_widget_test.dart` (6 telas). Ao todo: núcleo
+185 testes, aplicativo 40 testes, todos passando.
+
+| Teste do pedido (item 15) | Onde é testado | Resultado |
+|---|---|---|
+| 3 — despesa manual de R$ 250,00 aparece sem extrato | `financeiro_test`: "TESTE 3"; tela: "lança despesa manual: aparece na coluna Saídas" | ✔ |
+| 4 (parte da F1) — R$ 1.200,00 em 3×: dez/jan/fev, R$ 400,00 cada, todas ligadas ao mesmo lançamento e cliente | `financeiro_test`: "compra de R$ 1.200,00 em 3x" (o cartão de crédito e a OS entram na F2 e F3) | ✔ |
+
+Também testado: centavos na última parcela (R$ 1.000,00 em 3× = 333,33 +
+333,33 + 333,34), modo "tudo no mês da compra", pagamento parcial, total e
+estorno (o estorno fica guardado), cancelamento só sem pagamentos e com
+motivo, classificação obrigatória, permissões (técnico não vê; gestor não
+aprova nem cancela; gestor não corrige lançamento de outra pessoa),
+recorrência, despesa aguardando aprovação fora dos totais mas visível,
+mensalidades do mês (dia de vencimento, dia 31 em fevereiro, reajuste no
+meio do mês, sem duplicar), comprovantes e histórico, fornecedores
+(documento único, arquivar) e atualização de um banco da versão 0.13 sem
+perder dados.
