@@ -293,6 +293,7 @@ void main() {
     final a = await criarUsuario(banco, Perfil.administrador, login: 'emerson');
     final c = await ServicoClientes(banco)
         .criar(a, const DadosCliente(nome: 'Antigo', tipo: TipoCliente.fixo));
+    await banco.customStatement('DROP TABLE mensalidades');
     for (final t in [
       'fila_sincronizacao',
       'operacoes_recebidas',
@@ -312,6 +313,9 @@ void main() {
     );
     await banco.customStatement(
       'ALTER TABLE dispositivos DROP COLUMN pareamento_expira_em',
+    );
+    await banco.customStatement(
+      'ALTER TABLE clientes DROP COLUMN dias_atendimento',
     );
     await banco.customStatement('PRAGMA user_version = 6');
     await banco.close();

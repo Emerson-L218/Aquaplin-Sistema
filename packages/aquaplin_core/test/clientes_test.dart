@@ -424,6 +424,7 @@ void main() {
     // Simula o banco da versão 0.2.0 (esquema 1, sem tabelas de clientes).
     var db = AquaplinDb(NativeDatabase(arquivo));
     final adm = await criarUsuario(db, Perfil.administrador, login: 'emerson');
+    await db.customStatement('DROP TABLE mensalidades');
     for (final t in [
       'fila_sincronizacao',
       'operacoes_recebidas',

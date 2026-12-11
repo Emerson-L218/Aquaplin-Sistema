@@ -28,6 +28,10 @@ class Clientes extends Table with ColunasPadrao {
   TextColumn get email => text().nullable()();
   TextColumn get observacoes => text().nullable()();
 
+  /// Dias da semana em que o cliente é atendido, separados por vírgula
+  /// (ex.: `SEG,QUI`). Nulo quando não informado.
+  TextColumn get diasAtendimento => text().nullable()();
+
   /// Motivo informado ao arquivar.
   TextColumn get motivoArquivamento => text().nullable()();
 
@@ -75,4 +79,22 @@ class ClienteTemporadas extends Table with ColunasPadrao {
   DateTimeColumn get ativadoEm => dateTime()();
   DateTimeColumn get encerradoEm => dateTime().nullable()();
   TextColumn get encerradoPor => text().nullable()();
+}
+
+/// Histórico de mensalidades do cliente. Cada reajuste é uma nova linha;
+/// a mensalidade atual é a de `vigente_desde` mais recente até hoje.
+/// Só administrador e gestor veem: esta tabela não vai para o celular.
+@DataClassName('MensalidadeRow')
+@TableIndex(name: 'idx_mensalidades_cliente', columns: {#clienteId})
+class Mensalidades extends Table with ColunasPadrao {
+  TextColumn get clienteId => text().references(Clientes, #id)();
+
+  /// Valor mensal em reais.
+  RealColumn get valor => real()();
+
+  /// Data a partir da qual o valor vale.
+  DateTimeColumn get vigenteDesde => dateTime()();
+
+  /// Motivo do reajuste (opcional).
+  TextColumn get motivo => text().nullable()();
 }

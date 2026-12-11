@@ -393,6 +393,7 @@ void main() {
       adm,
       const DadosCliente(nome: 'Cliente antigo', tipo: TipoCliente.fixo),
     );
+    await db.customStatement('DROP TABLE mensalidades');
     for (final t in [
       'fila_sincronizacao',
       'operacoes_recebidas',
@@ -426,6 +427,9 @@ void main() {
     );
     await db.customStatement(
       'ALTER TABLE dispositivos DROP COLUMN pareamento_expira_em',
+    );
+    await db.customStatement(
+      'ALTER TABLE clientes DROP COLUMN dias_atendimento',
     );
     await db.customStatement('PRAGMA user_version = 3');
     await db.close();
