@@ -599,11 +599,16 @@ class DialogoServico extends ConsumerStatefulWidget {
     required this.clienteId,
     required this.natureza,
     this.existente,
+    this.repetirUltimo = false,
   });
 
   final String clienteId;
   final NaturezaServico natureza;
   final ServicoDetalhe? existente;
+
+  /// Já abre preenchido com o último serviço do cliente (botão "Atendido"
+  /// da rota do dia no celular).
+  final bool repetirUltimo;
 
   @override
   ConsumerState<DialogoServico> createState() => _DialogoServicoState();
@@ -630,6 +635,12 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
   SituacaoServico _situacao = SituacaoServico.concluido;
   TipoManutencao? _tipoManutencao;
   final _equipamentoIds = <String>{};
+
+  /// Último serviço do cliente (para "Repetir último serviço").
+  ServicoDetalhe? _ultimo;
+
+  /// Muda ao repetir o último serviço: recria as listas de escolha.
+  int _versaoForm = 0;
 
   String get _executor => ref.read(sessaoProvider)!.usuarioId;
   ServicoAtendimentos get _servico => ref.read(servicoAtendimentosProvider);
@@ -681,8 +692,16 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
     final equipamentos = await ref
         .read(servicoEquipamentosProvider)
         .listar(_executor, widget.clienteId);
+    final ultimo = _novo
+        ? await _servico.ultimoServico(
+            _executor,
+            widget.clienteId,
+            natureza: widget.natureza,
+          )
+        : null;
     if (!mounted) return;
     setState(() {
+      _ultimo = ultimo;
       _tipos = tipos;
       _responsaveis = responsaveis;
       _piscinas = [
@@ -695,6 +714,57 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
       ];
       if (!_responsaveis.any((u) => u.id == _tecnicoId)) _tecnicoId = null;
       _carregando = false;
+    });
+    if (widget.repetirUltimo) {
+      if (ultimo != null) {
+        _repetir(ultimo);
+      } else if (_tipoId == null) {
+        // Sem serviço anterior: começa pela limpeza de rotina.
+        final limpeza = _tipos.where((t) => t.nome == 'Limpeza');
+        if (limpeza.isNotEmpty) setState(() => _tipoId = limpeza.first.id);
+      }
+    }
+  }
+
+  /// Preenche com o último serviço: tipo, piscina, descrição, equipamentos,
+  /// materiais e produtos com as mesmas quantidades. Data, situação e
+  /// observações ficam como estão (são de hoje).
+  void _repetir(ServicoDetalhe m) {
+    final s = m.servico;
+    final podeAplicar = ref.read(sessaoProvider)!.pode(P.estoqueAplicar);
+    setState(() {
+      if (_tipos.any((t) => t.id == s.tipoId)) _tipoId = s.tipoId;
+      if (_piscinas.any((p) => p.id == s.piscinaId)) _piscinaId = s.piscinaId;
+      _descricao.text = s.descricao ?? '';
+      _equipamentoIds
+        ..clear()
+        ..addAll([
+          for (final e in m.equipamentos)
+            if (_equipamentos.any((x) => x.id == e.id)) e.id,
+        ]);
+      for (final l in _materiais) {
+        l.dispose();
+      }
+      _materiais
+        ..clear()
+        ..addAll([
+          for (final x in m.materiais)
+            _LinhaMaterial(x.descricao, x.quantidade ?? ''),
+        ]);
+      for (final p in _produtos) {
+        p.quantidade.dispose();
+      }
+      _produtos.clear();
+      if (podeAplicar) {
+        for (final a in m.aplicacoes) {
+          if (a.estornada) continue;
+          _produtos.add(
+            _LinhaProduto(a.produto)
+              ..quantidade.text = formatarQuantidade(a.aplicacao.quantidade),
+          );
+        }
+      }
+      _versaoForm++;
     });
   }
 
@@ -834,8 +904,25 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
             : SingleChildScrollView(
                 padding: const EdgeInsets.only(top: 8),
                 child: Column(
+                  key: ValueKey('servico.form.$_versaoForm'),
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (_ultimo case final u?)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: OutlinedButton.icon(
+                            key: const ValueKey('servico.repetirUltimo'),
+                            onPressed: () => _repetir(u),
+                            icon: const Icon(Icons.replay, size: 18),
+                            label: Text(
+                              'Repetir último serviço '
+                              '(${u.tipo.nome}, ${formatarData(u.servico.data)})',
+                            ),
+                          ),
+                        ),
+                      ),
                     LinhaAdaptavel(
                       children: [
                         Expanded(

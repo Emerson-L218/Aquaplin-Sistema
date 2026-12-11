@@ -7,6 +7,7 @@ import '../dados/sincronizacao.dart';
 import '../estoque/dialogos_estoque.dart';
 import '../servicos/servicos_cliente.dart';
 import '../tema.dart';
+import '../ui/contato.dart';
 import '../ui/formatos.dart';
 
 class _DadosCliente {
@@ -156,6 +157,11 @@ class _TelaClienteTecnicoState extends ConsumerState<TelaClienteTecnico> {
                     _Linha('Endereço', _endereco(e)),
                   if (e?.referencia case final r?) _Linha('Referência', r),
                   if (c.observacoes case final o?) _Linha('Observações', o),
+                  BotoesContato(
+                    telefone: c.telefone1 ?? c.telefone2,
+                    whatsapp: c.whatsapp,
+                    endereco: e == null ? null : _enderecoMapa(e),
+                  ),
                   if (arquivado)
                     const Padding(
                       padding: EdgeInsets.only(top: 6),
@@ -360,3 +366,12 @@ String _endereco(EnderecoRow e) => [
   e.bairro,
   [e.cidade, e.uf].whereType<String>().join('/'),
 ].whereType<String>().where((t) => t.trim().isNotEmpty).join(' · ');
+
+/// Endereço no formato que os mapas entendem melhor.
+String _enderecoMapa(EnderecoRow e) => [
+  [e.logradouro, e.numero].whereType<String>().join(', '),
+  e.bairro,
+  e.cidade,
+  e.uf,
+  e.cep,
+].whereType<String>().where((t) => t.trim().isNotEmpty).join(', ');

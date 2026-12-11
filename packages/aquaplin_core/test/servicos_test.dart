@@ -57,6 +57,49 @@ void main() {
   });
   tearDown(() => db.close());
 
+  test('último serviço e atendidos do dia ignoram cancelados', () async {
+    expect(await servicos.ultimoServico(adm, cliente), isNull);
+    final hoje = DateTime.now();
+    final antigo = await servicos.registrar(
+      adm,
+      cliente,
+      DadosServico(
+        tipoId: limpeza,
+        natureza: NaturezaServico.rotina,
+        data: hoje.subtract(const Duration(days: 7)),
+        descricao: 'semana passada',
+      ),
+    );
+    await servicos.registrar(
+      adm,
+      cliente,
+      DadosServico(
+        tipoId: limpeza,
+        natureza: NaturezaServico.rotina,
+        data: hoje.subtract(const Duration(days: 1)),
+        descricao: 'cancelado',
+        situacao: SituacaoServico.cancelado,
+      ),
+    );
+    final u = await servicos.ultimoServico(adm, cliente);
+    expect(u!.id, antigo.servicoId);
+    expect(await servicos.atendidosNoDia(adm, hoje), isEmpty);
+    await servicos.registrar(
+      adm,
+      cliente,
+      DadosServico(
+        tipoId: limpeza,
+        natureza: NaturezaServico.rotina,
+        data: hoje,
+      ),
+    );
+    expect(await servicos.atendidosNoDia(adm, hoje), {cliente});
+    expect(
+      await servicos.atendidosNoDia(adm, hoje.add(const Duration(days: 1))),
+      isEmpty,
+    );
+  });
+
   test('tipos padrão do documento e criação de novos sem duplicar', () async {
     final tipos = await servicos.tipos(adm);
     expect(tipos.map((t) => t.nome), containsAll(tiposServicoPadrao));

@@ -237,8 +237,15 @@ void main() {
       await (pc.update(pc.usuarios)..where((u) => u.id.equals(tec))).write(
         const UsuariosCompanion(trocarSenha: Value(false)),
       );
-      clienteId = await ServicoClientes(pc)
-          .criar(adm, const DadosCliente(nome: 'João', tipo: TipoCliente.fixo));
+      clienteId = await ServicoClientes(pc).criar(
+        adm,
+        DadosCliente(
+          nome: 'João',
+          tipo: TipoCliente.fixo,
+          whatsapp: '(48) 99999-1234',
+          diasAtendimento: DiaSemana.values.toSet(),
+        ),
+      );
       cloro = await ServicoProdutos(pc).cadastrarManual(
         adm,
         const DadosProduto(
@@ -301,6 +308,7 @@ void main() {
     await esperar(tester);
     expect(find.text('Produtos na casa do cliente'), findsOneWidget);
     expect(find.text('5 kg'), findsOneWidget);
+    expect(find.byKey(const ValueKey('contato.whatsapp')), findsOneWidget);
     await tocarEsperando(tester, find.text('Cloro granulado – Genco'));
     await tester.enterText(
       find.byKey(const ValueKey('lancamento.quantidade')),
@@ -322,6 +330,19 @@ void main() {
     // Depois de sincronizar, o celular avisa que o PC tem app novo.
     expect(find.byKey(const ValueKey('cel.atualizacao')), findsOneWidget);
     expect(find.textContaining('v9.9.9'), findsOneWidget);
+
+    // Rota do dia: "Atendido" abre o registro pronto (limpeza) e marca.
+    await tocarEsperando(tester, find.byKey(const ValueKey('cel.soHoje')));
+    await tocarEsperando(
+      tester,
+      find.byKey(const ValueKey('cel.atendido.João')),
+    );
+    await esperar(tester);
+    await tocarEsperando(tester, find.byKey(const ValueKey('servico.salvar')));
+    await esperar(tester);
+    expect(find.byKey(const ValueKey('cel.atendido.João')), findsNothing);
+    expect(find.text('Atendido'), findsOneWidget);
+    expect(find.text('1 registro(s) aguardando envio'), findsOneWidget);
     final saldo = await tester.runAsync(
       () => ServicoEstoque(pc).saldo(adm, clienteId, cloro),
     );
@@ -1560,6 +1581,59 @@ void main() {
         );
       },
     );
+
+    testWidgets('repetir último serviço preenche tudo, até os produtos', (
+      tester,
+    ) async {
+      final db = await abrirApp(tester);
+      await preparar(tester, db);
+      await tester.runAsync(() async {
+        final adm = await (db.select(db.usuarios)).getSingle();
+        final cliente = await (db.select(db.clientes)).getSingle();
+        final produto = await (db.select(db.produtos)).getSingle();
+        final limpeza = (await ServicoAtendimentos(db).tipos(adm.id))
+            .firstWhere((t) => t.nome == 'Limpeza');
+        await ServicoAtendimentos(db).registrar(
+          adm.id,
+          cliente.id,
+          DadosServico(
+            tipoId: limpeza.id,
+            natureza: NaturezaServico.rotina,
+            data: DateTime.now().subtract(const Duration(days: 3)),
+            descricao: 'Aspiração e escovação',
+            tecnicoId: adm.id,
+          ),
+          aplicacoes: [AplicacaoDados(produtoId: produto.id, quantidade: 1.5)],
+        );
+      });
+      await abrirCliente(tester);
+      await abrirAba(tester, 'servicos');
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('servicos.novo.ROTINA')),
+      );
+      await esperar(tester);
+      expect(find.textContaining('Repetir último serviço'), findsOneWidget);
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('servico.repetirUltimo')),
+      );
+      expect(find.text('Aspiração e escovação'), findsOneWidget);
+      final qtd = tester.widget<TextField>(
+        find.byKey(const ValueKey('servico.produto.0.quantidade')),
+      );
+      expect(qtd.controller!.text, '1,5');
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('servico.salvar')),
+      );
+      await esperar(tester);
+      expect(find.text('Serviço registrado.'), findsOneWidget);
+      final apl = await tester.runAsync(
+        () => db.select(db.aplicacoesProduto).get(),
+      );
+      expect(apl!.map((a) => a.quantidade), [1.5, 1.5]);
+    });
 
     testWidgets('documentos e fotos: anexa e lista na ficha', (tester) async {
       final db = await abrirApp(
