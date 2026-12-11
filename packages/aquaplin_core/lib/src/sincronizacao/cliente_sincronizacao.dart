@@ -3,7 +3,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart';
+import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
+import 'package:path/path.dart' as p;
+
+import '../atualizacao/servico_atualizacao.dart';
 
 import '../banco/banco.dart';
 import '../servicos/servico_anexos.dart';
@@ -68,6 +72,21 @@ class EstadoSincronizacao {
   final int pendentes;
   final int rejeitadas;
   final DateTime? ultima;
+}
+
+/// Versão do app do técnico disponível no PC do escritório.
+class AtualizacaoNoPc {
+  const AtualizacaoNoPc({
+    required this.versao,
+    required this.tamanho,
+    required this.sha256,
+  });
+
+  final String versao;
+  final int tamanho;
+  final String sha256;
+
+  bool maisNovaQue(String instalada) => compararVersoes(versao, instalada) > 0;
 }
 
 /// Lado do celular: pareia com o PC, envia a fila e recebe os dados.
@@ -249,6 +268,115 @@ class ClienteSincronizacao {
     );
   }
 
+  /// Pergunta ao PC qual versão do app do técnico ele tem para entregar.
+  /// `null` se o PC ainda não baixou nenhuma.
+  Future<AtualizacaoNoPc?> verificarAtualizacao() async {
+    final (base, chave, cabecalho) = await _conexao();
+    final r = await _pedido(
+      () => _http.post(
+        base.resolve('/v1/atualizacao'),
+        headers: cabecalho,
+        body: const <int>[],
+      ),
+    );
+    final resposta =
+        ((await CifraSync.decifrarJson(r.bodyBytes, chave))! as Map)
+            .cast<String, Object?>();
+    final apk = (resposta['apk'] as Map?)?.cast<String, Object?>();
+    if (apk == null) return null;
+    return AtualizacaoNoPc(
+      versao: apk['versao']! as String,
+      tamanho: (apk['tamanho']! as num).toInt(),
+      sha256: apk['sha256']! as String,
+    );
+  }
+
+  /// Baixa do PC o app do técnico para [pasta] e confere a impressão
+  /// digital. Retorna o caminho do arquivo.
+  Future<String> baixarAtualizacao(
+    AtualizacaoNoPc a,
+    String pasta, {
+    ProgressoDownload? progresso,
+  }) async {
+    final (base, _, cabecalho) = await _conexao();
+    await Directory(pasta).create(recursive: true);
+    final destino = p.join(pasta, 'AquaPlin-Tecnico-${a.versao}.apk');
+    final arquivo = File(destino);
+    if (await arquivo.exists() &&
+        await arquivo.length() == a.tamanho &&
+        await sha256DoArquivo(destino) == a.sha256) {
+      progresso?.call(a.tamanho, a.tamanho);
+      return destino;
+    }
+    final parcial = File('$destino.parcial');
+    try {
+      final pedido = http.Request('GET', base.resolve('/v1/atualizacao/apk'))
+        ..headers.addAll(cabecalho);
+      final r = await _http.send(pedido).timeout(tempoLimite);
+      if (r.statusCode != 200) {
+        await r.stream.drain<void>();
+        throw FalhaSincronizacao(
+          'O computador não entregou a atualização (${r.statusCode}).',
+          revogado: r.statusCode == 403,
+        );
+      }
+      final saida = parcial.openWrite();
+      final coletor = _ColetorHash();
+      final hash = sha256.startChunkedConversion(coletor);
+      var recebidos = 0;
+      try {
+        await for (final parte in r.stream.timeout(tempoLimite)) {
+          saida.add(parte);
+          hash.add(parte);
+          recebidos += parte.length;
+          progresso?.call(recebidos, a.tamanho);
+        }
+      } finally {
+        await saida.close();
+        hash.close();
+      }
+      if ('${coletor.valor}' != a.sha256) {
+        throw const FalhaSincronizacao(
+          'A atualização chegou incompleta. Tente de novo.',
+        );
+      }
+      if (await arquivo.exists()) await arquivo.delete();
+      await parcial.rename(destino);
+      return destino;
+    } on TimeoutException {
+      throw const FalhaSincronizacao(
+        'O download parou. Confira o Wi-Fi do escritório e tente de novo.',
+      );
+    } on SocketException {
+      throw const FalhaSincronizacao(
+        'O Wi-Fi caiu durante o download. Tente de novo.',
+      );
+    } on http.ClientException {
+      throw const FalhaSincronizacao(
+        'O Wi-Fi caiu durante o download. Tente de novo.',
+      );
+    } finally {
+      if (await parcial.exists()) await parcial.delete();
+    }
+  }
+
+  Future<(Uri, Uint8List, Map<String, String>)> _conexao() async {
+    final endereco = await _db.lerConfiguracao(ChavesSync.endereco);
+    final dispositivo = await _db.lerConfiguracao(ChavesSync.dispositivoId);
+    final chave = await _db.lerConfiguracao(ChavesSync.chave);
+    if (endereco == null || dispositivo == null || chave == null) {
+      throw const FalhaSincronizacao(
+        'Este celular ainda não está conectado ao computador.',
+        revogado: true,
+      );
+    }
+    return (
+      Uri.parse(endereco),
+      base64Decode(chave),
+      {'x-dispositivo': dispositivo},
+    );
+  }
+
   /// Esquece o PC (para conectar de novo, ex.: depois de revogado).
   Future<void> desconectar() => _db.transaction(() async {
     for (final c in [ChavesSync.dispositivoId, ChavesSync.chave]) {
@@ -320,4 +448,12 @@ class ClienteSincronizacao {
     }
     return r;
   }
+}
+
+class _ColetorHash implements Sink<Digest> {
+  Digest? valor;
+  @override
+  void add(Digest data) => valor = data;
+  @override
+  void close() {}
 }

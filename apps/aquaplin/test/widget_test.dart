@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:aquaplin/clientes/importacao_clientes.dart';
+import 'package:aquaplin/dados/atualizacao.dart';
 import 'package:aquaplin/dados/banco_local.dart';
 import 'package:aquaplin/dados/servicos.dart';
 import 'package:aquaplin/dados/sincronizacao.dart';
@@ -13,6 +14,8 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 final hasher = HasherSenha(parametros: ParametrosArgon2.testes);
@@ -185,7 +188,7 @@ void main() {
     expect(find.byKey(const ValueKey('usuario.nome')), findsOneWidget);
     expect(find.text('${catalogoPermissoes.length}'), findsOneWidget);
     expect(find.text('Banco de dados OK'), findsOneWidget);
-    expect(find.text('v$versaoSistema'), findsOneWidget);
+    expect(find.text('v$versaoSistema'), findsWidgets);
   });
 
   testWidgets('Ajuda > Sobre abre a página com a versão', (tester) async {
@@ -247,7 +250,15 @@ void main() {
       );
       await ServicoEstoque(pc)
           .registrarEstoqueInicial(adm, clienteId, cloro, 5);
-      final central = SincronizacaoCentral(pc, pastaAnexos: pastaPc.path);
+      // O PC já tem uma versão nova do app do técnico para entregar.
+      await Directory('${pastaPc.path}/apk').create();
+      await File('${pastaPc.path}/apk/AquaPlin-Tecnico-9.9.9.apk')
+          .writeAsString('app novo');
+      final central = SincronizacaoCentral(
+        pc,
+        pastaAnexos: pastaPc.path,
+        pacotes: PacotesAtualizacao('${pastaPc.path}/apk'),
+      );
       servidor = await ServidorSincronizacao.iniciar(
         central,
         porta: 0,
@@ -308,10 +319,73 @@ void main() {
     await tocarEsperando(tester, find.byKey(const ValueKey('cel.sincronizar')));
     await esperar(tester, 30);
     expect(find.text('Tudo enviado ao escritório'), findsOneWidget);
+    // Depois de sincronizar, o celular avisa que o PC tem app novo.
+    expect(find.byKey(const ValueKey('cel.atualizacao')), findsOneWidget);
+    expect(find.textContaining('v9.9.9'), findsOneWidget);
     final saldo = await tester.runAsync(
       () => ServicoEstoque(pc).saldo(adm, clienteId, cloro),
     );
     expect(saldo, 3);
+  });
+
+  testWidgets('administrador cola a chave e vê a versão nova para instalar', (
+    tester,
+  ) async {
+    final pasta = (await tester.runAsync(
+      () => Directory.systemTemp.createTemp('aquaplin_atu_'),
+    ))!;
+    addTearDown(() => pasta.delete(recursive: true));
+    final github = MockClient((r) async {
+      if (r.headers['authorization'] != 'Bearer github_pat_teste') {
+        return http.Response('', 404);
+      }
+      if (r.url.path.endsWith('releases/latest')) {
+        return http.Response(
+          '{"tag_name":"v9.9.9-dev","published_at":"2026-12-11T10:00:00Z",'
+          '"assets":[{"name":"AquaPlin-Sistemas-Setup-9.9.9.exe","size":1,'
+          '"url":"https://api.github.com/x/1"},'
+          '{"name":"AquaPlin-Tecnico-9.9.9.apk","size":3,'
+          '"url":"https://api.github.com/x/2"}]}',
+          200,
+        );
+      }
+      return http.Response('apk', 200);
+    });
+    await abrirApp(
+      tester,
+      overrides: [
+        pastaAtualizacoesProvider.overrideWithValue(pasta.path),
+        servicoAtualizacaoProvider.overrideWithValue(
+          ServicoAtualizacao(pastaDownloads: pasta.path, cliente: github),
+        ),
+      ],
+    );
+    await tester.tap(find.byKey(const ValueKey('menu.ajuda')));
+    await tester.pumpAndSettle();
+    await tocarEsperando(
+      tester,
+      find.byKey(const ValueKey('menu.ajuda.atualizacao')),
+    );
+    expect(find.text('Atualização do sistema'), findsWidgets);
+    expect(find.text('v$versaoSistema'), findsWidgets);
+    await tester.enterText(
+      find.byKey(const ValueKey('atualizacao.chave')),
+      'github_pat_teste',
+    );
+    await tocarEsperando(
+      tester,
+      find.byKey(const ValueKey('atualizacao.salvarChave')),
+    );
+    await esperar(tester, 20);
+    expect(find.text('Há uma versão nova: v9.9.9.'), findsOneWidget);
+    expect(find.text('Baixar e instalar a v9.9.9'), findsOneWidget);
+    expect(find.text('Chave cadastrada.'), findsOneWidget);
+    // O app do técnico já ficou no PC para os celulares.
+    expect(
+      File('${pasta.path}/AquaPlin-Tecnico-9.9.9.apk').existsSync(),
+      isTrue,
+    );
+    expect(find.text('v9.9.9'), findsWidgets);
   });
 
   testWidgets('PC gera o código para conectar o celular do técnico', (

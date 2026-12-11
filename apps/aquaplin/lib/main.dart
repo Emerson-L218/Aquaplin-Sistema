@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:window_manager/window_manager.dart';
 
 import 'acesso/portao_acesso.dart';
+import 'dados/atualizacao.dart';
 import 'dados/banco_local.dart';
 import 'dados/servicos.dart';
 import 'dados/sincronizacao.dart';
@@ -78,6 +79,9 @@ Future<void> main() async {
       caminhoBancoProvider.overrideWithValue(banco.caminho),
       pastaBackupsProvider.overrideWithValue(pastaBackups),
       pastaAnexosProvider.overrideWithValue(pastaAnexos),
+      pastaAtualizacoesProvider.overrideWithValue(
+        p.join(pasta, 'atualizacoes'),
+      ),
       dispositivoIdProvider.overrideWithValue(idInstalacao),
       avisosIniciaisProvider.overrideWithValue(avisos),
       if (celular) ...overridesCelular(),
@@ -87,6 +91,13 @@ Future<void> main() async {
   // No PC: liga o servidor que recebe os celulares pelo Wi-Fi do escritório.
   if (ehDesktop) {
     unawaited(container.read(servidorSyncProvider.notifier).ligar());
+    // Procura atualização ao abrir (sem incomodar se não houver internet).
+    unawaited(
+      Future<void>.delayed(
+        const Duration(seconds: 5),
+        () => container.read(atualizacaoPcProvider.notifier).verificarAoAbrir(),
+      ),
+    );
   }
 
   runApp(

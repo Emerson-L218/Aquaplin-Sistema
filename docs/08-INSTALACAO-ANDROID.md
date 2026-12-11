@@ -12,7 +12,14 @@
 
 ## Atualizar
 
-Instale o APK novo por cima: os dados do celular são mantidos. O aplicativo
+**Pelo próprio app (a partir da versão 0.13.1):** quando o computador do
+escritório tiver uma versão nova, ao tocar em **Sincronizar** aparece
+"Nova versão do app" com o botão **Atualizar app**. O celular baixa a
+versão do computador pelo Wi-Fi (sem internet) e o Android mostra a tela
+"Atualizar". Na primeira vez, o Android pede para permitir que o AquaPlin
+instale atualizações: ligue a opção, volte e toque de novo.
+
+**Manualmente:** Instale o APK novo por cima: os dados do celular são mantidos. O aplicativo
 é assinado sempre com a mesma chave da AquaPlin; por isso o Android aceita a
 atualização.
 
