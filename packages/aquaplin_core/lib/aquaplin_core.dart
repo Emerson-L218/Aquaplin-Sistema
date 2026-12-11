@@ -17,6 +17,8 @@ export 'src/banco/tabelas_financeiro.dart';
 export 'src/banco/tabelas_produtos.dart';
 export 'src/banco/tabelas_servicos.dart';
 export 'src/clientes/cep.dart';
+export 'src/clientes/cnpj.dart';
+export 'src/clientes/sugestoes.dart';
 export 'src/clientes/importacao_clientes.dart';
 export 'src/clientes/servico_clientes.dart';
 export 'src/clientes/validacoes.dart';

@@ -11,6 +11,7 @@ import 'package:aquaplin/produtos/tela_importacao_produtos.dart';
 import 'package:aquaplin_core/aquaplin_core.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -237,8 +238,15 @@ void main() {
       await (pc.update(pc.usuarios)..where((u) => u.id.equals(tec))).write(
         const UsuariosCompanion(trocarSenha: Value(false)),
       );
-      clienteId = await ServicoClientes(pc)
-          .criar(adm, const DadosCliente(nome: 'João', tipo: TipoCliente.fixo));
+      clienteId = await ServicoClientes(pc).criar(
+        adm,
+        DadosCliente(
+          nome: 'João',
+          tipo: TipoCliente.fixo,
+          whatsapp: '(48) 99999-1234',
+          diasAtendimento: DiaSemana.values.toSet(),
+        ),
+      );
       cloro = await ServicoProdutos(pc).cadastrarManual(
         adm,
         const DadosProduto(
@@ -301,6 +309,7 @@ void main() {
     await esperar(tester);
     expect(find.text('Produtos na casa do cliente'), findsOneWidget);
     expect(find.text('5 kg'), findsOneWidget);
+    expect(find.byKey(const ValueKey('contato.whatsapp')), findsOneWidget);
     await tocarEsperando(tester, find.text('Cloro granulado – Genco'));
     await tester.enterText(
       find.byKey(const ValueKey('lancamento.quantidade')),
@@ -322,6 +331,19 @@ void main() {
     // Depois de sincronizar, o celular avisa que o PC tem app novo.
     expect(find.byKey(const ValueKey('cel.atualizacao')), findsOneWidget);
     expect(find.textContaining('v9.9.9'), findsOneWidget);
+
+    // Rota do dia: "Atendido" abre o registro pronto (limpeza) e marca.
+    await tocarEsperando(tester, find.byKey(const ValueKey('cel.soHoje')));
+    await tocarEsperando(
+      tester,
+      find.byKey(const ValueKey('cel.atendido.João')),
+    );
+    await esperar(tester);
+    await tocarEsperando(tester, find.byKey(const ValueKey('servico.salvar')));
+    await esperar(tester);
+    expect(find.byKey(const ValueKey('cel.atendido.João')), findsNothing);
+    expect(find.text('Atendido'), findsOneWidget);
+    expect(find.text('1 registro(s) aguardando envio'), findsOneWidget);
     final saldo = await tester.runAsync(
       () => ServicoEstoque(pc).saldo(adm, clienteId, cloro),
     );
@@ -602,6 +624,110 @@ void main() {
         );
       }))!;
     }
+
+    testWidgets('F2 abre cadastro novo, CNPJ preenche e cidade sugere', (
+      tester,
+    ) async {
+      final db = await abrirApp(
+        tester,
+        overrides: [
+          servicoCnpjProvider.overrideWithValue(
+            ServicoCnpj(
+              buscar: (_) async =>
+                  '{"razao_social":"PISCINAS SOL LTDA","nome_fantasia":"SOL",'
+                  '"ddd_telefone_1":"4833334444","cep":"88130000",'
+                  '"logradouro":"RUA DAS FLORES","numero":"100",'
+                  '"bairro":"CENTRO","municipio":"Palhoça","uf":"SC"}',
+            ),
+          ),
+        ],
+      );
+      await tester.runAsync(() async {
+        final adm = await (db.select(db.usuarios)).getSingle();
+        await ServicoClientes(db).criar(
+          adm.id,
+          const DadosCliente(
+            nome: 'Antigo',
+            tipo: TipoCliente.fixo,
+            cep: '88130000',
+            cidade: 'Florianópolis',
+          ),
+        );
+      });
+      await tester.sendKeyEvent(LogicalKeyboardKey.f2);
+      await esperar(tester);
+      expect(find.text('Cadastro de Cliente — novo'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('ficha.documento')),
+        '11.222.333/0001-81',
+      );
+      await esperar(tester, 5);
+      expect(find.text('PISCINAS SOL LTDA'), findsOneWidget);
+      expect(find.text('RUA DAS FLORES'), findsOneWidget);
+      expect(find.text('Palhoça'), findsOneWidget);
+      expect(find.byKey(const ValueKey('ficha.mensagemCnpj')), findsOneWidget);
+
+      // Cidade: ao digitar, aparece o que já foi usado antes.
+      await tester.enterText(
+        find.byKey(const ValueKey('ficha.cidade')),
+        'flor',
+      );
+      await esperar(tester, 5);
+      await tester.tap(find.byKey(const ValueKey('sugestao.Florianópolis')));
+      await tester.pumpAndSettle();
+      final cidade = tester.widget<TextFormField>(
+        find.byKey(const ValueKey('ficha.cidade')),
+      );
+      expect(cidade.controller!.text, 'Florianópolis');
+    });
+
+    testWidgets('reajuste em lote mostra a prévia e grava o histórico', (
+      tester,
+    ) async {
+      final db = await abrirApp(tester);
+      await tester.runAsync(() async {
+        final adm = await (db.select(db.usuarios)).getSingle();
+        final s = ServicoClientes(db);
+        for (final (nome, valor) in [('Ana', 200.0), ('Bia', 300.0)]) {
+          final id = await s.criar(
+            adm.id,
+            DadosCliente(nome: nome, tipo: TipoCliente.fixo),
+          );
+          await s.reajustarMensalidade(
+            adm.id,
+            id,
+            valor: valor,
+            vigenteDesde: DateTime(2026, 1, 1),
+          );
+        }
+      });
+      await abrirListaClientes(tester);
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('clientes.reajusteLote')),
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('lote.percentual')),
+        '10',
+      );
+      await tocarEsperando(tester, find.byKey(const ValueKey('lote.calcular')));
+      expect(find.text('R\$ 200,00 → R\$ 220,00'), findsOneWidget);
+      expect(
+        find.text('2 cliente(s). Total por mês: R\$ 500,00 → R\$ 550,00.'),
+        findsOneWidget,
+      );
+      // Tira a Bia do reajuste.
+      await tester.tap(find.byKey(const ValueKey('lote.cliente.Bia')));
+      await tester.pumpAndSettle();
+      await tocarEsperando(tester, find.byKey(const ValueKey('lote.aplicar')));
+      expect(
+        find.text('Mensalidade reajustada em 1 cliente(s).'),
+        findsOneWidget,
+      );
+      final ms = await tester.runAsync(() => db.select(db.mensalidades).get());
+      expect(ms!.map((m) => m.valor).toList()..sort(), [200, 220, 300]);
+      expect(ms.firstWhere((m) => m.valor == 220).motivo, 'Reajuste de 10%');
+    });
 
     testWidgets('cadastra cliente fixo com endereço pelo CEP', (tester) async {
       final db = await abrirApp(tester);
@@ -1560,6 +1686,59 @@ void main() {
         );
       },
     );
+
+    testWidgets('repetir último serviço preenche tudo, até os produtos', (
+      tester,
+    ) async {
+      final db = await abrirApp(tester);
+      await preparar(tester, db);
+      await tester.runAsync(() async {
+        final adm = await (db.select(db.usuarios)).getSingle();
+        final cliente = await (db.select(db.clientes)).getSingle();
+        final produto = await (db.select(db.produtos)).getSingle();
+        final limpeza = (await ServicoAtendimentos(db).tipos(adm.id))
+            .firstWhere((t) => t.nome == 'Limpeza');
+        await ServicoAtendimentos(db).registrar(
+          adm.id,
+          cliente.id,
+          DadosServico(
+            tipoId: limpeza.id,
+            natureza: NaturezaServico.rotina,
+            data: DateTime.now().subtract(const Duration(days: 3)),
+            descricao: 'Aspiração e escovação',
+            tecnicoId: adm.id,
+          ),
+          aplicacoes: [AplicacaoDados(produtoId: produto.id, quantidade: 1.5)],
+        );
+      });
+      await abrirCliente(tester);
+      await abrirAba(tester, 'servicos');
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('servicos.novo.ROTINA')),
+      );
+      await esperar(tester);
+      expect(find.textContaining('Repetir último serviço'), findsOneWidget);
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('servico.repetirUltimo')),
+      );
+      expect(find.text('Aspiração e escovação'), findsOneWidget);
+      final qtd = tester.widget<TextField>(
+        find.byKey(const ValueKey('servico.produto.0.quantidade')),
+      );
+      expect(qtd.controller!.text, '1,5');
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('servico.salvar')),
+      );
+      await esperar(tester);
+      expect(find.text('Serviço registrado.'), findsOneWidget);
+      final apl = await tester.runAsync(
+        () => db.select(db.aplicacoesProduto).get(),
+      );
+      expect(apl!.map((a) => a.quantidade), [1.5, 1.5]);
+    });
 
     testWidgets('documentos e fotos: anexa e lista na ficha', (tester) async {
       final db = await abrirApp(

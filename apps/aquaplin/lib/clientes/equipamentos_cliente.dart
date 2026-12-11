@@ -11,6 +11,7 @@ import '../servicos/manutencoes_cliente.dart';
 import '../tema.dart';
 import '../ui/formatos.dart';
 import '../ui/painel.dart';
+import '../ui/sugestoes.dart';
 
 /// Seção "Equipamentos" da ficha do cliente (Entrega 5): equipamentos em
 /// uso, os que saíram de uso, e o resumo do consumo de energia estimado.
@@ -928,6 +929,13 @@ class _DialogoEquipamentoState extends ConsumerState<DialogoEquipamento> {
   // Campos
   // -------------------------------------------------------------------------
 
+  /// Marcas já usadas em outros equipamentos (os mais comuns primeiro).
+  List<String> get _marcasUsadas =>
+      (ref.watch(sugestoesProvider(CampoSugestao.marcaEquipamento)).value ??
+              const <String>[])
+          .take(15)
+          .toList();
+
   Widget _campo(
     String chave,
     String rotulo, {
@@ -1073,7 +1081,14 @@ class _DialogoEquipamentoState extends ConsumerState<DialogoEquipamento> {
           aoMudar: (v) => _piscinaId = v,
         ),
         _campo('nome', 'Nome do equipamento', dica: 'Ex.: Motobomba 1/2 CV'),
-        _linha([_campo('marca', 'Marca'), _campo('modelo', 'Modelo')]),
+        _linha([
+          _campo(
+            'marca',
+            'Marca',
+            sugestoes: _marcasUsadas.isEmpty ? null : _marcasUsadas,
+          ),
+          _campo('modelo', 'Modelo'),
+        ]),
         _linha([
           _campo('numeroSerie', 'Número de série'),
           _campo(

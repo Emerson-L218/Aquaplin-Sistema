@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../dados/servicos.dart';
 import '../tema.dart';
 import '../ui/formatos.dart';
+import '../ui/sugestoes.dart';
 import 'seletor_produto.dart';
 
 /// Lê um campo de quantidade/valor; devolve a mensagem de erro (ou null).
@@ -285,11 +286,16 @@ class _DialogoCompraState extends ConsumerState<DialogoCompra> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: TextField(
-                      key: const ValueKey('compra.fornecedor'),
+                    child: ComSugestoes(
+                      campo: CampoSugestao.fornecedor,
                       controller: _fornecedor,
-                      decoration: const InputDecoration(
-                        labelText: 'Fornecedor / loja',
+                      construir: (foco) => TextField(
+                        key: const ValueKey('compra.fornecedor'),
+                        controller: _fornecedor,
+                        focusNode: foco,
+                        decoration: const InputDecoration(
+                          labelText: 'Fornecedor / loja',
+                        ),
                       ),
                     ),
                   ),

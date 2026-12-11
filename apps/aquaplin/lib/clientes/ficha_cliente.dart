@@ -10,6 +10,7 @@ import '../shell/estado_shell.dart';
 import '../tema.dart';
 import '../ui/formatos.dart';
 import '../ui/painel.dart';
+import '../ui/sugestoes.dart';
 import 'equipamentos_cliente.dart';
 import 'mensalidade_cliente.dart';
 import 'piscinas_cliente.dart';
@@ -65,6 +66,9 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
   bool _buscandoCep = false;
   String? _mensagemCep;
   String _ultimoCepBuscado = '';
+  bool _buscandoCnpj = false;
+  String? _mensagemCnpj;
+  String _ultimoCnpjBuscado = '';
   Object? _erro;
 
   String get _executor => ref.read(sessaoProvider)!.usuarioId;
@@ -236,6 +240,75 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
       _mensagemCep = 'Endereço preenchido pelo CEP. Informe o número.';
     });
     _focoNumero.requestFocus();
+  }
+
+  // -------------------------------------------------------------------------
+  // CNPJ: preenche os campos vazios com os dados públicos da empresa
+  // -------------------------------------------------------------------------
+
+  Future<void> _buscarCnpj() async {
+    final cnpj = somenteDigitos(_c['documento']!.text);
+    if (cnpj.length != 14 || !cnpjValido(cnpj)) {
+      setState(() => _mensagemCnpj = 'Digite um CNPJ válido (14 números).');
+      return;
+    }
+    setState(() {
+      _buscandoCnpj = true;
+      _mensagemCnpj = null;
+      _ultimoCnpjBuscado = cnpj;
+    });
+    final r = await ref.read(servicoCnpjProvider).consultar(cnpj);
+    if (!mounted) return;
+    final d = r.dados;
+    if (d == null) {
+      setState(() {
+        _buscandoCnpj = false;
+        _mensagemCnpj = r.mensagem;
+      });
+      return;
+    }
+    var preenchidos = 0;
+    void preencher(String campo, String? valor) {
+      final c = _c[campo]!;
+      if (valor == null || valor.trim().isEmpty || c.text.trim().isNotEmpty) {
+        return;
+      }
+      c.text = valor;
+      preenchidos++;
+    }
+
+    setState(() {
+      _buscandoCnpj = false;
+      preencher('nome', d.razaoSocial);
+      preencher(
+        'telefone1',
+        d.telefone == null ? null : formatarTelefone(d.telefone),
+      );
+      preencher('email', d.email);
+      // O endereço só entra inteiro, se ainda não houver nenhum.
+      if (_c['cep']!.text.trim().isEmpty &&
+          _c['logradouro']!.text.trim().isEmpty) {
+        if (d.cep != null) {
+          _c['cep']!.text = formatarCep(d.cep);
+          _ultimoCepBuscado = d.cep!;
+          preenchidos++;
+        }
+        preencher('logradouro', d.logradouro);
+        preencher('numero', d.numero);
+        preencher('complemento', d.complemento);
+        preencher('bairro', d.bairro);
+        preencher('cidade', d.cidade);
+        preencher('uf', d.uf);
+      }
+      if (d.nomeFantasia != null && _c['observacoes']!.text.trim().isEmpty) {
+        _c['observacoes']!.text = 'Nome fantasia: ${d.nomeFantasia}';
+        preenchidos++;
+      }
+      _mensagemCnpj = preenchidos == 0
+          ? 'Empresa encontrada: ${d.razaoSocial}. Os campos já estavam '
+                'preenchidos e não foram alterados.'
+          : 'Dados de ${d.razaoSocial} preenchidos pelo CNPJ. Confira.';
+    });
   }
 
   // -------------------------------------------------------------------------
@@ -433,6 +506,19 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
   ];
 
   Widget _abaDados(SessaoAtiva sessao, bool editavel) {
+    // Ctrl+S salva o cliente (atalho de teclado do PC).
+    return CallbackShortcuts(
+      bindings: {
+        if (editavel)
+          const SingleActivator(LogicalKeyboardKey.keyS, control: true): () {
+            if (!_salvando) _salvar();
+          },
+      },
+      child: _formDados(sessao, editavel),
+    );
+  }
+
+  Widget _formDados(SessaoAtiva sessao, bool editavel) {
     return Form(
       key: _form,
       child: Column(
@@ -579,7 +665,29 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
     ValueChanged<String>? aoMudar,
     Widget? sufixo,
     String? textoAjuda,
+    CampoSugestao? sugestoes,
   }) {
+    if (sugestoes != null && foco == null) {
+      return ComSugestoes(
+        campo: sugestoes,
+        controller: _c[chave]!,
+        ativo: editavel,
+        construir: (f) => _campo(
+          chave,
+          rotulo,
+          editavel,
+          validar: validar,
+          teclado: teclado,
+          linhas: linhas,
+          dica: dica,
+          foco: f,
+          formatos: formatos,
+          aoMudar: aoMudar,
+          sufixo: sufixo,
+          textoAjuda: textoAjuda,
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: TextFormField(
@@ -589,6 +697,8 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
         focusNode: foco,
         keyboardType: teclado,
         maxLines: linhas,
+        // Enter passa para o próximo campo.
+        textInputAction: linhas == 1 ? TextInputAction.next : null,
         inputFormatters: formatos,
         onChanged: aoMudar,
         autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -634,7 +744,47 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
           editavel,
           validar: validarDocumento,
           formatos: _soDigitos,
+          aoMudar: (v) {
+            final d = somenteDigitos(v);
+            setState(() {}); // mostra/esconde o botão de busca
+            if (d.length == 14 && cnpjValido(d) && d != _ultimoCnpjBuscado) {
+              _buscarCnpj();
+            }
+          },
+          sufixo:
+              !editavel || somenteDigitos(_c['documento']!.text).length != 14
+              ? null
+              : _buscandoCnpj
+              ? const Padding(
+                  padding: EdgeInsets.all(10),
+                  child: SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                )
+              : IconButton(
+                  key: const ValueKey('ficha.buscarCnpj'),
+                  tooltip: 'Buscar dados da empresa pelo CNPJ',
+                  icon: const Icon(Icons.travel_explore, size: 18),
+                  onPressed: _buscarCnpj,
+                ),
         ),
+        if (_mensagemCnpj != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                _mensagemCnpj!,
+                key: const ValueKey('ficha.mensagemCnpj'),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: CoresAquaplin.textoSecundario,
+                ),
+              ),
+            ),
+          ),
         _linha([
           _campo(
             'telefone1',
@@ -737,8 +887,18 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
         ),
         _linha(
           [
-            _campo('bairro', 'Bairro', editavel),
-            _campo('cidade', 'Cidade', editavel),
+            _campo(
+              'bairro',
+              'Bairro',
+              editavel,
+              sugestoes: CampoSugestao.bairro,
+            ),
+            _campo(
+              'cidade',
+              'Cidade',
+              editavel,
+              sugestoes: CampoSugestao.cidade,
+            ),
             _campo(
               'uf',
               'UF',
@@ -935,7 +1095,7 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
             key: const ValueKey('ficha.salvar'),
             onPressed: _salvando ? null : _salvar,
             icon: const Icon(Icons.save_outlined, size: 18),
-            label: const Text('Salvar cliente'),
+            label: const Text('Salvar cliente (Ctrl+S)'),
           ),
         if (editavel)
           OutlinedButton.icon(

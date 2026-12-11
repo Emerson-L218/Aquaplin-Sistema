@@ -122,6 +122,80 @@ void main() {
     );
   });
 
+  group('Reajuste em lote', () {
+    test(
+      'prévia, arredondamento, pula quem já tem e grava histórico',
+      () async {
+        Future<String> cliente(String nome, double? valor) async {
+          final id = await servico.criar(
+            adm,
+            DadosCliente(nome: nome, tipo: TipoCliente.fixo),
+          );
+          if (valor != null) {
+            await servico.reajustarMensalidade(
+              adm,
+              id,
+              valor: valor,
+              vigenteDesde: DateTime(2026, 1, 1),
+            );
+          }
+          return id;
+        }
+
+        final ana = await cliente('Ana', 200);
+        final bia = await cliente('Bia', 333.33);
+        await cliente('Caio', null); // sem mensalidade: fora
+        final duda = await cliente('Duda', 150);
+        await servico.reajustarMensalidade(
+          adm,
+          duda,
+          valor: 160,
+          vigenteDesde: DateTime(2027, 1, 1),
+        );
+
+        final previa = await servico.previaReajusteEmLote(
+          adm,
+          percentual: 5,
+          vigenteDesde: DateTime(2027, 1, 1),
+        );
+        expect(previa.map((p) => p.clienteNome), ['Ana', 'Bia', 'Duda']);
+        expect(previa[0].valorNovo, 210);
+        expect(previa[1].valorNovo, 350); // 349,9965 → 350,00
+        expect(previa[2].jaTemReajuste, isTrue);
+        final inteiro = await servico.previaReajusteEmLote(
+          adm,
+          percentual: 7,
+          vigenteDesde: DateTime(2027, 1, 1),
+          arredondarReais: true,
+        );
+        expect(inteiro[0].valorNovo, 214);
+
+        expect(
+          () => servico.previaReajusteEmLote(
+            tecnico,
+            percentual: 5,
+            vigenteDesde: DateTime(2027),
+          ),
+          throwsA(isA<AcessoNegado>()),
+        );
+
+        final n = await servico.reajustarEmLote(
+          gestor,
+          previa,
+          vigenteDesde: DateTime(2027, 1, 1),
+          motivo: 'Reajuste anual 5%',
+        );
+        expect(n, 2);
+        final hist = await servico.historicoMensalidades(adm, ana);
+        expect(hist.first.valor, 210);
+        expect(hist.first.valorAnterior, 200);
+        expect(hist.first.motivo, 'Reajuste anual 5%');
+        expect((await servico.historicoMensalidades(adm, bia)), hasLength(2));
+        expect((await servico.historicoMensalidades(adm, duda)), hasLength(2));
+      },
+    );
+  });
+
   group('Mensalidade', () {
     late String cliente;
     setUp(() async {
