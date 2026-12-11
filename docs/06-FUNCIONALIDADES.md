@@ -1,6 +1,6 @@
 # Relação das funcionalidades (1ª etapa)
 
-Versão 0.13.2. Tudo abaixo está implementado **e coberto por testes
+Versão 0.13.3. Tudo abaixo está implementado **e coberto por testes
 automáticos** (ver `03-RELATORIO-DE-TESTES.md`).
 
 ## Programa do escritório (Windows)
@@ -8,7 +8,7 @@ automáticos** (ver `03-RELATORIO-DE-TESTES.md`).
 | Menu | Funcionalidade |
 |---|---|
 | Acesso | Criação do administrador no primeiro uso; login com senha (Argon2id); bloqueio de 5 min após 5 tentativas erradas; sessão expira após 12 h sem uso; troca de senha obrigatória no 1º acesso; trocar usuário |
-| Cadastro › Clientes | Clientes **fixos, temporários e avulsos**; código sequencial (CLI-000001); CPF/CNPJ, telefones, e-mail e CEP validados; endereço automático pelo CEP (ViaCEP; sem internet, preenchimento manual); aviso de cadastro parecido (telefone/nome/documento); pesquisa, filtros e paginação; arquivar e reativar com o mesmo código; temporadas de verão (temporários entram na temporada vigente ou na próxima, encerramento com confirmação do administrador); exclusão só pelo administrador e só sem histórico; **importação por planilha** (.xlsx) com prévia e aviso de repetidos; **dias de atendimento** (seg. a dom., mais de um) com filtro da lista por dia; **mensalidade com histórico de reajustes** (valor, data a partir da qual vale, motivo e quem registrou; nada é apagado) — o valor só aparece para administrador e gestor |
+| Cadastro › Clientes | Clientes **fixos, temporários e avulsos**; código sequencial (CLI-000001); CPF/CNPJ, telefones, e-mail e CEP validados; endereço automático pelo CEP (ViaCEP; sem internet, preenchimento manual); **dados da empresa pelo CNPJ** (BrasilAPI: razão social, telefone, e-mail e endereço, só nos campos vazios); **sugestões ao digitar** cidade e bairro (o que já foi usado antes); aviso de cadastro parecido (telefone/nome/documento); pesquisa, filtros e paginação; arquivar e reativar com o mesmo código; temporadas de verão (temporários entram na temporada vigente ou na próxima, encerramento com confirmação do administrador); exclusão só pelo administrador e só sem histórico; **importação por planilha** (.xlsx) com prévia e aviso de repetidos; **dias de atendimento** (seg. a dom., mais de um) com filtro da lista por dia; **mensalidade com histórico de reajustes** (valor, data a partir da qual vale, motivo e quem registrou; nada é apagado) — o valor só aparece para administrador e gestor; **reajuste de mensalidades em lote** (percentual, data, motivo, prévia cliente a cliente e arredondamento opcional; quem já tem reajuste na data fica de fora) |
 | Ficha do cliente (10 abas) | Dados · Piscinas · Equipamentos · Estoque · Compras · Serviços · Extras · Manutenções · Histórico · Documentos |
 | Piscinas | Formatos retangular, quadrada, circular e oval; profundidade mínima/máxima ou média manual; **volume calculado na hora** (m³ e litros) com a memória de cálculo; histórico de alterações |
 | Equipamentos | **Vários equipamentos/motores por cliente**; potência em W, kW ou CV; horas por dia e dias por mês; **consumo em kWh** individual e total, com custo pela tarifa; substituição guarda o antigo; histórico por equipamento (serviços e manutenções) |
@@ -19,6 +19,7 @@ automáticos** (ver `03-RELATORIO-DE-TESTES.md`).
 | Documentos e fotos | Anexos em qualquer parte da ficha; o mesmo arquivo nunca é guardado duas vezes |
 | Relatórios › Consumo de produtos | **Só administrador**: comparativo (mês, 3, 6 e 12 meses contra o período anterior), ranking de produtos, meses de maior e menor consumo, média mensal, evolução em gráfico, reposição necessária e maior variação, por cliente ou geral |
 | Configurações | Usuários e permissões (perfis + exceções por usuário); backup e restauração; dispositivos e sincronização; **atualização do sistema com um clique** (verifica no GitHub, faz backup, instala por cima e abre de novo; já baixa o app do técnico para os celulares) |
+| Atalhos do teclado | F2 cliente novo · F3 ou Ctrl+F pesquisar · F4 lista de clientes · Ctrl+S salvar o cadastro · Enter passa ao próximo campo (lista em Ajuda › Atalhos do teclado) |
 | Barra lateral e status | Pesquisa rápida de clientes, clientes ativos da temporada, usuário conectado, situação da sincronização, estado do banco e versão |
 
 ## Aplicativo do técnico (Android)

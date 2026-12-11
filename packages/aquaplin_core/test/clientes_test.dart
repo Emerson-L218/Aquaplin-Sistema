@@ -81,6 +81,85 @@ void main() {
     });
   });
 
+  group('Consulta de CNPJ', () {
+    test('lê os dados públicos da empresa (BrasilAPI)', () async {
+      Uri? pedida;
+      final s = ServicoCnpj(
+        buscar: (url) async {
+          pedida = url;
+          return '{"razao_social":"PISCINAS SOL LTDA","nome_fantasia":"SOL",'
+              '"ddd_telefone_1":"4833334444","email":"CONTATO@SOL.COM",'
+              '"cep":"88130000","descricao_tipo_de_logradouro":"RUA",'
+              '"logradouro":"DAS FLORES","numero":"100","complemento":"",'
+              '"bairro":"CENTRO","municipio":"PALHOCA","uf":"SC"}';
+        },
+      );
+      final r = await s.consultar('11.222.333/0001-81');
+      expect(
+        pedida.toString(),
+        'https://brasilapi.com.br/api/cnpj/v1/11222333000181',
+      );
+      final d = r.dados!;
+      expect(d.razaoSocial, 'PISCINAS SOL LTDA');
+      expect(d.logradouro, 'RUA DAS FLORES');
+      expect(d.email, 'contato@sol.com');
+      expect(d.complemento, isNull);
+      expect(d.cep, '88130000');
+    });
+
+    test('CNPJ inválido, inexistente ou sem internet', () async {
+      final s = ServicoCnpj(buscar: (_) async => '{"message":"não achado"}');
+      expect(
+        (await s.consultar('11.222.333/0001-00')).mensagem,
+        contains('inválido'),
+      );
+      expect(
+        (await s.consultar('11222333000181')).mensagem,
+        contains('não encontrado'),
+      );
+      final semRede = ServicoCnpj(
+        buscar: (_) async => throw const SocketException('sem rede'),
+      );
+      expect(
+        (await semRede.consultar('11222333000181')).mensagem,
+        contains('manualmente'),
+      );
+    });
+  });
+
+  group('Sugestões ao digitar', () {
+    test('mais usados primeiro, sem repetir maiúsculas/espaços', () async {
+      final db = AquaplinDb(NativeDatabase.memory());
+      addTearDown(db.close);
+      final adm = await criarUsuario(db, Perfil.administrador);
+      final s = ServicoClientes(db);
+      for (final (nome, cidade) in [
+        ('A', 'Palhoça'),
+        ('B', 'palhoça '),
+        ('C', 'Florianópolis'),
+        ('D', null),
+      ]) {
+        await s.criar(
+          adm,
+          DadosCliente(
+            nome: nome,
+            tipo: TipoCliente.fixo,
+            cidade: cidade,
+            cep: cidade == null ? null : '88130000',
+          ),
+        );
+      }
+      final v = await ServicoSugestoes(db).valores(CampoSugestao.cidade);
+      expect(v, hasLength(2));
+      expect(v.first.toLowerCase(), 'palhoça');
+      expect(v.last, 'Florianópolis');
+      expect(
+        await ServicoSugestoes(db).valores(CampoSugestao.fornecedor),
+        isEmpty,
+      );
+    });
+  });
+
   group('Clientes', () {
     late AquaplinDb db;
     late String adm;

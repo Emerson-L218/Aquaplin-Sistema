@@ -396,3 +396,264 @@ class _DialogoReajusteState extends ConsumerState<DialogoReajuste> {
     );
   }
 }
+
+/// Reajusta a mensalidade de vários clientes de uma vez (ex.: reajuste
+/// anual): percentual, data, motivo e prévia com cada cliente.
+Future<void> abrirReajusteEmLote(BuildContext context) => showDialog<void>(
+  context: context,
+  barrierDismissible: false,
+  builder: (_) => const DialogoReajusteEmLote(),
+);
+
+class DialogoReajusteEmLote extends ConsumerStatefulWidget {
+  const DialogoReajusteEmLote({super.key});
+
+  @override
+  ConsumerState<DialogoReajusteEmLote> createState() =>
+      _DialogoReajusteEmLoteState();
+}
+
+class _DialogoReajusteEmLoteState extends ConsumerState<DialogoReajusteEmLote> {
+  final _percentual = TextEditingController();
+  late final _data = TextEditingController(
+    text: formatarData(_primeiroDiaProximoMes(DateTime.now())),
+  );
+  final _motivo = TextEditingController();
+  bool _arredondar = false;
+  bool _ocupado = false;
+  String? _erro;
+  List<PreviaReajuste>? _previa;
+  final _fora = <String>{};
+
+  static DateTime _primeiroDiaProximoMes(DateTime d) =>
+      DateTime(d.year, d.month + 1, 1);
+
+  @override
+  void dispose() {
+    _percentual.dispose();
+    _data.dispose();
+    _motivo.dispose();
+    super.dispose();
+  }
+
+  double? get _pct {
+    try {
+      return lerDecimal(_percentual.text.replaceAll('%', ''));
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Future<void> _calcular() async {
+    final pct = _pct;
+    final data = lerData(_data.text);
+    if (pct == null || data == null) {
+      setState(() {
+        _erro = 'Informe o percentual (ex.: 5) e a data (dd/mm/aaaa).';
+        _previa = null;
+      });
+      return;
+    }
+    setState(() {
+      _ocupado = true;
+      _erro = null;
+    });
+    try {
+      final previa = await ref
+          .read(servicoClientesProvider)
+          .previaReajusteEmLote(
+            ref.read(sessaoProvider)!.usuarioId,
+            percentual: pct,
+            vigenteDesde: data,
+            arredondarReais: _arredondar,
+          );
+      setState(() {
+        _previa = previa;
+        _fora.clear();
+        if (_motivo.text.trim().isEmpty) {
+          _motivo.text = 'Reajuste de ${formatarQuantidade(pct)}%';
+        }
+      });
+    } on ErroRegra catch (e) {
+      setState(() => _erro = e.mensagem);
+    } finally {
+      if (mounted) setState(() => _ocupado = false);
+    }
+  }
+
+  List<PreviaReajuste> get _escolhidos => [
+    for (final p in _previa ?? const <PreviaReajuste>[])
+      if (!p.jaTemReajuste && !_fora.contains(p.clienteId)) p,
+  ];
+
+  Future<void> _aplicar() async {
+    final itens = _escolhidos;
+    if (itens.isEmpty) return;
+    setState(() => _ocupado = true);
+    try {
+      final n = await ref
+          .read(servicoClientesProvider)
+          .reajustarEmLote(
+            ref.read(sessaoProvider)!.usuarioId,
+            itens,
+            vigenteDesde: lerData(_data.text)!,
+            motivo: _motivo.text,
+          );
+      if (!mounted) return;
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Mensalidade reajustada em $n cliente(s).')),
+      );
+    } on ErroRegra catch (e) {
+      setState(() => _erro = e.mensagem);
+    } finally {
+      if (mounted) setState(() => _ocupado = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final previa = _previa;
+    final escolhidos = _escolhidos;
+    final antes = escolhidos.fold<double>(0, (s, p) => s + p.valorAtual);
+    final depois = escolhidos.fold<double>(0, (s, p) => s + p.valorNovo);
+    return AlertDialog(
+      title: const Text('Reajustar mensalidades em lote'),
+      content: SizedBox(
+        width: 640,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                SizedBox(
+                  width: 130,
+                  child: TextField(
+                    key: const ValueKey('lote.percentual'),
+                    controller: _percentual,
+                    autofocus: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Reajuste (%) *',
+                      hintText: 'Ex.: 5',
+                    ),
+                    onSubmitted: (_) => _calcular(),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                SizedBox(
+                  width: 150,
+                  child: TextField(
+                    key: const ValueKey('lote.data'),
+                    controller: _data,
+                    decoration: const InputDecoration(
+                      labelText: 'Vale a partir de *',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    key: const ValueKey('lote.motivo'),
+                    controller: _motivo,
+                    decoration: const InputDecoration(labelText: 'Motivo'),
+                  ),
+                ),
+              ],
+            ),
+            Row(
+              children: [
+                Checkbox(
+                  key: const ValueKey('lote.arredondar'),
+                  value: _arredondar,
+                  onChanged: (v) {
+                    setState(() => _arredondar = v ?? false);
+                    if (_previa != null) _calcular();
+                  },
+                ),
+                const Text('Arredondar para reais inteiros'),
+                const Spacer(),
+                OutlinedButton.icon(
+                  key: const ValueKey('lote.calcular'),
+                  onPressed: _ocupado ? null : _calcular,
+                  icon: const Icon(Icons.calculate_outlined, size: 18),
+                  label: const Text('Ver prévia'),
+                ),
+              ],
+            ),
+            if (_erro != null)
+              Text(_erro!, style: const TextStyle(color: CoresAquaplin.erro)),
+            if (previa != null) ...[
+              const SizedBox(height: 6),
+              if (previa.isEmpty)
+                const Text('Nenhum cliente com mensalidade cadastrada.')
+              else ...[
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 300),
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [
+                      for (final p in previa)
+                        CheckboxListTile(
+                          key: ValueKey('lote.cliente.${p.clienteNome}'),
+                          dense: true,
+                          controlAffinity: ListTileControlAffinity.leading,
+                          value:
+                              !p.jaTemReajuste && !_fora.contains(p.clienteId),
+                          onChanged: p.jaTemReajuste
+                              ? null
+                              : (v) => setState(
+                                  () => v == true
+                                      ? _fora.remove(p.clienteId)
+                                      : _fora.add(p.clienteId),
+                                ),
+                          title: Text('${p.codigo} · ${p.clienteNome}'),
+                          subtitle: p.jaTemReajuste
+                              ? const Text(
+                                  'Já tem valor nesta data ou depois: fica '
+                                  'de fora.',
+                                )
+                              : null,
+                          secondary: Text(
+                            '${formatarReais(p.valorAtual)} → '
+                            '${formatarReais(p.valorNovo)}',
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '${escolhidos.length} cliente(s). Total por mês: '
+                  '${formatarReais(antes)} → ${formatarReais(depois)}.',
+                  key: const ValueKey('lote.total'),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const Text(
+                  'Os valores anteriores ficam guardados no histórico de '
+                  'cada cliente.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: CoresAquaplin.textoSecundario,
+                  ),
+                ),
+              ],
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _ocupado ? null : () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          key: const ValueKey('lote.aplicar'),
+          onPressed: _ocupado || escolhidos.isEmpty ? null : _aplicar,
+          child: Text('Reajustar ${escolhidos.length} cliente(s)'),
+        ),
+      ],
+    );
+  }
+}

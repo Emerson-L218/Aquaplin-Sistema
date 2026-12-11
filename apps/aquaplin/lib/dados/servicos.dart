@@ -98,6 +98,7 @@ final servicoClientesProvider = Provider<ServicoClientes>(
 
 /// Consulta de CEP (ViaCEP). Os testes substituem por uma resposta fixa.
 final servicoCepProvider = Provider<ServicoCep>((ref) => ServicoCep());
+final servicoCnpjProvider = Provider<ServicoCnpj>((ref) => ServicoCnpj());
 
 /// Muda a cada gravação de cliente, para recarregar listas e indicadores.
 class VersaoClientes extends Notifier<int> {
