@@ -1,0 +1,398 @@
+import 'package:aquaplin_core/aquaplin_core.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../dados/servicos.dart';
+import '../tema.dart';
+import '../ui/formatos.dart';
+
+/// Mensalidade do cliente com o histórico de reajustes. Só aparece para
+/// quem tem a permissão de mensalidades (administrador e gestor).
+class BlocoMensalidade extends ConsumerStatefulWidget {
+  const BlocoMensalidade({
+    super.key,
+    required this.clienteId,
+    required this.editavel,
+  });
+
+  final String clienteId;
+  final bool editavel;
+
+  @override
+  ConsumerState<BlocoMensalidade> createState() => _BlocoMensalidadeState();
+}
+
+class _BlocoMensalidadeState extends ConsumerState<BlocoMensalidade> {
+  SituacaoMensalidade? _situacao;
+  List<ItemMensalidade> _historico = const [];
+  Object? _erro;
+
+  String get _executor => ref.read(sessaoProvider)!.usuarioId;
+  ServicoClientes get _servico => ref.read(servicoClientesProvider);
+
+  @override
+  void initState() {
+    super.initState();
+    _carregar();
+  }
+
+  Future<void> _carregar() async {
+    try {
+      final s = await _servico.mensalidade(_executor, widget.clienteId);
+      final h = await _servico.historicoMensalidades(
+        _executor,
+        widget.clienteId,
+      );
+      if (mounted) {
+        setState(() {
+          _situacao = s;
+          _historico = h;
+          _erro = null;
+        });
+      }
+    } on Object catch (e) {
+      if (mounted) setState(() => _erro = e);
+    }
+  }
+
+  Future<void> _reajustar() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => DialogoReajuste(
+        clienteId: widget.clienteId,
+        valorAtual: _situacao?.atual?.valor,
+      ),
+    );
+    if (ok == true) {
+      await _carregar();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Mensalidade registrada.')),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_erro != null) {
+      return Text(
+        'Não foi possível carregar a mensalidade: $_erro',
+        style: const TextStyle(color: CoresAquaplin.erro),
+      );
+    }
+    final s = _situacao;
+    if (s == null) {
+      return const Padding(
+        padding: EdgeInsets.all(8),
+        child: LinearProgressIndicator(),
+      );
+    }
+    final atual = s.atual;
+    final proxima = s.proxima;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Mensalidade atual',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: CoresAquaplin.textoSecundario,
+                    ),
+                  ),
+                  Text(
+                    atual == null
+                        ? 'Não informada'
+                        : formatarReais(atual.valor),
+                    key: const ValueKey('ficha.mensalidade.valor'),
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: atual == null
+                          ? CoresAquaplin.textoSecundario
+                          : CoresAquaplin.marinho,
+                    ),
+                  ),
+                  if (atual != null)
+                    Text(
+                      'Vale desde ${formatarData(atual.vigenteDesde)}',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  if (proxima != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        'Próximo valor: ${formatarReais(proxima.valor)} a '
+                        'partir de ${formatarData(proxima.vigenteDesde)}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: CoresAquaplin.marinho,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (widget.editavel)
+              FilledButton.tonalIcon(
+                key: const ValueKey('ficha.mensalidade.reajustar'),
+                onPressed: _reajustar,
+                icon: const Icon(Icons.trending_up, size: 18),
+                label: Text(s.vazia ? 'Informar mensalidade' : 'Reajustar'),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        const Text(
+          'Histórico da mensalidade',
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            color: CoresAquaplin.marinho,
+          ),
+        ),
+        const SizedBox(height: 4),
+        if (_historico.isEmpty)
+          const Text(
+            'Nenhum valor registrado ainda.',
+            style: TextStyle(
+              fontSize: 12,
+              color: CoresAquaplin.textoSecundario,
+            ),
+          )
+        else
+          for (final i in _historico) _LinhaHistorico(i),
+      ],
+    );
+  }
+}
+
+class _LinhaHistorico extends StatelessWidget {
+  const _LinhaHistorico(this.item);
+
+  final ItemMensalidade item;
+
+  @override
+  Widget build(BuildContext context) {
+    final anterior = item.valorAnterior;
+    final quem = item.usuarioNome;
+    final detalhes = [
+      'registrado em ${formatarDataHora(item.registro.criadoEm)}',
+      if (quem != null) 'por $quem',
+    ].join(' ');
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: CoresAquaplin.borda)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: 'A partir de ${formatarData(item.vigenteDesde)}: ',
+                ),
+                if (anterior != null)
+                  TextSpan(
+                    text: '${formatarReais(anterior)} → ',
+                    style: const TextStyle(
+                      color: CoresAquaplin.textoSecundario,
+                    ),
+                  ),
+                TextSpan(
+                  text: formatarReais(item.valor),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                if (anterior == null)
+                  const TextSpan(
+                    text: ' (primeiro valor)',
+                    style: TextStyle(color: CoresAquaplin.textoSecundario),
+                  ),
+              ],
+            ),
+            style: const TextStyle(fontSize: 13),
+          ),
+          Text(
+            [?item.motivo, detalhes].join(' · '),
+            style: const TextStyle(
+              fontSize: 11,
+              color: CoresAquaplin.textoSecundario,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pede o novo valor, a data a partir da qual vale e o motivo.
+class DialogoReajuste extends ConsumerStatefulWidget {
+  const DialogoReajuste({super.key, required this.clienteId, this.valorAtual});
+
+  final String clienteId;
+  final double? valorAtual;
+
+  @override
+  ConsumerState<DialogoReajuste> createState() => _DialogoReajusteState();
+}
+
+class _DialogoReajusteState extends ConsumerState<DialogoReajuste> {
+  final _form = GlobalKey<FormState>();
+  final _valor = TextEditingController();
+  final _data = TextEditingController(text: formatarData(DateTime.now()));
+  final _motivo = TextEditingController();
+  bool _salvando = false;
+  String? _erro;
+
+  @override
+  void dispose() {
+    _valor.dispose();
+    _data.dispose();
+    _motivo.dispose();
+    super.dispose();
+  }
+
+  String? _erroValor(String? texto) {
+    try {
+      final v = lerDecimal(texto ?? '');
+      if (v == null) return 'Informe o valor';
+      if (v <= 0) return 'Maior que zero';
+      return null;
+    } on FormatException {
+      return 'Só números, ex.: 280,00';
+    }
+  }
+
+  Future<void> _salvar() async {
+    if (!_form.currentState!.validate()) return;
+    setState(() {
+      _salvando = true;
+      _erro = null;
+    });
+    try {
+      await ref
+          .read(servicoClientesProvider)
+          .reajustarMensalidade(
+            ref.read(sessaoProvider)!.usuarioId,
+            widget.clienteId,
+            valor: lerDecimal(_valor.text)!,
+            vigenteDesde: lerData(_data.text)!,
+            motivo: _motivo.text,
+          );
+      if (mounted) Navigator.pop(context, true);
+    } on ErroRegra catch (e) {
+      setState(() => _erro = e.mensagem);
+    } on AcessoNegado {
+      setState(() => _erro = 'Você não tem permissão para alterar valores.');
+    } finally {
+      if (mounted) setState(() => _salvando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final atual = widget.valorAtual;
+    return AlertDialog(
+      title: Text(
+        atual == null ? 'Informar mensalidade' : 'Reajustar mensalidade',
+      ),
+      content: SizedBox(
+        width: 380,
+        child: Form(
+          key: _form,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (atual != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text('Valor atual: ${formatarReais(atual)}'),
+                ),
+              TextFormField(
+                key: const ValueKey('reajuste.valor'),
+                controller: _valor,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  labelText: 'Novo valor (R\$) *',
+                  hintText: 'Ex.: 280,00',
+                ),
+                validator: _erroValor,
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                key: const ValueKey('reajuste.data'),
+                controller: _data,
+                decoration: InputDecoration(
+                  labelText: 'Vale a partir de *',
+                  hintText: 'dd/mm/aaaa',
+                  suffixIcon: IconButton(
+                    tooltip: 'Escolher no calendário',
+                    icon: const Icon(Icons.calendar_month_outlined, size: 18),
+                    onPressed: () async {
+                      final d = await showDatePicker(
+                        context: context,
+                        initialDate: lerData(_data.text) ?? DateTime.now(),
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime.now().add(const Duration(days: 730)),
+                      );
+                      if (d != null) {
+                        setState(() => _data.text = formatarData(d));
+                      }
+                    },
+                  ),
+                ),
+                validator: (v) => lerData(v) == null ? 'Use dd/mm/aaaa' : null,
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                key: const ValueKey('reajuste.motivo'),
+                controller: _motivo,
+                decoration: const InputDecoration(
+                  labelText: 'Motivo (opcional)',
+                  hintText: 'Ex.: reajuste anual, mais visitas por semana',
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'O valor anterior fica guardado no histórico.',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: CoresAquaplin.textoSecundario,
+                ),
+              ),
+              if (_erro != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    _erro!,
+                    style: const TextStyle(color: CoresAquaplin.erro),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _salvando ? null : () => Navigator.pop(context, false),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          key: const ValueKey('reajuste.salvar'),
+          onPressed: _salvando ? null : _salvar,
+          child: const Text('Salvar'),
+        ),
+      ],
+    );
+  }
+}

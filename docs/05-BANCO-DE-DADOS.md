@@ -1,6 +1,6 @@
 # Estrutura do banco de dados
 
-Gerado automaticamente a partir do banco real (esquema 8, versão 0.11.0) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
+Gerado automaticamente a partir do banco real (esquema 9, versão 0.13.0) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
 
 ## Regras comuns
 
@@ -9,7 +9,7 @@ Gerado automaticamente a partir do banco real (esquema 8, versão 0.11.0) com `d
 - Toda alteração relevante grava a tabela `auditoria` (quem, quando, campo, valor anterior e novo).
 - Estoque é controlado por **movimentações** (entradas e saídas com lotes), nunca por alteração direta da quantidade.
 
-## Tabelas (39)
+## Tabelas (40)
 
 ### `anexos`
 
@@ -112,6 +112,7 @@ Além das colunas padrão:
 | `whatsapp` | TEXT | não |  |
 | `email` | TEXT | não |  |
 | `observacoes` | TEXT | não |  |
+| `dias_atendimento` | TEXT | não |  |
 | `motivo_arquivamento` | TEXT | não |  |
 | `indice_busca` | TEXT | sim |  |
 
@@ -290,6 +291,19 @@ Além das colunas padrão:
 | `tipo` | TEXT | sim |  |
 | `descricao` | TEXT | sim |  |
 | `observacoes` | TEXT | não |  |
+
+### `mensalidades`
+
+Histórico de mensalidades do cliente. Cada reajuste é uma nova linha; a mensalidade atual é a de `vigente_desde` mais recente até hoje. Só administrador e gestor veem: esta tabela não vai para o celular.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `cliente_id` | TEXT | sim | `clientes` |
+| `valor` | REAL | sim |  |
+| `vigente_desde` | INTEGER | sim |  |
+| `motivo` | TEXT | não |  |
 
 ### `modulos`
 

@@ -23,7 +23,7 @@
   escritório), ela aparece no celular como "registro recusado", com o motivo.
 - Tudo o que passa pelo Wi-Fi vai **cifrado** (AES-256-GCM) com uma chave
   própria de cada celular. Nada passa pela internet.
-- O celular não recebe: valores de compra, senhas dos outros usuários,
+- O celular não recebe: valores de compra, mensalidades, senhas dos outros usuários,
   auditoria, backups e as fotos que já estão no computador.
 
 ## Conectar um celular (uma vez por celular)

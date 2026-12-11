@@ -11,6 +11,7 @@ import '../tema.dart';
 import '../ui/formatos.dart';
 import '../ui/painel.dart';
 import 'equipamentos_cliente.dart';
+import 'mensalidade_cliente.dart';
 import 'piscinas_cliente.dart';
 import '../servicos/anexos.dart';
 import '../servicos/manutencoes_cliente.dart';
@@ -57,6 +58,7 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
   FichaCliente? _ficha;
   List<ItemHistorico> _historico = const [];
   TipoCliente? _tipo;
+  Set<DiaSemana> _dias = {};
   bool _tipoFaltando = false;
   bool _carregando = true;
   bool _salvando = false;
@@ -135,6 +137,7 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
 
   void _preencher(DadosCliente d) {
     _tipo = d.tipo;
+    _dias = {...?d.diasAtendimento};
     _c['nome']!.text = d.nome;
     _c['documento']!.text = formatarDocumento(d.documento);
     _c['telefone1']!.text = formatarTelefone(d.telefone1);
@@ -159,6 +162,7 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
         c.clear();
       }
       _tipo = null;
+      _dias = {};
       _tipoFaltando = false;
       _mensagemCep = null;
       _ultimoCepBuscado = '';
@@ -187,6 +191,7 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
       cidade: t('cidade'),
       uf: t('uf'),
       referencia: t('referencia'),
+      diasAtendimento: _dias,
     );
   }
 
@@ -454,6 +459,8 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
           ),
           const SizedBox(height: 10),
           _secaoClassificacao(editavel),
+          const SizedBox(height: 10),
+          _secaoAtendimento(sessao, editavel),
           const SizedBox(height: 10),
           Secao(
             titulo: 'Observações gerais',
@@ -829,6 +836,94 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
     );
   }
 
+  /// Dias de atendimento e mensalidade (o valor só para admin e gestor).
+  Widget _secaoAtendimento(SessaoAtiva sessao, bool editavel) {
+    final verValor = sessao.pode(P.mensalidadesGerenciar);
+    final dias = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Dias de atendimento',
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            color: CoresAquaplin.marinho,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final d in DiaSemana.values)
+              FilterChip(
+                key: ValueKey('ficha.dia.${d.codigo}'),
+                label: Text(d.curto),
+                tooltip: d.nome,
+                showCheckmark: false,
+                selected: _dias.contains(d),
+                selectedColor: CoresAquaplin.marinho,
+                labelStyle: TextStyle(
+                  color: _dias.contains(d) ? Colors.white : null,
+                  fontWeight: FontWeight.w600,
+                ),
+                onSelected: editavel
+                    ? (v) => setState(() {
+                        v ? _dias.add(d) : _dias.remove(d);
+                      })
+                    : null,
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          editavel
+              ? 'Marque um ou mais dias e clique em "Salvar cliente". '
+                    'O técnico vê os dias no celular.'
+              : DiaSemana.descrever(_dias),
+          style: const TextStyle(
+            fontSize: 12,
+            color: CoresAquaplin.textoSecundario,
+          ),
+        ),
+      ],
+    );
+    final ficha = _ficha;
+    final mensalidade = !verValor
+        ? null
+        : ficha == null
+        ? const Text(
+            'Salve o cliente para informar a mensalidade.',
+            style: TextStyle(color: CoresAquaplin.textoSecundario),
+          )
+        : BlocoMensalidade(
+            key: ValueKey('mensalidade.${ficha.cliente.id}'),
+            clienteId: ficha.cliente.id,
+            editavel: !ficha.arquivado,
+          );
+    return Secao(
+      titulo: verValor ? 'Atendimento e mensalidade' : 'Atendimento',
+      child: LayoutBuilder(
+        builder: (context, limites) {
+          if (mensalidade == null) return dias;
+          if (limites.maxWidth < 760) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [dias, const Divider(height: 24), mensalidade],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: dias),
+              const SizedBox(height: 120, child: VerticalDivider(width: 32)),
+              Expanded(child: mensalidade),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   Widget _botoes(SessaoAtiva sessao, bool editavel) {
     final ficha = _ficha;
     return Wrap(
@@ -952,6 +1047,7 @@ class _HistoricoAlteracoes extends StatelessWidget {
     'whatsapp': 'WhatsApp',
     'email': 'E-mail',
     'observacoes': 'Observações',
+    'dias_atendimento': 'Dias de atendimento',
     'cep': 'CEP',
     'logradouro': 'Endereço',
     'numero': 'Número',
@@ -1031,6 +1127,10 @@ class _HistoricoAlteracoes extends StatelessWidget {
       OperacaoAuditoria.arquivamento => arquivado,
       OperacaoAuditoria.restauracao => restaurado,
       OperacaoAuditoria.exclusao => excluido,
+      _ when r.campo == 'dias_atendimento' =>
+        'Dias de atendimento: '
+            '${DiaSemana.descrever(DiaSemana.lerTexto(r.valorAnterior))} → '
+            '${DiaSemana.descrever(DiaSemana.lerTexto(r.valorNovo))}',
       _ =>
         '${_nomesCampos[r.campo] ?? r.campo}: '
             '${r.valorAnterior ?? '(vazio)'} → ${r.valorNovo ?? '(vazio)'}',

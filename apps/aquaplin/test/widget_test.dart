@@ -107,8 +107,12 @@ Future<void> abrirAba(WidgetTester tester, String aba) =>
 
 /// Executa um toque que dispara trabalho assíncrono real (banco, hash).
 Future<void> tocarEsperando(WidgetTester tester, Finder alvo) async {
-  await tester.ensureVisible(alvo);
-  await tester.pumpAndSettle();
+  // Duas vezes: a primeira rolagem pode mudar a altura da tela (campos que
+  // se ajustam ao espaço), deixando o alvo ainda na borda.
+  for (var i = 0; i < 2; i++) {
+    await tester.ensureVisible(alvo);
+    await tester.pumpAndSettle();
+  }
   await tester.tap(alvo);
   for (var i = 0; i < 15; i++) {
     await tester.runAsync(
@@ -769,6 +773,109 @@ void main() {
       await abrirAba(tester, 'historico');
       expect(find.text('Cliente reativado'), findsOneWidget);
     });
+    testWidgets('dias de atendimento e mensalidade com histórico', (
+      tester,
+    ) async {
+      final db = await abrirApp(tester);
+      await criarCliente(tester, db, 'Ana Souza');
+      await criarCliente(tester, db, 'Bruno Lima');
+      await abrirListaClientes(tester);
+      await tocarEsperando(tester, find.text('Ana Souza'));
+
+      expect(find.text('Atendimento e mensalidade'), findsOneWidget);
+      expect(find.text('Não informada'), findsOneWidget);
+      for (final d in ['SEG', 'QUI']) {
+        await tester.ensureVisible(find.byKey(ValueKey('ficha.dia.$d')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(ValueKey('ficha.dia.$d')));
+        await tester.pumpAndSettle();
+      }
+      await tocarEsperando(tester, find.byKey(const ValueKey('ficha.salvar')));
+      final c = await tester.runAsync(
+        () => (db.select(
+          db.clientes,
+        )..where((c) => c.nome.equals('Ana Souza'))).getSingle(),
+      );
+      expect(c!.diasAtendimento, 'SEG,QUI');
+
+      // Primeiro valor.
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('ficha.mensalidade.reajustar')),
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('reajuste.valor')),
+        '250',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('reajuste.data')),
+        '01/01/2026',
+      );
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('reajuste.salvar')),
+      );
+      expect(find.text('R\$ 250,00'), findsWidgets);
+      expect(find.text('Reajustar'), findsOneWidget);
+
+      // Reajuste com motivo: o valor anterior fica no histórico.
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('ficha.mensalidade.reajustar')),
+      );
+      expect(find.text('Valor atual: R\$ 250,00'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('reajuste.valor')), '0');
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('reajuste.salvar')),
+      );
+      expect(find.text('Maior que zero'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('reajuste.valor')),
+        '280,50',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('reajuste.data')),
+        '01/02/2026',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('reajuste.motivo')),
+        'Reajuste anual',
+      );
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('reajuste.salvar')),
+      );
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('ficha.mensalidade.valor')))
+            .data,
+        'R\$ 280,50',
+      );
+      expect(find.textContaining('Reajuste anual'), findsOneWidget);
+      expect(find.textContaining('(primeiro valor)'), findsOneWidget);
+      expect(
+        (await tester.runAsync(() => db.select(db.mensalidades).get()))!.length,
+        2,
+      );
+
+      // Histórico de alterações mostra os dias por extenso.
+      await abrirAba(tester, 'historico');
+      expect(
+        find.text('Dias de atendimento: Não informado → Seg, Qui'),
+        findsOneWidget,
+      );
+
+      // Filtro da lista por dia.
+      await abrirListaClientes(tester);
+      await tester.tap(find.byKey(const ValueKey('clientes.filtroDia')));
+      await tester.pumpAndSettle();
+      await tocarEsperando(tester, find.text('Quinta').last);
+      expect(find.text('Ana Souza'), findsOneWidget);
+      expect(find.text('Bruno Lima'), findsNothing);
+      expect(find.text('Seg, Qui'), findsOneWidget);
+    });
+
     testWidgets('cadastra piscina com volume calculado na hora', (
       tester,
     ) async {

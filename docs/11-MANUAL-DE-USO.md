@@ -28,6 +28,15 @@ na barra lateral › **Trocar usuário**.
 
 ### Ficha do cliente
 Abra o cliente e use as abas:
+- **Dados › Atendimento e mensalidade**:
+  - marque os **dias de atendimento** (pode ser mais de um) e clique em
+    **Salvar cliente**. Na lista de clientes, o filtro **Dia de
+    atendimento** mostra só quem é atendido naquele dia;
+  - **Informar mensalidade** / **Reajustar** (administrador e gestor):
+    digite o novo valor, a data a partir da qual ele vale e, se quiser, o
+    motivo. O valor antigo fica guardado no **Histórico da mensalidade**,
+    com a data e quem registrou. Um reajuste com data futura aparece como
+    "Próximo valor" até a data chegar. O técnico **não** vê valores.
 - **Piscinas**: cadastre formato e medidas; o volume aparece na hora.
 - **Equipamentos**: cadastre motores e outros aparelhos com potência e
   horário; o consumo em kWh e o custo aparecem na hora. Para trocar um
@@ -61,7 +70,8 @@ produto e o período do comparativo.
 ## No celular do técnico
 
 1. Abra o **AquaPlin Técnico** e entre com seu login e senha.
-2. Procure o cliente e toque nele.
+2. Procure o cliente e toque nele. O botão **Atendimento de hoje** mostra
+   só os clientes marcados para o dia; a ficha mostra os dias de atendimento.
 3. **Registrar serviço**: escolha o tipo, a situação e, se usou produto,
    **Adicionar produto aplicado** com a quantidade. Salve.
 4. Para fotos: abra o serviço na lista › **Tirar foto** ou **Da galeria**.
