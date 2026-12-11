@@ -8,6 +8,7 @@ import '../tema.dart';
 import '../ui/painel.dart';
 import 'ficha_cliente.dart';
 import 'importacao_clientes.dart';
+import 'mensalidade_cliente.dart';
 
 final _paginaClientesProvider = FutureProvider.autoDispose<PaginaClientes>((
   ref,
@@ -121,6 +122,14 @@ class _ListaClientesState extends ConsumerState<_ListaClientes> {
               onPressed: () => abrirImportacaoClientes(context),
               icon: const Icon(Icons.upload_file, size: 18),
               label: const Text('Importar planilha'),
+            ),
+          if (!widget.historico && sessao.pode(P.mensalidadesGerenciar))
+            TextButton.icon(
+              key: const ValueKey('clientes.reajusteLote'),
+              style: TextButton.styleFrom(foregroundColor: Colors.white),
+              onPressed: () => abrirReajusteEmLote(context),
+              icon: const Icon(Icons.trending_up, size: 18),
+              label: const Text('Reajustar mensalidades'),
             ),
         ],
         child: Column(

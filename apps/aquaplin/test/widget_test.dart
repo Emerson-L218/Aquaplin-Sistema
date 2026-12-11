@@ -11,6 +11,7 @@ import 'package:aquaplin/produtos/tela_importacao_produtos.dart';
 import 'package:aquaplin_core/aquaplin_core.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -602,6 +603,110 @@ void main() {
         );
       }))!;
     }
+
+    testWidgets('F2 abre cadastro novo, CNPJ preenche e cidade sugere', (
+      tester,
+    ) async {
+      final db = await abrirApp(
+        tester,
+        overrides: [
+          servicoCnpjProvider.overrideWithValue(
+            ServicoCnpj(
+              buscar: (_) async =>
+                  '{"razao_social":"PISCINAS SOL LTDA","nome_fantasia":"SOL",'
+                  '"ddd_telefone_1":"4833334444","cep":"88130000",'
+                  '"logradouro":"RUA DAS FLORES","numero":"100",'
+                  '"bairro":"CENTRO","municipio":"Palhoça","uf":"SC"}',
+            ),
+          ),
+        ],
+      );
+      await tester.runAsync(() async {
+        final adm = await (db.select(db.usuarios)).getSingle();
+        await ServicoClientes(db).criar(
+          adm.id,
+          const DadosCliente(
+            nome: 'Antigo',
+            tipo: TipoCliente.fixo,
+            cep: '88130000',
+            cidade: 'Florianópolis',
+          ),
+        );
+      });
+      await tester.sendKeyEvent(LogicalKeyboardKey.f2);
+      await esperar(tester);
+      expect(find.text('Cadastro de Cliente — novo'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('ficha.documento')),
+        '11.222.333/0001-81',
+      );
+      await esperar(tester, 5);
+      expect(find.text('PISCINAS SOL LTDA'), findsOneWidget);
+      expect(find.text('RUA DAS FLORES'), findsOneWidget);
+      expect(find.text('Palhoça'), findsOneWidget);
+      expect(find.byKey(const ValueKey('ficha.mensagemCnpj')), findsOneWidget);
+
+      // Cidade: ao digitar, aparece o que já foi usado antes.
+      await tester.enterText(
+        find.byKey(const ValueKey('ficha.cidade')),
+        'flor',
+      );
+      await esperar(tester, 5);
+      await tester.tap(find.byKey(const ValueKey('sugestao.Florianópolis')));
+      await tester.pumpAndSettle();
+      final cidade = tester.widget<TextFormField>(
+        find.byKey(const ValueKey('ficha.cidade')),
+      );
+      expect(cidade.controller!.text, 'Florianópolis');
+    });
+
+    testWidgets('reajuste em lote mostra a prévia e grava o histórico', (
+      tester,
+    ) async {
+      final db = await abrirApp(tester);
+      await tester.runAsync(() async {
+        final adm = await (db.select(db.usuarios)).getSingle();
+        final s = ServicoClientes(db);
+        for (final (nome, valor) in [('Ana', 200.0), ('Bia', 300.0)]) {
+          final id = await s.criar(
+            adm.id,
+            DadosCliente(nome: nome, tipo: TipoCliente.fixo),
+          );
+          await s.reajustarMensalidade(
+            adm.id,
+            id,
+            valor: valor,
+            vigenteDesde: DateTime(2026, 1, 1),
+          );
+        }
+      });
+      await abrirListaClientes(tester);
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('clientes.reajusteLote')),
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('lote.percentual')),
+        '10',
+      );
+      await tocarEsperando(tester, find.byKey(const ValueKey('lote.calcular')));
+      expect(find.text('R\$ 200,00 → R\$ 220,00'), findsOneWidget);
+      expect(
+        find.text('2 cliente(s). Total por mês: R\$ 500,00 → R\$ 550,00.'),
+        findsOneWidget,
+      );
+      // Tira a Bia do reajuste.
+      await tester.tap(find.byKey(const ValueKey('lote.cliente.Bia')));
+      await tester.pumpAndSettle();
+      await tocarEsperando(tester, find.byKey(const ValueKey('lote.aplicar')));
+      expect(
+        find.text('Mensalidade reajustada em 1 cliente(s).'),
+        findsOneWidget,
+      );
+      final ms = await tester.runAsync(() => db.select(db.mensalidades).get());
+      expect(ms!.map((m) => m.valor).toList()..sort(), [200, 220, 300]);
+      expect(ms.firstWhere((m) => m.valor == 220).motivo, 'Reajuste de 10%');
+    });
 
     testWidgets('cadastra cliente fixo com endereço pelo CEP', (tester) async {
       final db = await abrirApp(tester);

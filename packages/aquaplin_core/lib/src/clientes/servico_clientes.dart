@@ -308,6 +308,28 @@ class ItemMensalidade {
   String? get motivo => registro.motivo;
 }
 
+/// Uma linha da prévia do reajuste em lote.
+class PreviaReajuste {
+  const PreviaReajuste({
+    required this.clienteId,
+    required this.clienteNome,
+    required this.codigo,
+    required this.valorAtual,
+    required this.valorNovo,
+    this.jaTemReajuste = false,
+  });
+
+  final String clienteId;
+  final String clienteNome;
+  final String codigo;
+  final double valorAtual;
+  final double valorNovo;
+
+  /// Já existe valor cadastrado nesta data ou depois: fica de fora para
+  /// não reajustar duas vezes.
+  final bool jaTemReajuste;
+}
+
 /// Mensalidade em vigor hoje e, se houver, um reajuste já agendado.
 class SituacaoMensalidade {
   const SituacaoMensalidade({this.atual, this.proxima});
@@ -562,6 +584,94 @@ class ServicoClientes {
       );
     });
     return id;
+  }
+
+  /// Prévia do reajuste de todas as mensalidades de uma vez: cada
+  /// cliente não arquivado com mensalidade valendo em [vigenteDesde],
+  /// com o valor novo (+[percentual]%, centavos ou reais inteiros).
+  Future<List<PreviaReajuste>> previaReajusteEmLote(
+    String executorId, {
+    required double percentual,
+    required DateTime vigenteDesde,
+    bool arredondarReais = false,
+  }) async {
+    await _permissoes.exigir(executorId, P.mensalidadesGerenciar);
+    if (percentual.isNaN || percentual <= -100 || percentual > 1000) {
+      throw ErroRegra('Informe um percentual válido (ex.: 5 ou 7,5).');
+    }
+    final dia = _dia(vigenteDesde);
+    final linhas =
+        await (_db.select(_db.mensalidades)
+              ..where((m) => m.excluidoEm.isNull())
+              ..orderBy([
+                (m) => OrderingTerm.desc(m.vigenteDesde),
+                (m) => OrderingTerm.desc(m.criadoEm),
+                (m) => OrderingTerm.desc(m.id),
+              ]))
+            .get();
+    final porCliente = <String, List<MensalidadeRow>>{};
+    for (final m in linhas) {
+      porCliente.putIfAbsent(m.clienteId, () => []).add(m);
+    }
+    final clientes =
+        await (_db.select(_db.clientes)
+              ..where(
+                (c) =>
+                    c.id.isIn(porCliente.keys) &
+                    c.excluidoEm.isNull() &
+                    c.arquivadoEm.isNull(),
+              )
+              ..orderBy([(c) => OrderingTerm.asc(c.nome)]))
+            .get();
+    final previa = <PreviaReajuste>[];
+    for (final c in clientes) {
+      final ms = porCliente[c.id]!;
+      final vigente = ms.where((m) => !m.vigenteDesde.isAfter(dia));
+      if (vigente.isEmpty) continue;
+      final atual = vigente.first.valor;
+      final bruto = atual * (1 + percentual / 100);
+      final novo = arredondarReais
+          ? bruto.roundToDouble()
+          : (bruto * 100).roundToDouble() / 100;
+      previa.add(
+        PreviaReajuste(
+          clienteId: c.id,
+          clienteNome: c.nome,
+          codigo: formatarCodigoCliente(c.codigo),
+          valorAtual: atual,
+          valorNovo: novo,
+          jaTemReajuste: ms.any((m) => !m.vigenteDesde.isBefore(dia)),
+        ),
+      );
+    }
+    return previa;
+  }
+
+  /// Grava o reajuste dos clientes escolhidos (uma linha nova de
+  /// mensalidade para cada um; os valores anteriores ficam no histórico).
+  /// Retorna quantos foram reajustados.
+  Future<int> reajustarEmLote(
+    String executorId,
+    List<PreviaReajuste> itens, {
+    required DateTime vigenteDesde,
+    String? motivo,
+  }) async {
+    await _permissoes.exigir(executorId, P.mensalidadesGerenciar);
+    var n = 0;
+    await _db.transaction(() async {
+      for (final i in itens) {
+        if (i.jaTemReajuste || i.valorNovo == i.valorAtual) continue;
+        await reajustarMensalidade(
+          executorId,
+          i.clienteId,
+          valor: i.valorNovo,
+          vigenteDesde: vigenteDesde,
+          motivo: motivo,
+        );
+        n++;
+      }
+    });
+    return n;
   }
 
   Future<List<MensalidadeRow>> _mensalidades(String clienteId) =>

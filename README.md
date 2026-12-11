@@ -10,7 +10,7 @@ mesmos identificadores.
 
 ## Situação
 
-Versão 0.13.1: atualização do sistema com um clique (PC e app do técnico); antes, na 0.13.0, dias de atendimento e mensalidade com histórico na ficha do cliente (após a Entrega 11, que concluiu a 1ª etapa) — a documentação completa está em [docs/](docs/).
+Versão 0.13.3: CNPJ preenche o cadastro, sugestões ao digitar, atalhos de teclado e reajuste de mensalidades em lote; na 0.13.1, atualização do sistema com um clique; na 0.13.0, dias de atendimento e mensalidade com histórico na ficha do cliente (após a Entrega 11, que concluiu a 1ª etapa) — a documentação completa está em [docs/](docs/).
 
 ## Estrutura
 

@@ -1,4 +1,5 @@
 import 'package:aquaplin_core/aquaplin_core.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:window_manager/window_manager.dart';
@@ -27,12 +28,38 @@ import 'pagina_sobre.dart';
 /// Janela principal da central (Windows), no layout aprovado:
 /// barra de título, barra de menus, barra lateral (sem a foto da piscina),
 /// área de trabalho e barra de status.
+/// Foco da pesquisa rápida da barra lateral (atalhos F3 e Ctrl+F).
+final _focarPesquisa = FocusNode(debugLabel: 'pesquisaRapida');
+
 class JanelaPrincipal extends ConsumerWidget {
   const JanelaPrincipal({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pagina = ref.watch(paginaAtivaProvider);
+    final sessao = ref.watch(sessaoProvider);
+    return CallbackShortcuts(
+      bindings: {
+        // F2: cadastrar cliente novo.
+        if (sessao?.pode(P.clientesEditar) ?? false)
+          const SingleActivator(LogicalKeyboardKey.f2): () {
+            ref.read(paginaAtivaProvider.notifier).abrir(Paginas.clientes);
+            ref.read(paginaAtivaProvider.notifier).abrirCliente(novoCliente);
+          },
+        // F3 ou Ctrl+F: pesquisa rápida de clientes.
+        const SingleActivator(LogicalKeyboardKey.f3):
+            _focarPesquisa.requestFocus,
+        const SingleActivator(LogicalKeyboardKey.keyF, control: true):
+            _focarPesquisa.requestFocus,
+        // F4: lista de clientes.
+        const SingleActivator(LogicalKeyboardKey.f4): () =>
+            ref.read(paginaAtivaProvider.notifier).abrir(Paginas.clientes),
+      },
+      child: FocusScope(autofocus: true, child: _scaffold(pagina)),
+    );
+  }
+
+  Widget _scaffold(String pagina) {
     return Scaffold(
       body: Column(
         children: [
@@ -342,6 +369,34 @@ class _MenuAjuda extends ConsumerWidget {
           onPressed: () =>
               ref.read(paginaAtivaProvider.notifier).abrir(Paginas.sobre),
           child: const Text('Sobre o AquaPlin Sistemas'),
+        ),
+        MenuItemButton(
+          key: const ValueKey('menu.ajuda.atalhos'),
+          leadingIcon: const Icon(Icons.keyboard_outlined, size: 16),
+          onPressed: () => showDialog<void>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('Atalhos do teclado'),
+              content: const SizedBox(
+                width: 380,
+                child: Text(
+                  'F2 — cadastrar cliente novo\n'
+                  'F3 ou Ctrl+F — pesquisar cliente\n'
+                  'F4 — lista de clientes\n'
+                  'Ctrl+S — salvar o cadastro do cliente\n'
+                  'Enter — passar para o próximo campo\n'
+                  'Tab / Shift+Tab — próximo / campo anterior',
+                ),
+              ),
+              actions: [
+                FilledButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text('Fechar'),
+                ),
+              ],
+            ),
+          ),
+          child: const Text('Atalhos do teclado'),
         ),
         if (ref.watch(sessaoProvider)?.pode(P.configuracoesGerais) ?? false)
           MenuItemButton(
@@ -843,10 +898,11 @@ class _PesquisaRapidaState extends ConsumerState<_PesquisaRapida> {
       child: TextField(
         key: const ValueKey('lateral.pesquisa'),
         controller: _texto,
+        focusNode: _focarPesquisa,
         enabled: pode,
         decoration: InputDecoration(
           prefixIcon: const Icon(Icons.search, size: 18),
-          hintText: 'Pesquisar cliente…',
+          hintText: 'Pesquisar cliente… (F3)',
           suffixIcon: _texto.text.isEmpty
               ? null
               : IconButton(

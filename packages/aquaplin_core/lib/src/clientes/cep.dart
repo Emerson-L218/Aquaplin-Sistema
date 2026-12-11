@@ -37,7 +37,7 @@ typedef BuscarUrl = Future<String> Function(Uri url);
 /// Consulta de CEP no serviço gratuito ViaCEP (https://viacep.com.br).
 class ServicoCep {
   ServicoCep({BuscarUrl? buscar, this.tempoLimite = const Duration(seconds: 6)})
-    : _buscar = buscar ?? _buscarHttp;
+    : _buscar = buscar ?? buscarHttp;
 
   final BuscarUrl _buscar;
   final Duration tempoLimite;
@@ -81,7 +81,8 @@ class ServicoCep {
     }
   }
 
-  static Future<String> _buscarHttp(Uri url) async {
+  /// Busca padrão (HTTP de verdade), também usada pela consulta de CNPJ.
+  static Future<String> buscarHttp(Uri url) async {
     final cliente = HttpClient()
       ..connectionTimeout = const Duration(seconds: 5);
     try {
