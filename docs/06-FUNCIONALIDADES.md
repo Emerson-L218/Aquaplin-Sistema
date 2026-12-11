@@ -1,6 +1,6 @@
 # Relação das funcionalidades (1ª etapa)
 
-Versão 0.13.0. Tudo abaixo está implementado **e coberto por testes
+Versão 0.13.1. Tudo abaixo está implementado **e coberto por testes
 automáticos** (ver `03-RELATORIO-DE-TESTES.md`).
 
 ## Programa do escritório (Windows)
@@ -18,7 +18,7 @@ automáticos** (ver `03-RELATORIO-DE-TESTES.md`).
 | Serviços e manutenções | Serviços de rotina e extras com tipo, data, situação, técnico, piscina, equipamentos, materiais, **produtos aplicados (descontam o estoque uma única vez)**, observações e fotos; manutenções de equipamento; histórico organizado nas abas |
 | Documentos e fotos | Anexos em qualquer parte da ficha; o mesmo arquivo nunca é guardado duas vezes |
 | Relatórios › Consumo de produtos | **Só administrador**: comparativo (mês, 3, 6 e 12 meses contra o período anterior), ranking de produtos, meses de maior e menor consumo, média mensal, evolução em gráfico, reposição necessária e maior variação, por cliente ou geral |
-| Configurações | Usuários e permissões (perfis + exceções por usuário); backup e restauração; dispositivos e sincronização |
+| Configurações | Usuários e permissões (perfis + exceções por usuário); backup e restauração; dispositivos e sincronização; **atualização do sistema com um clique** (verifica no GitHub, faz backup, instala por cima e abre de novo; já baixa o app do técnico para os celulares) |
 | Barra lateral e status | Pesquisa rápida de clientes, clientes ativos da temporada, usuário conectado, situação da sincronização, estado do banco e versão |
 
 ## Aplicativo do técnico (Android)
@@ -27,7 +27,7 @@ Conectar ao computador por código; entrar com login e senha (sem rede);
 procurar clientes (com o filtro **atendimento de hoje**); ver dados, **dias de atendimento**, endereço, piscinas, produtos na casa do
 cliente e serviços; **registrar serviço** (rotina ou extra) com produtos
 aplicados; **aplicar produto**; fotos pela câmera ou galeria; trabalhar
-**sem rede** e **sincronizar** no Wi-Fi do escritório, sem duplicar nada;
+**sem rede** e **sincronizar** no Wi-Fi do escritório, sem duplicar nada; **atualizar o app** com a versão que está no computador (botão "Atualizar app");
 ver registros recusados; atualizar usuários e senhas antes de entrar.
 
 ## Permissões por perfil (padrão)

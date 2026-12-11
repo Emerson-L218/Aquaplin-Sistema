@@ -5,9 +5,11 @@ import 'package:window_manager/window_manager.dart';
 
 import '../acesso/portao_acesso.dart';
 import '../clientes/tela_clientes.dart';
+import '../configuracoes/tela_atualizacao.dart';
 import '../configuracoes/tela_backup.dart';
 import '../configuracoes/tela_sincronizacao.dart';
 import '../configuracoes/tela_usuarios.dart';
+import '../dados/atualizacao.dart';
 import '../dados/banco_local.dart';
 import '../dados/servicos.dart';
 import '../dados/sincronizacao.dart';
@@ -51,6 +53,7 @@ class JanelaPrincipal extends ConsumerWidget {
                       Paginas.usuarios => const TelaUsuarios(),
                       Paginas.backup => const TelaBackup(),
                       Paginas.sincronizacao => const TelaSincronizacao(),
+                      Paginas.atualizacao => const TelaAtualizacao(),
                       Paginas.produtos => const TelaProdutos(),
                       Paginas.importarProdutos =>
                         const TelaImportacaoProdutos(),
@@ -340,6 +343,15 @@ class _MenuAjuda extends ConsumerWidget {
               ref.read(paginaAtivaProvider.notifier).abrir(Paginas.sobre),
           child: const Text('Sobre o AquaPlin Sistemas'),
         ),
+        if (ref.watch(sessaoProvider)?.pode(P.configuracoesGerais) ?? false)
+          MenuItemButton(
+            key: const ValueKey('menu.ajuda.atualizacao'),
+            leadingIcon: const Icon(Icons.system_update_alt, size: 16),
+            onPressed: () => ref
+                .read(paginaAtivaProvider.notifier)
+                .abrir(Paginas.atualizacao),
+            child: const Text('Verificar atualização'),
+          ),
       ],
       builder: (context, controle, _) => _BotaoBarra(
         key: const ValueKey('menu.ajuda'),
@@ -366,7 +378,10 @@ class _Notificacoes extends ConsumerWidget {
         ref.watch(contagemClientesProvider).value?.temporariosAEncerrar ?? 0;
     final temporada =
         aEncerrar > 0 && (sessao?.pode(P.clientesArquivar) ?? false);
-    final total = avisos.length + (temporada ? 1 : 0);
+    final novaVersao =
+        (sessao?.pode(P.configuracoesGerais) ?? false) &&
+        ref.watch(atualizacaoPcProvider).temNova;
+    final total = avisos.length + (temporada ? 1 : 0) + (novaVersao ? 1 : 0);
     return MenuAnchor(
       menuChildren: [
         if (temporada)
@@ -383,6 +398,25 @@ class _Notificacoes extends ConsumerWidget {
               child: Text(
                 'Fim da temporada: $aEncerrar cliente(s) temporário(s) '
                 'aguardam sua confirmação para arquivar.',
+              ),
+            ),
+          ),
+        if (novaVersao)
+          MenuItemButton(
+            key: const ValueKey('notificacoes.atualizacao'),
+            leadingIcon: const Icon(
+              Icons.system_update_alt,
+              color: CoresAquaplin.marinho,
+            ),
+            onPressed: () => ref
+                .read(paginaAtivaProvider.notifier)
+                .abrir(Paginas.atualizacao),
+            child: SizedBox(
+              width: 330,
+              child: Text(
+                'Nova versão disponível: '
+                'v${ref.watch(atualizacaoPcProvider).versao!.versao}. '
+                'Clique para atualizar.',
               ),
             ),
           ),

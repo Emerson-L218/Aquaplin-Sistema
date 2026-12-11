@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:aquaplin_core/aquaplin_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../dados/atualizacao.dart';
 import '../dados/servicos.dart';
 import '../dados/sincronizacao.dart';
 import '../tema.dart';
@@ -15,6 +18,8 @@ Future<void> sincronizarAgora(BuildContext context, WidgetRef ref) async {
   try {
     final r = await cliente.sincronizar();
     _recarregarTudo(ref);
+    // Aproveita a conexão com o PC para ver se há app novo.
+    unawaited(ref.read(atualizacaoCelularProvider.notifier).verificar());
     mensageiro.showSnackBar(
       SnackBar(
         content: Text(
@@ -367,6 +372,7 @@ class _CartaoSincronizacaoState extends ConsumerState<CartaoSincronizacao> {
                 ),
               ),
             ),
+            const _AvisoAtualizacaoApp(),
             const SizedBox(height: 6),
             const Text(
               'Use no Wi-Fi do escritório, com o programa aberto no '
@@ -392,3 +398,75 @@ String _nomeOperacao(String tipo) => switch (tipo) {
   TipoOperacao.adicionarAnexo => 'Foto',
   _ => tipo,
 };
+
+/// Aparece quando o PC tem uma versão mais nova do app do técnico.
+class _AvisoAtualizacaoApp extends ConsumerWidget {
+  const _AvisoAtualizacaoApp();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final e = ref.watch(atualizacaoCelularProvider);
+    final nova = e.disponivel;
+    if (nova == null) return const SizedBox.shrink();
+    return Container(
+      key: const ValueKey('cel.atualizacao'),
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: CoresAquaplin.claro.withValues(alpha: 0.35),
+        border: Border.all(color: CoresAquaplin.marinho),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.system_update, color: CoresAquaplin.marinho),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Nova versão do app: v${nova.versao} '
+                  '(você tem a v$versaoSistema)',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+          if (e.baixando) ...[
+            const SizedBox(height: 8),
+            const Text('Baixando do computador…'),
+            const SizedBox(height: 4),
+            LinearProgressIndicator(value: e.progresso),
+          ] else ...[
+            if (e.erro case final erro?)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  erro,
+                  style: const TextStyle(color: CoresAquaplin.erro),
+                ),
+              ),
+            if (e.aviso case final aviso?)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(aviso),
+              ),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 44,
+              child: FilledButton.icon(
+                key: const ValueKey('cel.atualizarApp'),
+                onPressed: () => ref
+                    .read(atualizacaoCelularProvider.notifier)
+                    .baixarEInstalar(),
+                icon: const Icon(Icons.download),
+                label: const Text('Atualizar app'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
