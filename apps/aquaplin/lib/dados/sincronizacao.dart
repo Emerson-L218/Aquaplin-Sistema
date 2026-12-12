@@ -152,6 +152,12 @@ List<Override> overridesCelular() => [
       numerar: false,
     ),
   ),
+  servicoAgendaProvider.overrideWith(
+    (ref) => ServicoAgendaComFila(
+      ref.watch(bancoProvider),
+      dispositivoId: ref.watch(dispositivoIdProvider),
+    ),
+  ),
   registrarDespesaTecnicoProvider.overrideWith((ref) {
     final fila = DespesasTecnicoComFila(
       ref.watch(bancoProvider),

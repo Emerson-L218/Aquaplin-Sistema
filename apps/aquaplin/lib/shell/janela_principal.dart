@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../acesso/portao_acesso.dart';
+import '../agenda/tela_agenda.dart';
 import '../clientes/tela_clientes.dart';
 import '../configuracoes/tela_atualizacao.dart';
 import '../configuracoes/tela_backup.dart';
@@ -100,6 +101,7 @@ class JanelaPrincipal extends ConsumerWidget {
                         const TelaMensalidadesMes(),
                       Paginas.fornecedores => const TelaFornecedores(),
                       Paginas.financeiroCartoes => const TelaCartoes(),
+                      Paginas.agenda => const TelaAgenda(),
                       Paginas.financeiroCadastros =>
                         const TelaCadastrosFinanceiros(),
                       _ => const PaginaInicio(),
@@ -217,6 +219,7 @@ IconData iconeModulo(String codigo) => switch (codigo) {
   'cadastro' => Icons.groups_rounded,
   'produtos' => Icons.inventory_2_outlined,
   'financeiro' => Icons.account_balance_wallet_outlined,
+  'agenda' => Icons.calendar_month,
   'relatorios' => Icons.bar_chart_rounded,
   'configuracoes' => Icons.settings_outlined,
   _ => Icons.extension_outlined,
@@ -240,12 +243,24 @@ class BarraMenus extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6),
       child: Row(
         children: [
-          _BotaoInicio(),
-          for (final modulo in modulosDoMenu)
-            if (_itensVisiveis(modulo, ref).isNotEmpty)
-              _MenuModulo(modulo: modulo, itens: _itensVisiveis(modulo, ref)),
-          const _MenuAjuda(),
-          const Spacer(),
+          // Rola na horizontal se a janela ficar estreita para os menus.
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _BotaoInicio(),
+                  for (final modulo in modulosDoMenu)
+                    if (_itensVisiveis(modulo, ref).isNotEmpty)
+                      _MenuModulo(
+                        modulo: modulo,
+                        itens: _itensVisiveis(modulo, ref),
+                      ),
+                  const _MenuAjuda(),
+                ],
+              ),
+            ),
+          ),
           const _Notificacoes(),
         ],
       ),
@@ -295,11 +310,11 @@ class _BotaoBarra extends StatelessWidget {
           borderRadius: BorderRadius.circular(4),
           onTap: onPressed,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 7),
             child: Row(
               children: [
                 Icon(icone, size: 18, color: cor),
-                const SizedBox(width: 6),
+                const SizedBox(width: 4),
                 Text(
                   rotulo,
                   style: TextStyle(

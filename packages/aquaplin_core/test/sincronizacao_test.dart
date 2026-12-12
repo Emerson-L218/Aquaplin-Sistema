@@ -386,4 +386,52 @@ void main() {
       isNotNull,
     );
   });
+
+  test('agenda: check-in e conclusão no celular chegam ao PC', () async {
+    final hoje = DateTime.now();
+    final visita = await ServicoAgenda(pc).agendar(
+      adm,
+      clienteId,
+      DadosAgendamento(
+        tipoId: limpeza,
+        dataHora: DateTime(hoje.year, hoje.month, hoje.day, 8),
+        tecnicoId: tecnico,
+      ),
+    );
+    await parear();
+    final agendaCel = ServicoAgendaComFila(celular);
+    final doDia = await agendaCel.doDia(tecnico, hoje);
+    expect(doDia.single.servico.id, visita);
+    final chegada = DateTime(hoje.year, hoje.month, hoje.day, 8, 7);
+    await agendaCel.checkin(tecnico, visita, em: chegada);
+    await agendaCel.concluir(
+      tecnico,
+      visita,
+      DadosServico(
+        tipoId: limpeza,
+        natureza: NaturezaServico.rotina,
+        data: DateTime(hoje.year, hoje.month, hoje.day, 8),
+        descricao: 'Feito',
+      ),
+      aplicacoes: [AplicacaoDados(produtoId: cloro, quantidade: 1)],
+    );
+    final res = await cliente.sincronizar();
+    expect(res.rejeitadas, isEmpty);
+    expect(res.confirmadas, 2);
+    final s = await (pc.select(
+      pc.servicos,
+    )..where((t) => t.id.equals(visita))).getSingle();
+    expect(s.situacao, SituacaoServico.concluido.codigo);
+    expect(s.checkinEm, chegada);
+    expect(s.checkoutEm, isNotNull);
+    expect(s.descricao, 'Feito');
+    expect(await ServicoEstoque(pc).saldo(adm, clienteId, cloro), 4);
+    expect(await pc.select(pc.servicos).get(), hasLength(1));
+    // Reenvio não aplica de novo.
+    await celular.customStatement(
+      "UPDATE fila_sincronizacao SET situacao = 'PENDENTE'",
+    );
+    await cliente.sincronizar();
+    expect(await ServicoEstoque(pc).saldo(adm, clienteId, cloro), 4);
+  });
 }

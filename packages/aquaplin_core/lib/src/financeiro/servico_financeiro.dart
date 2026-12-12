@@ -16,6 +16,7 @@ import 'catalogo_financeiro.dart';
 
 part 'servico_cartoes.dart';
 part 'servico_os_financeiro.dart';
+part 'servico_painel_financeiro.dart';
 
 /// Número legível do lançamento, ex.: LAN-000042.
 String formatarNumeroLancamento(int? numero) => numero == null

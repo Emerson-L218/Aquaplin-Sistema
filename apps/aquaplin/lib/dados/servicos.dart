@@ -268,3 +268,26 @@ final registrarDespesaTecnicoProvider =
               .read(servicoFinanceiroProvider)
               .registrarDespesaTecnico(executorId, d),
     );
+
+// ---------------------------------------------------------------------------
+// Agenda (Entrega F4)
+// ---------------------------------------------------------------------------
+
+final servicoAgendaProvider = Provider<ServicoAgenda>(
+  (ref) => ServicoAgenda(
+    ref.watch(bancoProvider),
+    dispositivoId: ref.watch(dispositivoIdProvider),
+  ),
+);
+
+/// Muda a cada alteração na agenda (recarrega as telas).
+class VersaoAgenda extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void alterou() => state++;
+}
+
+final versaoAgendaProvider = NotifierProvider<VersaoAgenda, int>(
+  VersaoAgenda.new,
+);

@@ -150,8 +150,8 @@ void main() {
         reason: 'menu $codigo',
       );
     }
-    // Módulos futuros não entram no menu (sem telas fictícias).
-    expect(find.byKey(const ValueKey('menu.agenda')), findsNothing);
+    // Agenda entrou na F4 (financeiro).
+    expect(find.byKey(const ValueKey('menu.agenda')), findsOneWidget);
   });
 
   testWidgets('barra lateral não tem a foto da piscina', (tester) async {

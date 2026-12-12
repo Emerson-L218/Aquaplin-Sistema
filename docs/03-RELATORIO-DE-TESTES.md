@@ -130,3 +130,23 @@ despesas do escritório não vão para o celular, passar despesa do técnico
 para as faturas do cartão (só administrador) e leitura do valor do cupom
 (TOTAL e "VALOR A PAGAR", ignora subtotal, troco e tributos; sem "total",
 o maior valor).
+
+## Financeiro — Entrega F4 (versão 0.17.0): Agenda e Painel
+
+Testes novos: `packages/aquaplin_core/test/agenda_test.dart` (5), 1 teste em
+`sincronizacao_test.dart` ("agenda: check-in e conclusão no celular chegam ao
+PC"), 1 teste em `financeiro_test.dart` ("painel: mês a mês e resumo por
+categoria"), o teste de tela `apps/aquaplin/test/agenda_widget_test.dart` e o
+teste do Painel em `financeiro_widget_test.dart` ampliado. Ao todo: núcleo
+233 testes, aplicativo 52 testes, todos passando.
+
+Testado: agendar, reagendar (só o que ainda está agendado, com auditoria) e
+cancelar com motivo; **gerar as visitas do mês** pelos dias de atendimento e
+pela frequência de cada cliente, sem duplicar (rodar de novo não cria outra
+visita; visita cancelada não volta); frequência **semanal, quinzenal** (a cada
+14 dias, contando da data de referência) e **mensal** (mesma semana do mês);
+"Cheguei" (check-in) e "Concluir" no celular sem rede, com produto aplicado
+saindo do estoque uma vez só, e chegada ao PC na sincronização sem duplicar;
+atualização de um banco da versão 0.16 (esquema 13 → 14) sem perder dados;
+gráfico mês a mês (competência e caixa) e resumo por categoria com
+subcategorias e comparação com o período anterior.

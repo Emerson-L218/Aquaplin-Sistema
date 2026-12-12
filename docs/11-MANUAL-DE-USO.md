@@ -32,6 +32,11 @@ Abra o cliente e use as abas:
   - marque os **dias de atendimento** (pode ser mais de um) e clique em
     **Salvar cliente**. Na lista de clientes, o filtro **Dia de
     atendimento** mostra só quem é atendido naquele dia;
+  - **Frequência da visita**: *Semanal* (padrão), *Quinzenal* (a cada 14
+    dias, sempre no mesmo dia da semana) ou *Mensal* (uma vez por mês, na
+    mesma semana). Para quinzenal e mensal, escolha a **data de
+    referência**: um dia em que a visita acontece (exemplo: a próxima
+    visita). A agenda conta as semanas a partir dela;
   - **Informar mensalidade** / **Reajustar** (administrador e gestor):
     digite o novo valor, a data a partir da qual ele vale e, se quiser, o
     motivo. O valor antigo fica guardado no **Histórico da mensalidade**,
@@ -57,11 +62,30 @@ Abra o cliente e use as abas:
 - **Produtos › Pendências de estoque** (administrador): resolva as saídas
   maiores que o saldo.
 
+### Agenda
+- **Agenda › Agenda de serviços**: veja o mês (ou a semana, em *Semana*).
+  Cada dia mostra quantos serviços tem; a cor indica a situação (agendado,
+  em andamento, concluído, cancelado). Filtre por técnico e situação.
+  Clique no dia para ver a lista; no menu de cada serviço: *Reagendar*,
+  *Cancelar* (pede o motivo) ou *Abrir ficha*.
+- **Gerar visitas do mês**: o programa mostra a prévia das visitas de rotina
+  de cada cliente (pelos dias de atendimento e pela frequência). Escolha o
+  tipo de serviço, o técnico e a hora e clique em *Gerar*. Pode gerar de
+  novo sem medo: o que já existe não é repetido.
+- **Agendar serviço**: para uma visita fora da rotina (cliente, tipo,
+  piscina, técnico, data, hora e duração).
+- Quando alguém registra o serviço de um cliente que tem visita agendada no
+  dia, o registro já vem preenchido e a visita fica concluída.
+
 ### Financeiro (administrador e gestor)
 
 - **Painel financeiro**: escolha o mês nas setas. O primeiro bloco mostra o
   dinheiro que entrou e saiu de fato; o segundo, o que pertence ao mês
-  (mesmo sem pagar); o terceiro, o que está em aberto e vencido.
+  (mesmo sem pagar); o terceiro, o que está em aberto e vencido. Mais
+  abaixo, o gráfico **Mês a mês** (receitas e despesas dos últimos 12
+  meses; pare o mouse sobre um mês para ver os valores) e o **Resumo por
+  categoria** (escolha *Mês*, *3*, *6* ou *12 meses*; a seta mostra se
+  subiu ou desceu em relação ao período anterior).
 - **Lançamentos**: botões *Lançar receita* e *Lançar despesa* no alto. Na
   despesa, escolha a classificação (custo direto, indireto ou
   investimento) e, embaixo, se foi paga agora, fica pendente, é parcelada
@@ -112,6 +136,9 @@ produto e o período do comparativo.
    só os clientes marcados para o dia; a ficha mostra os dias de atendimento.
 3. **Registrar serviço**: escolha o tipo, a situação e, se usou produto,
    **Adicionar produto aplicado** com a quantidade. Salve.
+   Na tela inicial, **Agenda de hoje** mostra as visitas marcadas: toque em
+   **Cheguei** ao chegar e em **Concluir** ao terminar (o registro abre já
+   preenchido).
 4. Para fotos: abra o serviço na lista › **Tirar foto** ou **Da galeria**.
 5. **Aplicar produto** (sem serviço): escolha o produto e a quantidade.
 6. **Minhas despesas** (botão na tela inicial) › **Nova despesa**: toque em

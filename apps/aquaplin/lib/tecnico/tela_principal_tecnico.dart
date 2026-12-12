@@ -10,6 +10,7 @@ import '../dados/sincronizacao.dart';
 import '../servicos/servicos_cliente.dart';
 import '../tema.dart';
 import '../ui/formatos.dart';
+import 'agenda_tecnico.dart';
 import 'cliente_tecnico.dart';
 import 'despesas_tecnico.dart';
 
@@ -54,6 +55,7 @@ void _recarregarTudo(WidgetRef ref) {
   ref.read(versaoCelularProvider.notifier).alterou();
   ref.read(versaoClientesProvider.notifier).alterou();
   ref.read(versaoEstoqueProvider.notifier).alterou();
+  ref.read(versaoAgendaProvider.notifier).alterou();
 }
 
 /// Clientes que já têm serviço registrado hoje (rota do dia).
@@ -127,7 +129,7 @@ class _TelaPrincipalTecnicoState extends ConsumerState<TelaPrincipalTecnico> {
           FiltroClientes(
             texto: _texto,
             limite: 200,
-            dia: _soHoje ? hoje : null,
+            data: _soHoje ? DateTime.now() : null,
           ),
         );
     return Scaffold(
@@ -162,6 +164,8 @@ class _TelaPrincipalTecnicoState extends ConsumerState<TelaPrincipalTecnico> {
           padding: const EdgeInsets.all(12),
           children: [
             const CartaoSincronizacao(),
+            const SizedBox(height: 8),
+            AgendaDeHoje(aoConcluir: _marcarAtendido),
             if (sessao.pode(P.despesasProprias)) ...[
               const SizedBox(height: 8),
               OutlinedButton.icon(

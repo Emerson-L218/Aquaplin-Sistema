@@ -747,4 +747,93 @@ void main() {
       versaoEsquemaAtual,
     );
   });
+
+  test('painel: mês a mês e resumo por categoria', () async {
+    Future<void> lancar(
+      TipoLancamento tipo,
+      String cat,
+      int valor,
+      DateTime data, {
+      String? sub,
+      bool pago = true,
+    }) => fin.registrar(
+      adm,
+      DadosLancamento(
+        tipo: tipo,
+        descricao: 'x',
+        categoriaId: cat,
+        subcategoriaId: sub,
+        classificacao: tipo == TipoLancamento.despesa
+            ? ClassificacaoDespesa.direto
+            : null,
+        valorTotal: valor,
+        dataOperacao: data,
+        pagoEm: pago ? data : null,
+        contaId: idContaCaixa,
+      ),
+    );
+    await lancar(
+      TipoLancamento.receita,
+      servicosExtras,
+      100000,
+      DateTime(2026, 11, 5),
+    );
+    await lancar(
+      TipoLancamento.despesa,
+      materiais,
+      30000,
+      DateTime(2026, 11, 6),
+      sub: conexoes,
+    );
+    await lancar(
+      TipoLancamento.despesa,
+      materiais,
+      20000,
+      DateTime(2026, 12, 6),
+    );
+    await lancar(
+      TipoLancamento.despesa,
+      alimentacao,
+      5000,
+      DateTime(2026, 12, 7),
+      pago: false,
+    );
+    await lancar(
+      TipoLancamento.receita,
+      servicosExtras,
+      80000,
+      DateTime(2026, 12, 2),
+    );
+
+    final meses = await fin.evolucaoMensal(adm, DateTime(2026, 12), meses: 3);
+    expect(meses.map((m) => m.mes.month), [10, 11, 12]);
+    expect(meses[1].receitas, 100000);
+    expect(meses[1].despesas, 30000);
+    expect(meses[2].despesas, 25000);
+    expect(meses[2].pago, 20000);
+    expect(meses[2].resultado, 55000);
+    expect(meses[0].receitas, 0);
+
+    final r = await fin.resumoPorCategoria(
+      adm,
+      DateTime(2026, 12),
+      DateTime(2027),
+    );
+    expect(r.totalDespesas, 25000);
+    final mat = r.despesas.firstWhere(
+      (l) => l.categoria == 'Materiais e peças',
+    );
+    expect(mat.total, 20000);
+    expect(mat.anterior, 30000);
+    expect(mat.quantidade, 1);
+    expect(r.despesas.first.categoria, 'Materiais e peças');
+    final novembro = await fin.resumoPorCategoria(
+      adm,
+      DateTime(2026, 11),
+      DateTime(2026, 12),
+    );
+    final matNov = novembro.despesas.single;
+    expect(matNov.subcategorias.single, ('Conexões hidráulicas', 30000));
+    expect(r.receitas.single.anterior, 100000);
+  });
 }
