@@ -81,6 +81,7 @@ abstract final class P {
   static const financeiroContas = 'financeiro.contas.gerenciar';
   static const financeiroCategorias = 'financeiro.categorias.gerenciar';
   static const fornecedoresEditar = 'fornecedores.editar';
+  static const despesasProprias = 'financeiro.despesas.proprias';
 
   // Relatórios
   static const relatoriosConsumo = 'relatorios.consumo.ver';
@@ -300,6 +301,14 @@ const List<DefinicaoPermissao> catalogoPermissoes = [
     descricao: 'Cadastrar categorias e subcategorias financeiras',
     perfisPadrao: _adm,
     restrita: true,
+  ),
+  DefinicaoPermissao(
+    codigo: P.despesasProprias,
+    modulo: 'financeiro',
+    descricao:
+        'Registrar as próprias despesas (ex.: no celular), que aguardam a '
+        'aprovação do administrador',
+    perfisPadrao: _todos,
   ),
   DefinicaoPermissao(
     codigo: P.fornecedoresEditar,

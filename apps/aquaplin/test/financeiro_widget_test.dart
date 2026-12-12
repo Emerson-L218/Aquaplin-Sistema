@@ -332,4 +332,85 @@ void main() {
     expect(todos, hasLength(2));
     expect(todos.map((l) => l.valorTotal).toSet(), {15000});
   });
+
+  testWidgets('despesa dividida entre duas OS em partes iguais', (
+    tester,
+  ) async {
+    final db = await abrirApp(tester);
+    await tester.runAsync(() async {
+      final adm = await adminId(db);
+      final tipo = (await ServicoAtendimentos(db).tipos(adm))
+          .firstWhere((t) => t.nome == 'Limpeza')
+          .id;
+      for (final nome in ['Ana', 'Bruno']) {
+        final c = await ServicoClientes(db)
+            .criar(adm, DadosCliente(nome: nome, tipo: TipoCliente.fixo));
+        await ServicoAtendimentos(db).registrar(
+          adm,
+          c,
+          DadosServico(
+            tipoId: tipo,
+            natureza: NaturezaServico.rotina,
+            data: DateTime(2026, 12, 11),
+          ),
+        );
+      }
+    });
+    await abrirMenuFinanceiro(tester, 'lancamentos');
+    await tocarEsperando(
+      tester,
+      find.byKey(const ValueKey('lancamentos.despesa')),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('lancamento.descricao')),
+      'Tubos e conexões',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('lancamento.valor')),
+      '300,00',
+    );
+    await tester.tap(find.byKey(const ValueKey('lancamento.categoria')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Materiais e peças').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('lancamento.dividir')),
+    );
+    await tocarEsperando(
+      tester,
+      find.byKey(const ValueKey('lancamento.dividir')),
+    );
+    for (final (i, nome) in [(0, 'Ana'), (1, 'Bruno')]) {
+      final campo = find.descendant(
+        of: find.byKey(ValueKey('lancamento.rateio.os.$i')),
+        matching: find.byType(TextField),
+      );
+      await tester.ensureVisible(campo);
+      await tester.enterText(campo, nome);
+      await esperar(tester);
+      await tocarEsperando(tester, find.textContaining('· $nome ·').last);
+    }
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('lancamento.rateio.igual')),
+    );
+    await tocarEsperando(
+      tester,
+      find.byKey(const ValueKey('lancamento.rateio.igual')),
+    );
+    expect(find.text('150,00'), findsNWidgets(2));
+    await tocarEsperando(
+      tester,
+      find.byKey(const ValueKey('lancamento.salvar')),
+    );
+    await esperar(tester);
+    final rateios = (await tester.runAsync(
+      () => db.select(db.lancamentoRateios).get(),
+    ))!;
+    expect(rateios.map((r) => r.valor), [15000, 15000]);
+
+    // O detalhe mostra a divisão.
+    await tocarEsperando(tester, find.text('Tubos e conexões'));
+    expect(find.text('Dividido entre 2 Ordens de Serviço'), findsOneWidget);
+    await tocarEsperando(tester, find.byKey(const ValueKey('detalhe.fechar')));
+  });
 }

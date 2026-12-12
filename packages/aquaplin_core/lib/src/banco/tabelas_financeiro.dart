@@ -280,3 +280,16 @@ class PagamentosFatura extends Table with ColunasPadrao {
   TextColumn get estornadoPor => text().nullable()();
   TextColumn get motivoEstorno => text().nullable()();
 }
+
+/// Despesa (ou receita) dividida entre várias Ordens de Serviço (F3): a
+/// parte de cada OS. A soma das partes é o valor total do lançamento.
+@DataClassName('RateioOsRow')
+@TableIndex(name: 'idx_rateios_lancamento', columns: {#lancamentoId})
+@TableIndex(name: 'idx_rateios_servico', columns: {#servicoId})
+class LancamentoRateios extends Table with ColunasPadrao {
+  TextColumn get lancamentoId => text().references(Lancamentos, #id)();
+  TextColumn get servicoId => text().references(Servicos, #id)();
+
+  /// Parte desta OS (centavos).
+  IntColumn get valor => integer()();
+}

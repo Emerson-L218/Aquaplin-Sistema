@@ -104,3 +104,29 @@ limite, mudar parcela de fatura, limite comprometido e disponível, situação
 das faturas (aberta, futura, fechada, vencida, paga em parte, paga), oferta
 das mensalidades uma vez por mês, "Lançar parecido", "Pagar" direto na lista
 e atualização de um banco da versão 0.14.1 sem perder dados.
+
+## Financeiro — Entrega F3 (versão 0.16.0): OS e despesas do técnico
+
+Testes novos: `packages/aquaplin_core/test/os_financeiro_test.dart` (8),
+`leitor_cupom_test.dart` (3), 1 teste em `sincronizacao_test.dart`, 1 teste de
+tela em `financeiro_widget_test.dart` e o teste do celular em
+`widget_test.dart` ampliado. Ao todo: núcleo 226 testes, aplicativo 51
+testes, todos passando.
+
+| Teste do pedido (item 15) | Onde é testado | Resultado |
+|---|---|---|
+| 1 — técnico registra R$ 100,00 ligada à OS: aparece como custo direto daquela OS | `os_financeiro_test`: "TESTE 1 e 2" | ✔ |
+| 2 — técnico registra almoço de R$ 35,00 sem OS: custo indireto | `os_financeiro_test`: "TESTE 1 e 2" | ✔ |
+| 11 — despesa offline no Android, sincronizada depois: lançamento, comprovante e responsável preservados | `sincronizacao_test`: "despesa do técnico com cupom chega ao PC para aprovar"; tela: "celular conecta ao PC…" (foto do cupom, OS de hoje, sincronizar) | ✔ |
+| 12 — OS com despesas diretas e receitas: resultado correto e rastreável | `os_financeiro_test`: "TESTE 12" e "rateio: validações e financeiro de cada OS" | ✔ |
+
+Também testado: número de OS único e crescente (só o computador numera; o
+celular mostra "a definir" até sincronizar), numeração dos serviços antigos
+pela data ao atualizar um banco da versão 0.15, busca da OS por número ou
+cliente, OS do dia com as do próprio técnico primeiro, rateio (soma igual ao
+total, pelo menos 2 OS, sem repetir, divisão igual com centavos na última),
+despesa aguardando fora do resultado até aprovar, reenvio sem duplicar,
+despesas do escritório não vão para o celular, passar despesa do técnico
+para as faturas do cartão (só administrador) e leitura do valor do cupom
+(TOTAL e "VALOR A PAGAR", ignora subtotal, troco e tributos; sem "total",
+o maior valor).

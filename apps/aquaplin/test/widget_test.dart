@@ -7,6 +7,7 @@ import 'package:aquaplin/dados/servicos.dart';
 import 'package:aquaplin/dados/sincronizacao.dart';
 import 'package:aquaplin/main.dart';
 import 'package:aquaplin/servicos/anexos.dart';
+import 'package:aquaplin/tecnico/leitor_cupom.dart';
 import 'package:aquaplin/produtos/tela_importacao_produtos.dart';
 import 'package:aquaplin_core/aquaplin_core.dart';
 import 'package:drift/drift.dart' show Value;
@@ -281,7 +282,15 @@ void main() {
       tester,
       tecnico: true,
       admin: false,
-      overrides: overridesCelular(),
+      overrides: [
+        ...overridesCelular(),
+        escolherFotosCelularProvider.overrideWithValue(
+          (_) async => [(nome: 'cupom.jpg', bytes: List.filled(800, 7))],
+        ),
+        lerTextoDaFotoProvider.overrideWithValue(
+          (_, _) async => 'CASA DAS PISCINAS\nSUBTOTAL 36,00\nTOTAL R\$ 35,90',
+        ),
+      ],
     );
     expect(find.text('Conectar ao computador do escritório'), findsOneWidget);
     await tester.enterText(
@@ -348,6 +357,49 @@ void main() {
       () => ServicoEstoque(pc).saldo(adm, clienteId, cloro),
     );
     expect(saldo, 3);
+
+    // Despesa do técnico: foto do cupom preenche o valor e a OS de hoje
+    // já vem sugerida.
+    await tocarEsperando(tester, find.byKey(const ValueKey('cel.despesas')));
+    await tocarEsperando(tester, find.byKey(const ValueKey('despesas.nova')));
+    await esperar(tester);
+    await tocarEsperando(tester, find.byKey(const ValueKey('despesa.foto')));
+    await esperar(tester);
+    expect(
+      find.textContaining('Valor lido do cupom: R\$ 35,90'),
+      findsOneWidget,
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('despesa.descricao')),
+      'Luva de 50 mm',
+    );
+    await tocarEsperando(
+      tester,
+      find.byKey(const ValueKey('despesa.categoria')),
+    );
+    await tocarEsperando(tester, find.text('Materiais e peças').last);
+    expect(find.textContaining('João'), findsWidgets);
+    await tester.ensureVisible(find.byKey(const ValueKey('despesa.salvar')));
+    await tocarEsperando(tester, find.byKey(const ValueKey('despesa.salvar')));
+    await esperar(tester);
+    expect(find.text('Luva de 50 mm'), findsOneWidget);
+    expect(find.text('Aguardando envio'), findsOneWidget);
+    await tester.pageBack();
+    await esperar(tester);
+    await tocarEsperando(tester, find.byKey(const ValueKey('cel.sincronizar')));
+    await esperar(tester, 30);
+    expect(find.text('Tudo enviado ao escritório'), findsOneWidget);
+    final despesa = (await tester.runAsync(
+      () => pc.select(pc.lancamentos).getSingle(),
+    ))!;
+    expect(despesa.valorTotal, 3590);
+    expect(despesa.aprovacao, 'AGUARDANDO');
+    expect(despesa.servicoId, isNotNull);
+    expect(despesa.clienteId, clienteId);
+    final comprovantes = await tester.runAsync(
+      () => pc.select(pc.comprovantesFinanceiros).get(),
+    );
+    expect(comprovantes, hasLength(1));
   });
 
   testWidgets('administrador cola a chave e vê a versão nova para instalar', (

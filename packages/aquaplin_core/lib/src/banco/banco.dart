@@ -75,6 +75,7 @@ part 'banco.g.dart';
     CartoesCredito,
     FaturasCartao,
     PagamentosFatura,
+    LancamentoRateios,
   ],
 )
 class AquaplinDb extends _$AquaplinDb {
@@ -246,6 +247,24 @@ class AquaplinDb extends _$AquaplinDb {
           await _criarIndice(i);
         }
       }
+      if (from < 13) {
+        // Número de OS e rateio entre OS (Entrega F3). Só acrescenta.
+        if (!await _temColuna('servicos', 'numero_os')) {
+          // SQLite não acrescenta coluna UNIQUE: a unicidade vem do índice.
+          await customStatement(
+            'ALTER TABLE servicos ADD COLUMN numero_os INTEGER',
+          );
+          await customStatement(
+            'CREATE UNIQUE INDEX IF NOT EXISTS idx_servicos_numero_os '
+            'ON servicos (numero_os)',
+          );
+        }
+        await m.createTable(lancamentoRateios);
+        for (final i in [idxRateiosLancamento, idxRateiosServico]) {
+          await _criarIndice(i);
+        }
+        await _numerarOsAntigas();
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -365,6 +384,22 @@ class AquaplinDb extends _$AquaplinDb {
     );
   });
 
+  /// Dá número de OS aos serviços que ainda não têm (na ordem da data),
+  /// continuando a sequência `os`.
+  Future<void> _numerarOsAntigas() async {
+    final semNumero = await customSelect(
+      'SELECT id FROM servicos WHERE numero_os IS NULL '
+      'ORDER BY data, criado_em, id',
+    ).get();
+    for (final r in semNumero) {
+      final n = await proximoValor('os');
+      await customStatement('UPDATE servicos SET numero_os = ? WHERE id = ?', [
+        n,
+        r.read<String>('id'),
+      ]);
+    }
+  }
+
   Future<bool> _temColuna(String tabela, String coluna) async {
     final linhas = await customSelect('PRAGMA table_info($tabela)').get();
     return linhas.any((l) => l.read<String>('name') == coluna);
@@ -406,7 +441,7 @@ class AquaplinDb extends _$AquaplinDb {
 }
 
 /// Versão atual da estrutura do banco (gravada em `PRAGMA user_version`).
-const versaoEsquemaAtual = 12;
+const versaoEsquemaAtual = 13;
 
 /// Chaves conhecidas da tabela de configurações.
 abstract final class ChavesConfig {

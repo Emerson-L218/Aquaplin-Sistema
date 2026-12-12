@@ -303,4 +303,87 @@ void main() {
       ),
     );
   });
+
+  test('despesa do técnico com cupom chega ao PC para aprovar', () async {
+    await parear();
+    final r = await ServicoAtendimentosComFila(celular).registrar(
+      tecnico,
+      clienteId,
+      DadosServico(
+        tipoId: limpeza,
+        natureza: NaturezaServico.rotina,
+        data: DateTime(2026, 12, 11),
+        tecnicoId: tecnico,
+      ),
+    );
+    final despesas = DespesasTecnicoComFila(
+      celular,
+      pastaAnexos: pastaCel.path,
+    );
+    final materiais = idCategoriaPadrao(
+      TipoLancamento.despesa,
+      'Materiais e peças',
+    );
+    final id = await despesas.registrar(
+      tecnico,
+      DadosDespesaTecnico(
+        descricao: 'Luva 50 mm',
+        valor: 3590,
+        categoriaId: materiais,
+        data: DateTime(2026, 12, 11),
+        forma: TipoFormaPagamento.dinheiro,
+        servicoId: r.servicoId,
+        comprovante: DadosComprovante(
+          nomeArquivo: 'cupom.jpg',
+          bytes: List.generate(4000, (i) => i % 256),
+        ),
+      ),
+    );
+    // No celular a OS e a despesa ainda não têm número (só o PC numera).
+    expect(
+      (await celular.select(celular.servicos).getSingle()).numeroOs,
+      isNull,
+    );
+    expect((await despesas.financeiro.minhasDespesas(tecnico)), hasLength(1));
+
+    // Despesa do escritório não vai para o celular.
+    await ServicoFinanceiro(pc).registrar(
+      adm,
+      DadosLancamento(
+        tipo: TipoLancamento.despesa,
+        descricao: 'Aluguel',
+        categoriaId: idCategoriaPadrao(
+          TipoLancamento.despesa,
+          'Despesas administrativas',
+        ),
+        classificacao: ClassificacaoDespesa.indireto,
+        valorTotal: 150000,
+        dataOperacao: DateTime(2026, 12, 1),
+      ),
+    );
+    final res = await cliente.sincronizar();
+    expect(res.rejeitadas, isEmpty);
+    expect(res.confirmadas, 2);
+    expect(await celular.select(celular.lancamentos).get(), hasLength(1));
+    final finPc = ServicoFinanceiro(pc, pastaAnexos: pastaPc.path);
+    final d = await finPc.detalhe(adm, id);
+    expect(d.lancamento.aprovacao, AprovacaoLancamento.aguardando.codigo);
+    expect(d.lancamento.numero, isNotNull);
+    expect(d.lancamento.clienteId, clienteId);
+    expect(d.comprovantes, hasLength(1));
+    expect(d.nomes['os'], startsWith('OS 0000'));
+    // Reenvio não duplica.
+    await celular.customStatement(
+      "UPDATE fila_sincronizacao SET situacao = 'PENDENTE'",
+    );
+    await cliente.sincronizar();
+    expect(await finPc.minhasDespesas(tecnico), hasLength(1));
+    // A volta traz a despesa (com número) e a OS numerada para o celular.
+    final noCel = await despesas.financeiro.minhasDespesas(tecnico);
+    expect(noCel.single.lancamento.numero, isNotNull);
+    expect(
+      (await celular.select(celular.servicos).getSingle()).numeroOs,
+      isNotNull,
+    );
+  });
 }

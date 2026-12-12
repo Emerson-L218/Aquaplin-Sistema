@@ -26,6 +26,9 @@ class TiposServico extends Table with ColunasPadrao {
 @DataClassName('ServicoRow')
 @TableIndex(name: 'idx_servicos_cliente', columns: {#clienteId})
 class Servicos extends Table with ColunasPadrao {
+  /// Número da Ordem de Serviço (OS 00125). Dado pelo PC; serviço feito no
+  /// celular recebe o número ao sincronizar (F3).
+  IntColumn get numeroOs => integer().nullable().unique()();
   TextColumn get clienteId => text().references(Clientes, #id)();
   TextColumn get piscinaId => text().nullable().references(Piscinas, #id)();
   TextColumn get tipoId => text().references(TiposServico, #id)();

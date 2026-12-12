@@ -254,3 +254,17 @@ class VersaoFinanceiro extends Notifier<int> {
 final versaoFinanceiroProvider = NotifierProvider<VersaoFinanceiro, int>(
   VersaoFinanceiro.new,
 );
+
+// ---------------------------------------------------------------------------
+// Despesas do técnico (Entrega F3)
+// ---------------------------------------------------------------------------
+
+/// Registra uma despesa do próprio técnico. No celular grava no aparelho e
+/// põe na fila de envio ao PC (ver `overridesCelular`).
+final registrarDespesaTecnicoProvider =
+    Provider<Future<String> Function(String executorId, DadosDespesaTecnico d)>(
+      (ref) =>
+          (executorId, d) => ref
+              .read(servicoFinanceiroProvider)
+              .registrarDespesaTecnico(executorId, d),
+    );

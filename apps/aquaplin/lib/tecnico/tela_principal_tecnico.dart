@@ -11,6 +11,7 @@ import '../servicos/servicos_cliente.dart';
 import '../tema.dart';
 import '../ui/formatos.dart';
 import 'cliente_tecnico.dart';
+import 'despesas_tecnico.dart';
 
 /// Envia o que foi feito no celular e baixa os dados do PC.
 Future<void> sincronizarAgora(BuildContext context, WidgetRef ref) async {
@@ -161,6 +162,23 @@ class _TelaPrincipalTecnicoState extends ConsumerState<TelaPrincipalTecnico> {
           padding: const EdgeInsets.all(12),
           children: [
             const CartaoSincronizacao(),
+            if (sessao.pode(P.despesasProprias)) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                key: const ValueKey('cel.despesas'),
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(44),
+                ),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const TelaMinhasDespesas(),
+                  ),
+                ),
+                icon: const Icon(Icons.receipt_long_outlined),
+                label: const Text('Minhas despesas (lançar gasto)'),
+              ),
+            ],
             const SizedBox(height: 12),
             TextField(
               key: const ValueKey('cel.busca'),

@@ -25,6 +25,12 @@
   própria de cada celular. Nada passa pela internet.
 - O celular não recebe: valores de compra, mensalidades, senhas dos outros usuários,
   auditoria, backups e as fotos que já estão no computador.
+- Do Financeiro, o celular recebe **só as despesas que o próprio técnico
+  lançou** (com a situação: aguardando, aprovada ou recusada), além das
+  categorias. Contas, cartões, fornecedores e os lançamentos do escritório
+  não vão para o celular. A despesa do técnico sobe com a foto do cupom
+  (a foto vai primeiro); o número da despesa e o da OS são dados pelo
+  computador.
 
 ## Conectar um celular (uma vez por celular)
 

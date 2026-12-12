@@ -10,10 +10,12 @@ import '../ids.dart';
 import '../seguranca/permissoes.dart';
 import '../seguranca/servico_autenticacao.dart';
 import '../seguranca/servico_permissoes.dart';
+import '../servicos/servico_atendimentos.dart' show formatarNumeroOs;
 import 'calculos_financeiros.dart';
 import 'catalogo_financeiro.dart';
 
 part 'servico_cartoes.dart';
+part 'servico_os_financeiro.dart';
 
 /// Número legível do lançamento, ex.: LAN-000042.
 String formatarNumeroLancamento(int? numero) => numero == null
@@ -68,6 +70,7 @@ class DadosLancamento {
     this.origem = OrigemLancamento.manual,
     this.cartaoId,
     this.faturaReferencia,
+    this.rateio = const [],
   });
 
   final TipoLancamento tipo;
@@ -122,6 +125,10 @@ class DadosLancamento {
   /// Fatura da 1ª parcela (mês do vencimento). Padrão: calculada pela data
   /// da compra e pelo dia de fechamento do cartão.
   final DateTime? faturaReferencia;
+
+  /// Divide o valor entre várias Ordens de Serviço (a soma das partes tem
+  /// de ser o valor total). Vazio = sem rateio.
+  final List<RateioOs> rateio;
 }
 
 /// Campos que podem ser corrigidos depois do lançamento (valores e
@@ -377,7 +384,11 @@ class ServicoFinanceiro {
     this.pastaAnexos = '',
     DateTime Function()? relogio,
     this.dispositivoId,
+    this.numerar = true,
   }) : _agora = relogio ?? DateTime.now;
+
+  /// Dá número (LAN-000001) aos lançamentos novos. Só o PC numera: no
+  /// celular o número chega na sincronização.
 
   final AquaplinDb _db;
 
@@ -385,6 +396,7 @@ class ServicoFinanceiro {
   final String pastaAnexos;
   final DateTime Function() _agora;
   final String? dispositivoId;
+  final bool numerar;
 
   late final _permissoes = ServicoPermissoes(_db);
   late final _auditoria = ServicoAuditoria(_db);
@@ -403,7 +415,11 @@ class ServicoFinanceiro {
     TipoLancamento tipo, {
     bool incluirInativas = false,
   }) async {
-    await _exigirAlgum(executorId, [P.financeiroVer, P.financeiroLancar]);
+    await _exigirAlgum(executorId, [
+      P.financeiroVer,
+      P.financeiroLancar,
+      P.despesasProprias,
+    ]);
     final q = _db.select(_db.categoriasFinanceiras)
       ..where((c) {
         Expression<bool> e = c.tipo.equals(tipo.codigo) & c.excluidoEm.isNull();
@@ -727,6 +743,8 @@ class ServicoFinanceiro {
     DadosLancamento d, {
     String? chaveOrigem,
     String? origemId,
+    String? id,
+    bool aguardando = false,
   }) async {
     final descricao = d.descricao.trim();
     if (descricao.isEmpty) throw ErroRegra('Informe a descrição.');
@@ -757,6 +775,14 @@ class ServicoFinanceiro {
       );
     }
     await _validarCategoria(d.tipo, d.categoriaId, d.subcategoriaId);
+    await _validarRateio(d);
+    var clienteId = d.clienteId;
+    if (d.servicoId != null && clienteId == null) {
+      // Agilidade: a OS já diz de que cliente é.
+      clienteId = (await (_db.select(
+        _db.servicos,
+      )..where((s) => s.id.equals(d.servicoId!))).getSingleOrNull())?.clienteId;
+    }
     CartaoCreditoRow? cartao;
     if (d.cartaoId != null) {
       if (d.tipo != TipoLancamento.despesa) {
@@ -787,7 +813,7 @@ class ServicoFinanceiro {
                 ),
           );
     await _validarLigacoes(
-      clienteId: d.clienteId,
+      clienteId: clienteId,
       fornecedorId: d.fornecedorId,
       servicoId: d.servicoId,
       contaId: d.contaId,
@@ -801,11 +827,12 @@ class ServicoFinanceiro {
     final recorrenciaId = d.recorrenciaMeses > 1 ? novoId() : null;
     final ids = <String>[];
     final agora = _agora();
+    final idPedido = id;
 
     for (var r = 0; r < d.recorrenciaMeses; r++) {
-      final id = novoId();
+      final id = r == 0 && idPedido != null ? idPedido : novoId();
       ids.add(id);
-      final numero = await _db.proximoValor(_tabLanc);
+      final numero = numerar ? await _db.proximoValor(_tabLanc) : null;
       await _db
           .into(_db.lancamentos)
           .insert(
@@ -836,17 +863,21 @@ class ServicoFinanceiro {
               formaPagamentoId: Value(formaId),
               contaId: Value(cartao == null ? d.contaId : null),
               cartaoId: Value(cartao?.id),
-              clienteId: Value(d.clienteId),
+              clienteId: Value(clienteId),
               fornecedorId: Value(d.fornecedorId),
               servicoId: Value(d.servicoId),
               finalidade: Value(textoOuNulo(d.finalidade)),
               observacoes: Value(textoOuNulo(d.observacoes)),
               recorrenciaId: Value(recorrenciaId),
-              aprovadoPor: Value(executorId),
-              aprovadoEm: Value(agora),
+              aprovacao: aguardando
+                  ? Value(AprovacaoLancamento.aguardando.codigo)
+                  : const Value.absent(),
+              aprovadoPor: Value(aguardando ? null : executorId),
+              aprovadoEm: Value(aguardando ? null : agora),
             ),
           );
       await _criado(_tabLanc, id, executorId);
+      await _gravarRateio(executorId, id, d.rateio);
 
       final valores = dividirEmParcelas(d.valorTotal, d.parcelas);
       final vencs =
@@ -1438,7 +1469,7 @@ class ServicoFinanceiro {
       )..where((t) => t.id.equals(l.servicoId!))).getSingleOrNull();
       if (s != null) {
         nomes['os'] =
-            '${s.descricao ?? 'Serviço'} de '
+            '${formatarNumeroOs(s.numeroOs)} · ${s.descricao ?? 'Serviço'} de '
             '${s.data.day.toString().padLeft(2, '0')}/'
             '${s.data.month.toString().padLeft(2, '0')}/${s.data.year}';
       }
@@ -1746,6 +1777,24 @@ class ServicoFinanceiro {
   }) async {
     await _permissoes.exigir(executorId, P.financeiroLancar);
     await _lancamento(lancamentoId);
+    return _gravarComprovante(
+      executorId,
+      lancamentoId,
+      tipo: tipo,
+      nomeArquivo: nomeArquivo,
+      bytes: bytes,
+      legenda: legenda,
+    );
+  }
+
+  Future<String> _gravarComprovante(
+    String executorId,
+    String lancamentoId, {
+    required TipoComprovante tipo,
+    required String nomeArquivo,
+    required List<int> bytes,
+    String? legenda,
+  }) async {
     if (bytes.isEmpty) throw ErroRegra('O arquivo está vazio.');
     if (bytes.length > 30 * 1024 * 1024) {
       throw ErroRegra('O arquivo passa de 30 MB.');

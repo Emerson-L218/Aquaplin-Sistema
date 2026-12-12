@@ -34,6 +34,7 @@ class _DetalheLancamentoDialogoState
     extends ConsumerState<DetalheLancamentoDialogo> {
   DetalheLancamento? _d;
   List<ItemHistoricoFinanceiro> _historico = const [];
+  List<(RateioOsRow, OpcaoOs?)> _rateios = const [];
   bool _verHistorico = false;
   Object? _erro;
 
@@ -50,10 +51,15 @@ class _DetalheLancamentoDialogoState
     try {
       final d = await _fin.detalhe(_sessao.usuarioId, widget.lancamentoId);
       final h = await _fin.historico(_sessao.usuarioId, widget.lancamentoId);
+      final r = await _fin.rateiosDoLancamento(
+        _sessao.usuarioId,
+        widget.lancamentoId,
+      );
       if (mounted) {
         setState(() {
           _d = d;
           _historico = h;
+          _rateios = r;
         });
       }
     } on Object catch (e) {
@@ -198,6 +204,42 @@ class _DetalheLancamentoDialogoState
     );
   }
 
+  /// Despesa paga no crédito (ex.: do técnico) passa para as faturas do
+  /// cartão da empresa.
+  Future<void> _vincularCartao() async {
+    final cartoes = await _fin.cartoes(_sessao.usuarioId);
+    if (!mounted) return;
+    if (cartoes.isEmpty) {
+      mostrarAviso(context, 'Cadastre o cartão em Financeiro › Cartões.');
+      return;
+    }
+    final escolhido = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Em qual cartão foi a compra?'),
+        children: [
+          for (final c in cartoes)
+            SimpleDialogOption(
+              key: ValueKey('detalhe.cartao.${c.id}'),
+              onPressed: () => Navigator.pop(context, c.id),
+              child: Text(
+                '${c.nome}${c.finalDigitos == null ? '' : ' · final ${c.finalDigitos}'}',
+              ),
+            ),
+        ],
+      ),
+    );
+    if (escolhido == null) return;
+    await _acao(
+      () => _fin.vincularAoCartao(
+        _sessao.usuarioId,
+        widget.lancamentoId,
+        escolhido,
+      ),
+      'Despesa passada para as faturas do cartão.',
+    );
+  }
+
   Future<void> _anexar() async {
     final arquivos = await ref.read(escolherAnexosProvider)();
     if (arquivos.isEmpty || !mounted) return;
@@ -299,6 +341,18 @@ class _DetalheLancamentoDialogoState
           child: const Text('Aprovar'),
         ),
       ],
+      if (!cancelado &&
+          s.pode(P.financeiroAprovar) &&
+          l.tipo == TipoLancamento.despesa.codigo &&
+          l.cartaoId == null &&
+          d.totalPago == 0 &&
+          l.formaPagamentoId == idFormaPadrao(TipoFormaPagamento.credito))
+        TextButton.icon(
+          key: const ValueKey('detalhe.vincularCartao'),
+          onPressed: _vincularCartao,
+          icon: const Icon(Icons.credit_card, size: 18),
+          label: const Text('Passar para o cartão'),
+        ),
       if (!cancelado && s.pode(P.financeiroAprovar))
         TextButton.icon(
           key: const ValueKey('detalhe.cancelar'),
@@ -397,6 +451,21 @@ class _DetalheLancamentoDialogoState
               '${formatarDinheiro(d.totalEmAberto)}',
           child: Column(children: [for (final p in d.parcelas) _parcela(d, p)]),
         ),
+        if (_rateios.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Secao(
+            titulo: 'Dividido entre ${_rateios.length} Ordens de Serviço',
+            child: Column(
+              children: [
+                for (final (r, o) in _rateios)
+                  LinhaInfo(
+                    o?.rotulo ?? 'OS removida',
+                    formatarDinheiro(r.valor),
+                  ),
+              ],
+            ),
+          ),
+        ],
         if (d.recorrentes.isNotEmpty) ...[
           const SizedBox(height: 10),
           Secao(
