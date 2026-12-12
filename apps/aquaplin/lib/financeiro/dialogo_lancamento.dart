@@ -519,50 +519,58 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
             ),
           ],
         ),
-        espaco,
-        LinhaAdaptavel(
-          children: [
-            Expanded(
-              child: DropdownButtonFormField<String?>(
-                key: const ValueKey('lancamento.forma'),
-                initialValue: _formaId,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: _despesa
-                      ? 'Forma de pagamento'
-                      : 'Forma de recebimento',
+        if (_condicao != CondicaoLancamento.cartao) ...[
+          espaco,
+          LinhaAdaptavel(
+            children: [
+              Expanded(
+                child: DropdownButtonFormField<String?>(
+                  key: const ValueKey('lancamento.forma'),
+                  initialValue: _formaId,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: _despesa
+                        ? 'Forma de pagamento'
+                        : 'Forma de recebimento',
+                  ),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('—'),
+                    ),
+                    for (final f in _formas)
+                      DropdownMenuItem<String?>(
+                        value: f.id,
+                        child: Text(f.nome),
+                      ),
+                  ],
+                  onChanged: _escolherForma,
                 ),
-                items: [
-                  const DropdownMenuItem<String?>(
-                    value: null,
-                    child: Text('—'),
-                  ),
-                  for (final f in _formas)
-                    DropdownMenuItem<String?>(value: f.id, child: Text(f.nome)),
-                ],
-                onChanged: _escolherForma,
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: DropdownButtonFormField<String?>(
-                key: ValueKey('lancamento.conta.$_contaId'),
-                initialValue: _contaId,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Conta'),
-                items: [
-                  const DropdownMenuItem<String?>(
-                    value: null,
-                    child: Text('—'),
-                  ),
-                  for (final c in _contas)
-                    DropdownMenuItem<String?>(value: c.id, child: Text(c.nome)),
-                ],
-                onChanged: (v) => setState(() => _contaId = v),
+              const SizedBox(width: 10),
+              Expanded(
+                child: DropdownButtonFormField<String?>(
+                  key: ValueKey('lancamento.conta.$_contaId'),
+                  initialValue: _contaId,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Conta'),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('—'),
+                    ),
+                    for (final c in _contas)
+                      DropdownMenuItem<String?>(
+                        value: c.id,
+                        child: Text(c.nome),
+                      ),
+                  ],
+                  onChanged: (v) => setState(() => _contaId = v),
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
         espaco,
         LinhaAdaptavel(
           children: [
