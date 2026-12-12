@@ -210,6 +210,13 @@ class AquaplinDb extends _$AquaplinDb {
           await _criarIndice(i);
         }
       }
+      if (from < 11) {
+        // Dosagem pelo volume da piscina. Bancos anteriores à Entrega 6
+        // acabaram de criar `produtos` já com a coluna.
+        if (!await _temColuna('produtos', 'dose_por_m3')) {
+          await m.addColumn(produtos, produtos.dosePorM3);
+        }
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -370,7 +377,7 @@ class AquaplinDb extends _$AquaplinDb {
 }
 
 /// Versão atual da estrutura do banco (gravada em `PRAGMA user_version`).
-const versaoEsquemaAtual = 10;
+const versaoEsquemaAtual = 11;
 
 /// Chaves conhecidas da tabela de configurações.
 abstract final class ChavesConfig {

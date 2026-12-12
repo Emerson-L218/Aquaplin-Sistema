@@ -6,6 +6,7 @@ import '../configuracoes/tela_usuarios.dart' show confirmar;
 import '../dados/servicos.dart';
 import '../shell/estado_shell.dart';
 import '../tema.dart';
+import '../ui/formatos.dart';
 import '../ui/painel.dart';
 
 /// Filtro da lista de produtos (guardado enquanto o programa está aberto).
@@ -320,6 +321,14 @@ class _Tabela extends ConsumerWidget {
                 const DataColumn(label: Text('Categoria')),
                 const DataColumn(label: Text('Função')),
                 const DataColumn(label: Text('Unidade')),
+                const DataColumn(
+                  label: Tooltip(
+                    message:
+                        'Dose usual: sugere a quantidade no serviço pelo '
+                        'volume da piscina',
+                    child: Text('Dose'),
+                  ),
+                ),
                 if (podeEditar) const DataColumn(label: Text('')),
               ],
               rows: [
@@ -380,6 +389,7 @@ class _Tabela extends ConsumerWidget {
                             ? _SeletorUnidade(produto: p)
                             : Text(p.produto.unidadeMedida ?? '—'),
                       ),
+                      DataCell(_BotaoDose(produto: p, editavel: podeEditar)),
                       if (podeEditar) DataCell(_BotaoAtivo(produto: p)),
                     ],
                   ),
@@ -463,6 +473,170 @@ class _SeletorUnidade extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// "0,04 kg a cada 10 m³".
+String descreverDose(double dosePorM3, String? unidade) =>
+    '${formatarQuantidade(dosePorM3 * 10, unidade)} a cada 10 m³';
+
+/// Dose usual por volume de água (só administrador define).
+class _BotaoDose extends ConsumerWidget {
+  const _BotaoDose({required this.produto, required this.editavel});
+
+  final ProdutoComCategoria produto;
+  final bool editavel;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final dose = produto.produto.dosePorM3;
+    final unidade = produto.produto.unidadeMedida;
+    final texto = dose == null ? '—' : descreverDose(dose, unidade);
+    if (!editavel) return Text(texto);
+    return TextButton(
+      key: ValueKey('produtos.dose.${produto.produto.chave}'),
+      onPressed: unidade == null
+          ? null
+          : () async {
+              final r = await showDialog<_ResultadoDose>(
+                context: context,
+                builder: (_) => _DialogoDose(produto: produto),
+              );
+              if (r == null) return;
+              final sessao = ref.read(sessaoProvider)!;
+              await ref
+                  .read(servicoProdutosProvider)
+                  .definirDose(sessao.usuarioId, produto.id, r.dosePorM3);
+              ref.read(versaoProdutosProvider.notifier).alterou();
+            },
+      child: Text(
+        unidade == null
+            ? 'defina a unidade'
+            : dose == null
+            ? 'definir'
+            : texto,
+        style: TextStyle(
+          fontStyle: dose == null ? FontStyle.italic : null,
+          fontSize: 12.5,
+        ),
+      ),
+    );
+  }
+}
+
+class _ResultadoDose {
+  const _ResultadoDose(this.dosePorM3);
+  final double? dosePorM3;
+}
+
+class _DialogoDose extends StatefulWidget {
+  const _DialogoDose({required this.produto});
+
+  final ProdutoComCategoria produto;
+
+  @override
+  State<_DialogoDose> createState() => _DialogoDoseState();
+}
+
+class _DialogoDoseState extends State<_DialogoDose> {
+  late final _quantidade = TextEditingController(
+    text: widget.produto.produto.dosePorM3 == null
+        ? ''
+        : formatarQuantidade(widget.produto.produto.dosePorM3! * 10),
+  );
+  int _base = 10;
+  String? _erro;
+
+  @override
+  void dispose() {
+    _quantidade.dispose();
+    super.dispose();
+  }
+
+  void _salvar() {
+    double? q;
+    try {
+      q = lerDecimal(_quantidade.text);
+    } on FormatException {
+      q = null;
+    }
+    if (q == null || q <= 0) {
+      setState(() => _erro = 'Informe uma quantidade maior que zero.');
+      return;
+    }
+    Navigator.pop(context, _ResultadoDose(q / _base));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final unidade = widget.produto.produto.unidadeMedida ?? '';
+    return AlertDialog(
+      title: Text('Dose de ${widget.produto.produto.nome}'),
+      content: SizedBox(
+        width: 400,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: const ValueKey('dose.quantidade'),
+                    controller: _quantidade,
+                    autofocus: true,
+                    decoration: InputDecoration(
+                      labelText: 'Quantidade',
+                      suffixText: unidade,
+                      errorText: _erro,
+                    ),
+                    onSubmitted: (_) => _salvar(),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                const Text('a cada'),
+                const SizedBox(width: 10),
+                DropdownButton<int>(
+                  key: const ValueKey('dose.base'),
+                  value: _base,
+                  items: const [
+                    DropdownMenuItem(value: 1, child: Text('1 m³')),
+                    DropdownMenuItem(value: 10, child: Text('10 m³')),
+                    DropdownMenuItem(value: 100, child: Text('100 m³')),
+                  ],
+                  onChanged: (v) => setState(() => _base = v ?? 10),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              '1 m³ = 1.000 litros. No registro do serviço, a quantidade é '
+              'sugerida pelo volume da piscina; o técnico pode mudar.',
+              style: TextStyle(
+                fontSize: 12,
+                color: CoresAquaplin.textoSecundario,
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        if (widget.produto.produto.dosePorM3 != null)
+          TextButton(
+            onPressed: () => Navigator.pop(context, const _ResultadoDose(null)),
+            child: const Text('Apagar dose'),
+          ),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          key: const ValueKey('dose.salvar'),
+          onPressed: _salvar,
+          child: const Text('Salvar'),
+        ),
+      ],
     );
   }
 }

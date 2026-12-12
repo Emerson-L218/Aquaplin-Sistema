@@ -446,4 +446,73 @@ void main() {
     );
     expect((await s.pesquisar(a)).total, 1);
   });
+
+  group('Dosagem pelo volume', () {
+    test('admin define a dose; técnico não; quantidade sugerida', () async {
+      final db = AquaplinDb(NativeDatabase.memory());
+      addTearDown(db.close);
+      final adm = await criarUsuario(db, Perfil.administrador);
+      final tec = await criarUsuario(db, Perfil.tecnico, login: 'tec');
+      final s = ServicoProdutos(db);
+      final semUnidade = await s.cadastrarManual(
+        adm,
+        const DadosProduto(marca: 'M', categoria: 'Cloro', nome: 'Sem un'),
+      );
+      expect(
+        () => s.definirDose(adm, semUnidade, 0.004),
+        throwsA(isA<ErroRegra>()),
+      );
+      final cloro = await s.cadastrarManual(
+        adm,
+        const DadosProduto(
+          marca: 'M',
+          categoria: 'Cloro',
+          nome: 'Cloro',
+          unidade: 'kg',
+        ),
+      );
+      await s.definirDose(adm, cloro, 0.004);
+      expect(() => s.definirDose(tec, cloro, 1), throwsA(isA<AcessoNegado>()));
+      expect(() => s.definirDose(adm, cloro, 0), throwsA(isA<ErroRegra>()));
+      final p = await (db.select(
+        db.produtos,
+      )..where((x) => x.id.equals(cloro))).getSingle();
+      expect(p.dosePorM3, 0.004);
+      expect(quantidadeSugerida(dosePorM3: p.dosePorM3, volumeM3: 62.5), 0.25);
+      expect(quantidadeSugerida(dosePorM3: null, volumeM3: 10), isNull);
+      expect(quantidadeSugerida(dosePorM3: 1, volumeM3: 0), isNull);
+      await s.definirDose(adm, cloro, null);
+      final p2 = await (db.select(
+        db.produtos,
+      )..where((x) => x.id.equals(cloro))).getSingle();
+      expect(p2.dosePorM3, isNull);
+    });
+
+    test('banco do esquema 10 ganha a coluna da dose', () async {
+      final tmp = await Directory.systemTemp.createTemp('aquaplin_dose_');
+      addTearDown(() => tmp.delete(recursive: true));
+      final arquivo = File(p.join(tmp.path, 'aquaplin.sqlite'));
+      var banco = AquaplinDb(NativeDatabase(arquivo));
+      final adm = await criarUsuario(banco, Perfil.administrador);
+      await banco.customStatement(
+        'ALTER TABLE produtos DROP COLUMN dose_por_m3',
+      );
+      await banco.customStatement('PRAGMA user_version = 10');
+      await banco.close();
+      banco = AquaplinDb(NativeDatabase(arquivo));
+      addTearDown(banco.close);
+      final id = await ServicoProdutos(banco).cadastrarManual(
+        adm,
+        const DadosProduto(
+          marca: 'M',
+          categoria: 'Cloro',
+          nome: 'Cloro',
+          unidade: 'kg',
+        ),
+      );
+      await ServicoProdutos(banco).definirDose(adm, id, 0.002);
+      final v = await banco.customSelect('PRAGMA user_version').getSingle();
+      expect(v.data.values.first, versaoEsquemaAtual);
+    });
+  });
 }
