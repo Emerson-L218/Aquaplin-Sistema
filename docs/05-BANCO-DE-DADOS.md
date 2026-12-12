@@ -1,6 +1,6 @@
 # Estrutura do banco de dados
 
-Gerado automaticamente a partir do banco real (esquema 10, versão 0.14.0) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
+Gerado automaticamente a partir do banco real (esquema 11, versão 0.15.0) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
 
 ## Regras comuns
 
@@ -9,7 +9,7 @@ Gerado automaticamente a partir do banco real (esquema 10, versão 0.14.0) com `
 - Toda alteração relevante grava a tabela `auditoria` (quem, quando, campo, valor anterior e novo).
 - Estoque é controlado por **movimentações** (entradas e saídas com lotes), nunca por alteração direta da quantidade.
 
-## Tabelas (48)
+## Tabelas (51)
 
 ### `anexos`
 
@@ -76,9 +76,27 @@ Além das colunas padrão:
 | `conta_id` | TEXT | não | `contas_financeiras` |
 | `forma_pagamento_id` | TEXT | não | `formas_pagamento` |
 | `observacoes` | TEXT | não |  |
+| `pagamento_fatura_id` | TEXT | não | `pagamentos_fatura` |
 | `estornada_em` | INTEGER | não |  |
 | `estornada_por` | TEXT | não |  |
 | `motivo_estorno` | TEXT | não |  |
+
+### `cartoes_credito`
+
+Cartão de crédito da empresa (F2). Só os 4 últimos dígitos, nunca o número completo.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `nome` | TEXT | sim |  |
+| `instituicao` | TEXT | não |  |
+| `final_digitos` | TEXT | não |  |
+| `limite` | INTEGER | não |  |
+| `dia_fechamento` | INTEGER | sim |  |
+| `dia_vencimento` | INTEGER | sim |  |
+| `conta_pagamento_id` | TEXT | não | `contas_financeiras` |
+| `ativo` | INTEGER | sim |  |
 
 ### `categorias_equipamento`
 
@@ -285,6 +303,19 @@ Além das colunas padrão:
 | `substituido_por_id` | TEXT | não |  |
 | `observacoes` | TEXT | não |  |
 
+### `faturas_cartao`
+
+Fatura mensal de um cartão. Criada quando a primeira parcela cai nela.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `cartao_id` | TEXT | sim | `cartoes_credito` |
+| `referencia` | INTEGER | sim |  |
+| `fechamento` | INTEGER | sim |  |
+| `vencimento` | INTEGER | sim |  |
+
 ### `fila_sincronizacao`
 
 Fila de envio do celular: cada ação do técnico vira uma operação com ID único, gravada junto com a própria ação. Só sai da fila quando o PC confirma.
@@ -376,6 +407,7 @@ Além das colunas padrão:
 | `valor_pago` | INTEGER | sim |  |
 | `situacao` | TEXT | sim |  |
 | `quitada_em` | INTEGER | não |  |
+| `fatura_id` | TEXT | não | `faturas_cartao` |
 
 ### `lancamentos`
 
@@ -403,6 +435,7 @@ Além das colunas padrão:
 | `cliente_id` | TEXT | não | `clientes` |
 | `fornecedor_id` | TEXT | não | `fornecedores` |
 | `servico_id` | TEXT | não | `servicos` |
+| `cartao_id` | TEXT | não | `cartoes_credito` |
 | `finalidade` | TEXT | não |  |
 | `observacoes` | TEXT | não |  |
 | `recorrencia_id` | TEXT | não |  |
@@ -512,6 +545,23 @@ Operações já recebidas pelo PC (reenvio do mesmo ID é ignorado).
 | `recebida_em` | INTEGER | sim |  |
 | `situacao` | TEXT | sim |  |
 | `erro` | TEXT | não |  |
+
+### `pagamentos_fatura`
+
+Pagamento (total ou parcial) de uma fatura: sai da conta e liquida as parcelas da fatura, sem criar despesa nova.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `fatura_id` | TEXT | sim | `faturas_cartao` |
+| `data` | INTEGER | sim |  |
+| `valor` | INTEGER | sim |  |
+| `conta_id` | TEXT | não | `contas_financeiras` |
+| `observacoes` | TEXT | não |  |
+| `estornado_em` | INTEGER | não |  |
+| `estornado_por` | TEXT | não |  |
+| `motivo_estorno` | TEXT | não |  |
 
 ### `pendencias_estoque`
 

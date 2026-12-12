@@ -83,3 +83,24 @@ mensalidades do mês (dia de vencimento, dia 31 em fevereiro, reajuste no
 meio do mês, sem duplicar), comprovantes e histórico, fornecedores
 (documento único, arquivar) e atualização de um banco da versão 0.13 sem
 perder dados.
+
+## Financeiro — Entrega F2 (versão 0.15.0): cartões e faturas
+
+Testes novos: `packages/aquaplin_core/test/cartoes_test.dart` (10) e 3 testes
+de tela em `financeiro_widget_test.dart`. Ao todo: núcleo 212 testes,
+aplicativo 49 testes, todos passando.
+
+| Teste do pedido (item 15) | Onde é testado | Resultado |
+|---|---|---|
+| 4 — R$ 1.200,00 em 3× no cartão: dez/jan/fev, R$ 400,00 cada, todas ligadas à mesma compra, cliente e finalidade (OS) | `cartoes_test`: "TESTE 4"; tela: "cartão: cadastro, compra em 3x, fatura e pagamento" | ✔ |
+| 5 — pagamento da fatura liquida as parcelas sem gerar despesa nova | `cartoes_test`: "TESTE 5" (despesa do mês continua R$ 400,00; saída do banco no dia do pagamento; nenhum lançamento novo) | ✔ |
+
+Também testado: em que fatura cai a compra (antes e depois do fechamento;
+vencimento no mesmo mês ou no seguinte; dia 31 em mês curto), só os 4
+últimos números do cartão, parcela do cartão não é paga avulsa (só pela
+fatura), pagamento parcial da fatura das compras mais antigas para as mais
+novas, estorno do pagamento da fatura, compra cancelada sai da fatura e do
+limite, mudar parcela de fatura, limite comprometido e disponível, situação
+das faturas (aberta, futura, fechada, vencida, paga em parte, paga), oferta
+das mensalidades uma vez por mês, "Lançar parecido", "Pagar" direto na lista
+e atualização de um banco da versão 0.14 sem perder dados.

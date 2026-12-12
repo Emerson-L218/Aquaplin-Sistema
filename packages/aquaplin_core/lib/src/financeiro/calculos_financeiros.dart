@@ -91,3 +91,41 @@ String nomeMes(DateTime d) => '${_nomesMeses[d.month - 1]}/${d.year}';
 
 /// "12/2026".
 String mesAno(DateTime d) => '${d.month.toString().padLeft(2, '0')}/${d.year}';
+
+/// Datas de uma fatura de cartão do mês [referencia] (mês do vencimento).
+/// Se o dia de vencimento é depois do dia de fechamento, a fatura fecha no
+/// mesmo mês; se não, fecha no mês anterior.
+({DateTime fechamento, DateTime vencimento}) datasDaFatura(
+  int diaFechamento,
+  int diaVencimento,
+  DateTime referencia,
+) {
+  final ref = inicioDoMes(referencia);
+  return (
+    fechamento: somarMeses(
+      ref,
+      diaVencimento > diaFechamento ? 0 : -1,
+      dia: diaFechamento,
+    ),
+    vencimento: somarMeses(ref, 0, dia: diaVencimento),
+  );
+}
+
+/// Mês (dia 1) da fatura em que cai uma compra feita em [compra]. Compras
+/// a partir do dia de fechamento vão para a fatura seguinte.
+DateTime referenciaDaFatura(
+  int diaFechamento,
+  int diaVencimento,
+  DateTime compra,
+) {
+  final d = soData(compra);
+  var fechamento = somarMeses(inicioDoMes(d), 0, dia: diaFechamento);
+  if (!d.isBefore(fechamento)) {
+    fechamento = somarMeses(inicioDoMes(d), 1, dia: diaFechamento);
+  }
+  return somarMeses(
+    inicioDoMes(fechamento),
+    diaVencimento > diaFechamento ? 0 : 1,
+    dia: 1,
+  );
+}

@@ -72,6 +72,9 @@ part 'banco.g.dart';
     LancamentoParcelas,
     Baixas,
     ComprovantesFinanceiros,
+    CartoesCredito,
+    FaturasCartao,
+    PagamentosFatura,
   ],
 )
 class AquaplinDb extends _$AquaplinDb {
@@ -206,6 +209,32 @@ class AquaplinDb extends _$AquaplinDb {
           idxParcelasVencimento,
           idxBaixasParcela,
           idxComprovantesLancamento,
+        ]) {
+          await _criarIndice(i);
+        }
+      }
+      if (from < 11) {
+        // Cartões de crédito e faturas (Entrega F2). Só acrescenta.
+        for (final t in <TableInfo>[
+          cartoesCredito,
+          faturasCartao,
+          pagamentosFatura,
+        ]) {
+          await m.createTable(t);
+        }
+        if (!await _temColuna('lancamentos', 'cartao_id')) {
+          await m.addColumn(lancamentos, lancamentos.cartaoId);
+        }
+        if (!await _temColuna('lancamento_parcelas', 'fatura_id')) {
+          await m.addColumn(lancamentoParcelas, lancamentoParcelas.faturaId);
+        }
+        if (!await _temColuna('baixas', 'pagamento_fatura_id')) {
+          await m.addColumn(baixas, baixas.pagamentoFaturaId);
+        }
+        for (final i in [
+          idxFaturasCartao,
+          idxPagamentosFatura,
+          idxParcelasFatura,
         ]) {
           await _criarIndice(i);
         }
@@ -370,7 +399,7 @@ class AquaplinDb extends _$AquaplinDb {
 }
 
 /// Versão atual da estrutura do banco (gravada em `PRAGMA user_version`).
-const versaoEsquemaAtual = 10;
+const versaoEsquemaAtual = 11;
 
 /// Chaves conhecidas da tabela de configurações.
 abstract final class ChavesConfig {
@@ -391,4 +420,9 @@ abstract final class ChavesConfig {
   /// da compra).
   static const financeiroCompetenciaParcelas =
       'financeiro.competencia_parcelas';
+
+  /// Último mês (`AAAA-MM`) em que o programa ofereceu gerar as
+  /// mensalidades ao abrir o Financeiro (oferece uma vez por mês).
+  static const financeiroMensalidadesOferecidas =
+      'financeiro.mensalidades_oferecidas';
 }

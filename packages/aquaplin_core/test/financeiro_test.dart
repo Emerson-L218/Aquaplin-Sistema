@@ -571,6 +571,27 @@ void main() {
     },
   );
 
+  test('oferece gerar as mensalidades uma vez por mês', () async {
+    final clientes = ServicoClientes(db);
+    final c = await clientes.criar(
+      adm,
+      const DadosCliente(nome: 'Mensalista', tipo: TipoCliente.fixo),
+    );
+    await clientes.reajustarMensalidade(
+      adm,
+      c,
+      valor: 250,
+      vigenteDesde: DateTime(2026),
+    );
+    expect(await fin.mensalidadesParaOferecer(tecnico), 0);
+    expect(await fin.mensalidadesParaOferecer(adm), 1);
+    // Já ofereceu neste mês: não pergunta de novo.
+    expect(await fin.mensalidadesParaOferecer(adm), 0);
+    hoje = DateTime(2027, 1, 2, 8);
+    await fin.gerarMensalidades(adm, DateTime(2027), {c});
+    expect(await fin.mensalidadesParaOferecer(adm), 0);
+  });
+
   test('comprovantes ficam guardados e entram no histórico', () async {
     final id = (await fin.registrar(
       adm,
@@ -691,6 +712,9 @@ void main() {
     await ServicoClientes(banco)
         .reajustarMensalidade(a, c, valor: 300, vigenteDesde: DateTime(2026));
     for (final t in [
+      'pagamentos_fatura',
+      'faturas_cartao',
+      'cartoes_credito',
       'comprovantes_financeiros',
       'baixas',
       'lancamento_parcelas',

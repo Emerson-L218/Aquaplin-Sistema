@@ -13,6 +13,8 @@ import '../seguranca/servico_permissoes.dart';
 import 'calculos_financeiros.dart';
 import 'catalogo_financeiro.dart';
 
+part 'servico_cartoes.dart';
+
 /// Número legível do lançamento, ex.: LAN-000042.
 String formatarNumeroLancamento(int? numero) => numero == null
     ? 'LAN-(a definir)'
@@ -64,6 +66,8 @@ class DadosLancamento {
     this.pagoEm,
     this.valorPago,
     this.origem = OrigemLancamento.manual,
+    this.cartaoId,
+    this.faturaReferencia,
   });
 
   final TipoLancamento tipo;
@@ -110,6 +114,14 @@ class DadosLancamento {
   /// Valor pago agora (centavos). Padrão: a 1ª parcela inteira.
   final int? valorPago;
   final OrigemLancamento origem;
+
+  /// Compra no cartão de crédito: as parcelas caem nas faturas (os
+  /// vencimentos são os das faturas) e são pagas pela fatura.
+  final String? cartaoId;
+
+  /// Fatura da 1ª parcela (mês do vencimento). Padrão: calculada pela data
+  /// da compra e pelo dia de fechamento do cartão.
+  final DateTime? faturaReferencia;
 }
 
 /// Campos que podem ser corrigidos depois do lançamento (valores e
@@ -188,6 +200,8 @@ class FiltroLancamentos {
     this.categoriaId,
     this.classificacao,
     this.texto = '',
+    this.cartaoId,
+    this.faturaId,
   });
 
   final TipoLancamento? tipo;
@@ -204,6 +218,10 @@ class FiltroLancamentos {
   final String? categoriaId;
   final ClassificacaoDespesa? classificacao;
   final String texto;
+
+  /// Só compras deste cartão / parcelas desta fatura.
+  final String? cartaoId;
+  final String? faturaId;
 }
 
 /// Uma linha das listas (uma parcela, com os dados do lançamento).
@@ -739,12 +757,41 @@ class ServicoFinanceiro {
       );
     }
     await _validarCategoria(d.tipo, d.categoriaId, d.subcategoriaId);
+    CartaoCreditoRow? cartao;
+    if (d.cartaoId != null) {
+      if (d.tipo != TipoLancamento.despesa) {
+        throw ErroRegra('Cartão de crédito é só para despesas.');
+      }
+      if (d.pagoEm != null) {
+        throw ErroRegra(
+          'Compra no cartão não é paga na hora: ela é paga pela fatura.',
+        );
+      }
+      if (d.vencimentos != null) {
+        throw ErroRegra('No cartão, os vencimentos são os das faturas.');
+      }
+      cartao = await _cartao(d.cartaoId!);
+      if (!cartao.ativo) throw ErroRegra('Este cartão está desativado.');
+    }
+    final formaId =
+        d.formaPagamentoId ??
+        (cartao != null ? idFormaPadrao(TipoFormaPagamento.credito) : null);
+    final faturaBase = cartao == null
+        ? null
+        : inicioDoMes(
+            d.faturaReferencia ??
+                referenciaDaFatura(
+                  cartao.diaFechamento,
+                  cartao.diaVencimento,
+                  d.dataOperacao,
+                ),
+          );
     await _validarLigacoes(
       clienteId: d.clienteId,
       fornecedorId: d.fornecedorId,
       servicoId: d.servicoId,
       contaId: d.contaId,
-      formaId: d.formaPagamentoId,
+      formaId: formaId,
       responsavelId: d.responsavelId,
     );
 
@@ -786,8 +833,9 @@ class ServicoFinanceiro {
               dataOperacao: soData(d.dataOperacao),
               competencia: inicioDoMes(somarMeses(competenciaBase, r, dia: 1)),
               valorTotal: d.valorTotal,
-              formaPagamentoId: Value(d.formaPagamentoId),
-              contaId: Value(d.contaId),
+              formaPagamentoId: Value(formaId),
+              contaId: Value(cartao == null ? d.contaId : null),
+              cartaoId: Value(cartao?.id),
               clienteId: Value(d.clienteId),
               fornecedorId: Value(d.fornecedorId),
               servicoId: Value(d.servicoId),
@@ -811,6 +859,17 @@ class ServicoFinanceiro {
       for (var i = 0; i < d.parcelas; i++) {
         final pid = novoId();
         primeiraParcela ??= pid;
+        var vencimento = vencs[i];
+        String? faturaId;
+        if (cartao != null) {
+          final f = await _garantirFatura(
+            executorId,
+            cartao,
+            somarMeses(faturaBase!, r + i, dia: 1),
+          );
+          faturaId = f.id;
+          vencimento = f.vencimento;
+        }
         await _db
             .into(_db.lancamentoParcelas)
             .insert(
@@ -828,7 +887,8 @@ class ServicoFinanceiro {
                 competencia: modo == ModoCompetenciaParcelas.parcela
                     ? somarMeses(competenciaBase, r + i, dia: 1)
                     : somarMeses(competenciaBase, r, dia: 1),
-                vencimento: vencs[i],
+                vencimento: vencimento,
+                faturaId: Value(faturaId),
               ),
             );
       }
@@ -940,6 +1000,11 @@ class ServicoFinanceiro {
       if (l.canceladoEm != null) {
         throw ErroRegra('Lançamento cancelado não pode ser alterado.');
       }
+      if (p.faturaId != null) {
+        throw ErroRegra(
+          'Parcela de cartão vence com a fatura. Use "Mudar de fatura".',
+        );
+      }
       await _gravarParcela(
         executorId,
         p,
@@ -1045,9 +1110,16 @@ class ServicoFinanceiro {
   Future<String> _baixar(
     String executorId,
     String parcelaId,
-    DadosBaixa b,
-  ) async {
+    DadosBaixa b, {
+    String? pagamentoFaturaId,
+  }) async {
     final p = await _parcela(parcelaId);
+    if (p.faturaId != null && pagamentoFaturaId == null) {
+      throw ErroRegra(
+        'Esta parcela é de cartão de crédito: ela é paga pela fatura '
+        '(Financeiro › Cartões e faturas).',
+      );
+    }
     final l = await _lancamento(p.lancamentoId);
     if (l.canceladoEm != null) {
       throw ErroRegra('Lançamento cancelado não recebe pagamentos.');
@@ -1082,6 +1154,7 @@ class ServicoFinanceiro {
             contaId: Value(b.contaId),
             formaPagamentoId: Value(b.formaPagamentoId),
             observacoes: Value(textoOuNulo(b.observacoes)),
+            pagamentoFaturaId: Value(pagamentoFaturaId),
           ),
         );
     await _criado(_tabBaixa, id, executorId);
@@ -1103,30 +1176,44 @@ class ServicoFinanceiro {
       )..where((t) => t.id.equals(baixaId))).getSingleOrNull();
       if (b == null) throw ErroRegra('Pagamento não encontrado.');
       if (b.estornadaEm != null) throw ErroRegra('Já foi estornado.');
+      if (b.pagamentoFaturaId != null) {
+        throw ErroRegra(
+          'Este pagamento veio da fatura do cartão: estorne o pagamento da '
+          'fatura.',
+        );
+      }
       if (b.criadoPor != executorId) {
         await _permissoes.exigir(executorId, P.financeiroAprovar);
       }
-      final agora = _agora();
-      await (_db.update(_db.baixas)..where((t) => t.id.equals(baixaId))).write(
-        BaixasCompanion(
-          estornadaEm: Value(agora),
-          estornadaPor: Value(executorId),
-          motivoEstorno: Value(motivo.trim()),
-          atualizadoEm: Value(agora),
-          atualizadoPor: Value(executorId),
-          versao: Value(b.versao + 1),
-        ),
-      );
-      await _auditoria.registrarAlteracoes(
-        tabela: _tabBaixa,
-        registroId: baixaId,
-        antes: {'situacao': 'VALIDO'},
-        depois: {'situacao': 'ESTORNADO', 'motivoEstorno': motivo.trim()},
-        usuarioId: executorId,
-        dispositivoId: dispositivoId,
-      );
-      await _recalcularParcela(executorId, b.parcelaId);
+      await _estornarBaixa(executorId, b, motivo.trim());
     });
+  }
+
+  Future<void> _estornarBaixa(
+    String executorId,
+    BaixaRow b,
+    String motivo,
+  ) async {
+    final agora = _agora();
+    await (_db.update(_db.baixas)..where((t) => t.id.equals(b.id))).write(
+      BaixasCompanion(
+        estornadaEm: Value(agora),
+        estornadaPor: Value(executorId),
+        motivoEstorno: Value(motivo),
+        atualizadoEm: Value(agora),
+        atualizadoPor: Value(executorId),
+        versao: Value(b.versao + 1),
+      ),
+    );
+    await _auditoria.registrarAlteracoes(
+      tabela: _tabBaixa,
+      registroId: b.id,
+      antes: {'situacao': 'VALIDO'},
+      depois: {'situacao': 'ESTORNADO', 'motivoEstorno': motivo},
+      usuarioId: executorId,
+      dispositivoId: dispositivoId,
+    );
+    await _recalcularParcela(executorId, b.parcelaId);
   }
 
   Future<void> _recalcularParcela(String executorId, String parcelaId) async {
@@ -1239,6 +1326,8 @@ class ServicoFinanceiro {
     if (f.classificacao != null) {
       w = w & l.classificacao.equals(f.classificacao!.codigo);
     }
+    if (f.cartaoId != null) w = w & l.cartaoId.equals(f.cartaoId!);
+    if (f.faturaId != null) w = w & p.faturaId.equals(f.faturaId!);
     final hoje = soData(_agora());
     final aberta = p.situacao.isNotValue(SituacaoParcela.pago.codigo);
     final ativa =
@@ -1352,6 +1441,16 @@ class ServicoFinanceiro {
             '${s.descricao ?? 'Serviço'} de '
             '${s.data.day.toString().padLeft(2, '0')}/'
             '${s.data.month.toString().padLeft(2, '0')}/${s.data.year}';
+      }
+    }
+    if (l.cartaoId != null) {
+      final c = await (_db.select(
+        _db.cartoesCredito,
+      )..where((t) => t.id.equals(l.cartaoId!))).getSingleOrNull();
+      if (c != null) {
+        nomes['cartao'] = c.finalDigitos == null
+            ? c.nome
+            : '${c.nome} (final ${c.finalDigitos})';
       }
     }
     final usuarios = {
@@ -1730,6 +1829,38 @@ class ServicoFinanceiro {
   // -------------------------------------------------------------------------
   // Mensalidades do mês
   // -------------------------------------------------------------------------
+
+  /// Agilidade: na primeira abertura do Financeiro no mês, quantas
+  /// mensalidades deste mês ainda não foram geradas (para oferecer gerar,
+  /// com prévia). Oferece só uma vez por mês: depois devolve 0. Também 0
+  /// para quem não pode gerar.
+  Future<int> mensalidadesParaOferecer(String executorId) async {
+    if (!await _permissoes.temPermissao(executorId, P.financeiroLancar) ||
+        !await _permissoes.temPermissao(executorId, P.mensalidadesGerenciar)) {
+      return 0;
+    }
+    final mes = inicioDoMes(_agora());
+    final chave = '${mes.year}-${mes.month.toString().padLeft(2, '0')}';
+    if (await _db.lerConfiguracao(
+          ChavesConfig.financeiroMensalidadesOferecidas,
+        ) ==
+        chave) {
+      return 0;
+    }
+    await _db
+        .into(_db.configuracoes)
+        .insertOnConflictUpdate(
+          ConfiguracoesCompanion.insert(
+            chave: ChavesConfig.financeiroMensalidadesOferecidas,
+            valor: chave,
+            atualizadoEm: _agora(),
+          ),
+        );
+    return (await previaMensalidades(
+      executorId,
+      mes,
+    )).where((p) => !p.jaGerada).length;
+  }
 
   /// Clientes fixos e temporários ativos com mensalidade vigente no
   /// vencimento do [mes], indicando os que já foram gerados.

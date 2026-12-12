@@ -13,19 +13,34 @@ enum CondicaoLancamento {
   quitado('Pago agora'),
   pendente('Pendente'),
   parcelado('Parcelado'),
-  recorrente('Recorrente');
+  recorrente('Recorrente'),
+  cartao('Cartão de crédito');
 
   const CondicaoLancamento(this.nome);
   final String nome;
 }
 
+/// Cartão escolhido por último nesta sessão (agilidade: já vem marcado).
+String? _ultimoCartaoUsado;
+
 /// Lançar receita/despesa, ou corrigir um lançamento ([existente]).
-/// Devolve `true` quando grava.
+/// Com [modelo], abre um lançamento novo já preenchido como ele
+/// ("Lançar parecido"). Devolve `true` quando grava.
 class DialogoLancamento extends ConsumerStatefulWidget {
-  const DialogoLancamento({super.key, required this.tipo, this.existente});
+  const DialogoLancamento({
+    super.key,
+    required this.tipo,
+    this.existente,
+    this.modelo,
+    this.noCartao = false,
+  });
 
   final TipoLancamento tipo;
   final DetalheLancamento? existente;
+  final DetalheLancamento? modelo;
+
+  /// Abre já em "Cartão de crédito" (compra no cartão).
+  final bool noCartao;
 
   @override
   ConsumerState<DialogoLancamento> createState() => _DialogoLancamentoState();
@@ -50,6 +65,12 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
   List<ContaFinanceiraRow> _contas = const [];
   List<UsuarioRow> _usuarios = const [];
   List<String> _descricoesUsadas = const [];
+  List<CartaoCreditoRow> _cartoes = const [];
+  String? _cartaoId;
+
+  /// Meses a mais ou a menos na fatura da 1ª parcela (o banco às vezes
+  /// lança a compra na fatura seguinte).
+  int _deslocamentoFatura = 0;
 
   String? _categoriaId;
   String? _subcategoriaId;
@@ -106,6 +127,9 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
     final usadas = _editando
         ? const <String>[]
         : await _fin.descricoesUsadas(_executor, widget.tipo);
+    final cartoes = _despesa && !_editando
+        ? await _fin.cartoes(_executor)
+        : const <CartaoCreditoRow>[];
     if (!mounted) return;
     setState(() {
       _categorias = cats;
@@ -113,19 +137,45 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
       _contas = contas;
       _usuarios = usuarios;
       _descricoesUsadas = usadas;
+      _cartoes = cartoes;
+      _cartaoId = cartoes.any((c) => c.id == _ultimoCartaoUsado)
+          ? _ultimoCartaoUsado
+          : cartoes.firstOrNull?.id;
       _responsavelId = _executor;
-      final e = widget.existente;
+      if (widget.noCartao && cartoes.isNotEmpty) {
+        _condicao = CondicaoLancamento.cartao;
+        _parcelas.text = '1';
+      }
+      final e = widget.existente ?? widget.modelo;
       if (e != null) {
         final l = e.lancamento;
+        if (widget.modelo != null) {
+          // Lançar parecido: mesmos dados, data de hoje, valor do modelo.
+          _valor.text = formatarCentavos(l.valorTotal);
+          final n = e.parcelas.length;
+          if (l.cartaoId != null && cartoes.any((c) => c.id == l.cartaoId)) {
+            _condicao = CondicaoLancamento.cartao;
+            _cartaoId = l.cartaoId;
+            _parcelas.text = '$n';
+          } else if (n > 1) {
+            _condicao = CondicaoLancamento.parcelado;
+            _parcelas.text = '$n';
+          }
+          _sugestao =
+              'Copiado de ${formatarNumeroLancamento(l.numero)}. '
+              'Confira a data e o valor antes de lançar.';
+        }
         _descricao.text = l.descricao;
         _categoriaId = l.categoriaId;
         _subcategoriaId = l.subcategoriaId;
         _classificacao = ClassificacaoDespesa.doCodigo(l.classificacao);
         _formaId = l.formaPagamentoId;
         _contaId = l.contaId;
-        _responsavelId = l.responsavelId;
-        _competencia = l.competencia;
-        _competenciaManual = true;
+        _responsavelId = l.responsavelId ?? _executor;
+        if (widget.existente != null) {
+          _competencia = l.competencia;
+          _competenciaManual = true;
+        }
         _finalidade.text = l.finalidade ?? '';
         _observacoes.text = l.observacoes ?? '';
         if (l.clienteId != null) {
@@ -169,6 +219,13 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
           TipoFormaPagamento.doCodigo(f.tipo) == TipoFormaPagamento.dinheiro &&
           _contas.any((c) => c.id == idContaCaixa)) {
         _contaId = idContaCaixa;
+      }
+      // Agilidade: cartão de crédito já abre os campos do cartão.
+      if (f != null &&
+          !_editando &&
+          _cartoes.isNotEmpty &&
+          TipoFormaPagamento.doCodigo(f.tipo) == TipoFormaPagamento.credito) {
+        _condicao = CondicaoLancamento.cartao;
       }
     });
   }
@@ -246,6 +303,16 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
       } else {
         final data = lerData(_data.text)!;
         final quitado = _condicao == CondicaoLancamento.quitado;
+        final cartao = _condicao == CondicaoLancamento.cartao
+            ? _cartoes.where((c) => c.id == _cartaoId).firstOrNull
+            : null;
+        if (_condicao == CondicaoLancamento.cartao && cartao == null) {
+          setState(() {
+            _erro = 'Escolha o cartão.';
+            _salvando = false;
+          });
+          return;
+        }
         await _fin.registrar(
           _executor,
           DadosLancamento(
@@ -257,20 +324,30 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
             valorTotal: lerReais(_valor.text)!,
             dataOperacao: data,
             competencia: _competencia,
-            formaPagamentoId: _formaId,
-            contaId: _contaId,
+            formaPagamentoId: cartao != null
+                ? idFormaPadrao(TipoFormaPagamento.credito)
+                : _formaId,
+            contaId: cartao != null ? null : _contaId,
             clienteId: _cliente?.id,
             fornecedorId: _fornecedor?.id,
             finalidade: _finalidade.text,
             observacoes: _observacoes.text,
             responsavelId: _responsavelId,
-            parcelas: _condicao == CondicaoLancamento.parcelado
+            cartaoId: cartao?.id,
+            faturaReferencia: cartao == null
+                ? null
+                : _previaCartao(cartao, 1).first.referencia,
+            parcelas:
+                _condicao == CondicaoLancamento.parcelado ||
+                    _condicao == CondicaoLancamento.cartao
                 ? int.parse(_parcelas.text)
                 : 1,
             recorrenciaMeses: _condicao == CondicaoLancamento.recorrente
                 ? int.parse(_meses.text)
                 : 1,
-            primeiroVencimento: quitado
+            primeiroVencimento: cartao != null
+                ? null
+                : quitado
                 ? lerData(_pagoEm.text) ?? data
                 : lerData(_vencimento.text),
             pagoEm: quitado ? lerData(_pagoEm.text) : null,
@@ -279,6 +356,9 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
                 : null,
           ),
         );
+      }
+      if (_condicao == CondicaoLancamento.cartao) {
+        _ultimoCartaoUsado = _cartaoId;
       }
       ref.read(versaoFinanceiroProvider.notifier).alterou();
       if (mounted) Navigator.pop(context, true);
@@ -670,9 +750,11 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
     final total = lerReais(_valor.text);
     final n = int.tryParse(_parcelas.text) ?? 0;
     String? resumoParcelas;
-    if (total != null && total > 0 && n >= 2 && n <= 120) {
+    if (total != null && total > 0 && n >= 1 && n <= 120) {
       final v = dividirEmParcelas(total, n);
-      resumoParcelas = v.first == v.last
+      resumoParcelas = n == 1
+          ? 'À vista (1×)'
+          : v.first == v.last
           ? '$n× de ${formatarDinheiro(v.first)}'
           : '${n - 1}× de ${formatarDinheiro(v.first)} + 1× de '
                 '${formatarDinheiro(v.last)} (centavos na última)';
@@ -688,12 +770,13 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
             showSelectedIcon: false,
             segments: [
               for (final c in CondicaoLancamento.values)
-                ButtonSegment(
-                  value: c,
-                  label: Text(
-                    c == CondicaoLancamento.quitado ? '$verbo agora' : c.nome,
+                if (c != CondicaoLancamento.cartao || _cartoes.isNotEmpty)
+                  ButtonSegment(
+                    value: c,
+                    label: Text(
+                      c == CondicaoLancamento.quitado ? '$verbo agora' : c.nome,
+                    ),
                   ),
-                ),
             ],
             selected: {_condicao},
             onSelectionChanged: (s) => setState(() => _condicao = s.first),
@@ -773,6 +856,7 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
                   ),
               ],
             ),
+            CondicaoLancamento.cartao => _camposCartao(resumoParcelas),
             CondicaoLancamento.recorrente => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -817,6 +901,118 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
           },
         ],
       ),
+    );
+  }
+
+  List<({DateTime referencia, DateTime vencimento})> _previaCartao(
+    CartaoCreditoRow c,
+    int parcelas,
+  ) {
+    final data = lerData(_data.text) ?? DateTime.now();
+    final base = referenciaDaFatura(c.diaFechamento, c.diaVencimento, data);
+    return _fin.previaFaturas(
+      c,
+      data,
+      parcelas,
+      primeiraFatura: somarMeses(base, _deslocamentoFatura, dia: 1),
+    );
+  }
+
+  Widget _camposCartao(String? resumoParcelas) {
+    final cartao = _cartoes.where((c) => c.id == _cartaoId).firstOrNull;
+    final n = int.tryParse(_parcelas.text) ?? 0;
+    final previa = cartao == null || n < 1 || n > 120
+        ? null
+        : _previaCartao(cartao, n);
+    const pequeno = TextStyle(fontSize: 12, color: CoresAquaplin.marinho);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LinhaAdaptavel(
+          children: [
+            Expanded(
+              flex: 2,
+              child: DropdownButtonFormField<String>(
+                key: const ValueKey('lancamento.cartao'),
+                initialValue: _cartaoId,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Cartão *'),
+                items: [
+                  for (final c in _cartoes)
+                    DropdownMenuItem(
+                      value: c.id,
+                      child: Text(
+                        c.finalDigitos == null
+                            ? c.nome
+                            : '${c.nome} (final ${c.finalDigitos})',
+                      ),
+                    ),
+                ],
+                onChanged: (v) => setState(() {
+                  _cartaoId = v;
+                  _deslocamentoFatura = 0;
+                }),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: TextFormField(
+                key: const ValueKey('lancamento.parcelasCartao'),
+                controller: _parcelas,
+                decoration: const InputDecoration(
+                  labelText: 'Parcelas *',
+                  hintText: '1 = à vista',
+                ),
+                onChanged: (_) => setState(() {}),
+                validator: (v) {
+                  final n = int.tryParse(v ?? '');
+                  return n == null || n < 1 || n > 120 ? 'De 1 a 120' : null;
+                },
+              ),
+            ),
+          ],
+        ),
+        if (previa != null) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${resumoParcelas ?? ''}'
+                  '${resumoParcelas == null ? '' : ' · '}'
+                  '1ª parcela na fatura de ${mesAno(previa.first.referencia)} '
+                  '(vence ${formatarData(previa.first.vencimento)})'
+                  '${n > 1 ? ', última em ${mesAno(previa.last.referencia)}' : ''}.',
+                  key: const ValueKey('lancamento.previaCartao'),
+                  style: pequeno,
+                ),
+              ),
+              Tooltip(
+                message: 'Fatura anterior',
+                child: IconButton(
+                  icon: const Icon(Icons.chevron_left, size: 18),
+                  onPressed: () => setState(() => _deslocamentoFatura--),
+                ),
+              ),
+              Tooltip(
+                message: 'Próxima fatura',
+                child: IconButton(
+                  icon: const Icon(Icons.chevron_right, size: 18),
+                  onPressed: () => setState(() => _deslocamentoFatura++),
+                ),
+              ),
+            ],
+          ),
+          const Text(
+            'Cada parcela fica no seu mês e é paga junto com a fatura: o '
+            'pagamento da fatura não lança a despesa de novo.',
+            style: TextStyle(
+              fontSize: 12,
+              color: CoresAquaplin.textoSecundario,
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

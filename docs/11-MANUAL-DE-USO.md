@@ -68,7 +68,17 @@ Abra o cliente e use as abas:
   ou se repete todo mês. Clique numa linha para ver tudo sobre o
   lançamento, registrar pagamentos, anexar o comprovante, corrigir ou
   cancelar (com motivo).
-- **Gerar mensalidades do mês**: no começo do mês, confira a lista e clique
+- **Atalhos**: nas telas do Financeiro, **F2** lança receita e **F3** lança
+  despesa. Na lista, o botão *Pagar*/*Receber* registra o pagamento sem
+  abrir o detalhe. No detalhe, *Lançar parecido* copia o lançamento.
+- **Cartões de crédito e faturas**: o administrador cadastra o cartão (nome,
+  4 últimos números, dia de fechamento, dia de vencimento, limite e conta
+  que paga a fatura). Para lançar uma compra, use *Lançar compra no cartão*
+  (ou escolha *Cartão de crédito* ao lançar a despesa): o programa mostra em
+  que fatura cai cada parcela. Clique numa fatura para ver as compras e use
+  *Pagar fatura*: isso só quita as compras, não lança a despesa de novo.
+- **Gerar mensalidades do mês**: na primeira vez que abrir o Painel no mês,
+  o programa pergunta se quer ver a prévia. Confira a lista e clique
   em *Gerar contas a receber*. O dia de vencimento de cada cliente fica na
   ficha, ao lado da mensalidade (*mudar*).
 - **Fornecedores** e **Contas, categorias e formas de pagamento**: cadastros
