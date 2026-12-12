@@ -160,16 +160,26 @@ class ManutencaoDetalhe {
 
 /// Serviços realizados e extras, materiais, produtos aplicados e
 /// manutenções de equipamentos.
+/// Número legível da Ordem de Serviço, ex.: OS 00125.
+String formatarNumeroOs(int? numero) => numero == null
+    ? 'OS (a definir)'
+    : 'OS ${numero.toString().padLeft(5, '0')}';
+
 class ServicoAtendimentos {
   ServicoAtendimentos(
     this._db, {
     DateTime Function()? relogio,
     this.dispositivoId,
+    this.numerarOs = true,
   }) : _agora = relogio ?? DateTime.now;
 
   final AquaplinDb _db;
   final DateTime Function() _agora;
   final String? dispositivoId;
+
+  /// Dá número de OS aos serviços novos. Só o PC numera: no celular o
+  /// número chega na sincronização (sem repetir números).
+  final bool numerarOs;
 
   late final _permissoes = ServicoPermissoes(_db);
   late final _auditoria = ServicoAuditoria(_db);
@@ -360,6 +370,9 @@ class ServicoAtendimentos {
           .insert(
             _companion(dados).copyWith(
               id: Value(servicoId),
+              numeroOs: numerarOs
+                  ? Value(await _db.proximoValor('os'))
+                  : const Value.absent(),
               clienteId: Value(clienteId),
               criadoEm: Value(agora),
               criadoPor: Value(executorId),

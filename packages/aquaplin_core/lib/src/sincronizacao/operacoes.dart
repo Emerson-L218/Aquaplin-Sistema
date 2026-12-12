@@ -1,9 +1,13 @@
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
+
 import 'package:drift/drift.dart';
 
 import '../banco/banco.dart';
 import '../estoque/servico_estoque.dart';
+import '../financeiro/catalogo_financeiro.dart';
+import '../financeiro/servico_financeiro.dart';
 import '../ids.dart';
 import '../servicos/servico_anexos.dart';
 import '../servicos/servico_atendimentos.dart';
@@ -17,6 +21,7 @@ abstract final class TipoOperacao {
   static const registrarManutencao = 'manutencao.registrar';
   static const saidaEstoque = 'estoque.saida';
   static const adicionarAnexo = 'anexo.adicionar';
+  static const registrarDespesa = 'despesa.registrar';
 }
 
 /// Uma operação na fila (ou recebida pelo PC).
@@ -106,6 +111,57 @@ DadosManutencao dadosManutencaoDeJson(Map<String, Object?> j) =>
       observacoes: j['observacoes'] as String?,
     );
 
+/// Dados de uma despesa do técnico, sem o arquivo do comprovante (que vai
+/// à parte, pelo hash, como as fotos).
+Map<String, Object?> dadosDespesaParaJson(
+  DadosDespesaTecnico d, {
+  Map<String, Object?>? comprovante,
+}) => {
+  'descricao': d.descricao,
+  'valor': d.valor,
+  'categoriaId': d.categoriaId,
+  'subcategoriaId': d.subcategoriaId,
+  'data': _data(d.data),
+  'forma': d.forma?.codigo,
+  'parcelas': d.parcelas,
+  'servicoId': d.servicoId,
+  'finalidade': d.finalidade,
+  'observacoes': d.observacoes,
+  'comprovante': comprovante,
+};
+
+DadosDespesaTecnico dadosDespesaDeJson(
+  Map<String, Object?> j, {
+  DadosComprovante? comprovante,
+}) => DadosDespesaTecnico(
+  descricao: j['descricao']! as String,
+  valor: (j['valor']! as num).toInt(),
+  categoriaId: j['categoriaId']! as String,
+  subcategoriaId: j['subcategoriaId'] as String?,
+  data: _lerData(j['data'])!,
+  forma: j['forma'] == null
+      ? null
+      : TipoFormaPagamento.doCodigo(j['forma']! as String),
+  parcelas: (j['parcelas'] as num?)?.toInt() ?? 1,
+  servicoId: j['servicoId'] as String?,
+  finalidade: j['finalidade'] as String?,
+  observacoes: j['observacoes'] as String?,
+  comprovante: comprovante,
+);
+
+/// Arquivo que a operação precisa que chegue antes dela ao PC (foto de
+/// anexo ou comprovante de despesa): `(hash, extensão)`.
+(String, String)? arquivoDaOperacao(String tipo, Map<String, Object?> d) {
+  if (tipo == TipoOperacao.adicionarAnexo) {
+    return (d['hash']! as String, d['extensao']! as String);
+  }
+  if (tipo == TipoOperacao.registrarDespesa) {
+    final c = d['comprovante'] as Map?;
+    if (c != null) return (c['hash']! as String, c['extensao']! as String);
+  }
+  return null;
+}
+
 // ---------------------------------------------------------------------------
 // Aplicação das operações (no PC, ao receber; no celular, ao refazer)
 // ---------------------------------------------------------------------------
@@ -118,10 +174,19 @@ class ExecutorOperacoes {
     required String pastaAnexos,
     DateTime Function()? relogio,
     String? dispositivoId,
+    bool noCelular = false,
   }) : _atendimentos = ServicoAtendimentos(
          db,
          relogio: relogio,
          dispositivoId: dispositivoId,
+         numerarOs: !noCelular,
+       ),
+       _financeiro = ServicoFinanceiro(
+         db,
+         pastaAnexos: pastaAnexos,
+         relogio: relogio,
+         dispositivoId: dispositivoId,
+         numerar: !noCelular,
        ),
        _estoque = ServicoEstoque(
          db,
@@ -136,6 +201,7 @@ class ExecutorOperacoes {
        );
 
   final ServicoAtendimentos _atendimentos;
+  final ServicoFinanceiro _financeiro;
   final ServicoEstoque _estoque;
   final ServicoAnexos _anexos;
 
@@ -198,6 +264,26 @@ class ExecutorOperacoes {
           nomeArquivo: d['nomeArquivo']! as String,
           bytes: await _anexos.lerArquivo(hash, extensao),
           legenda: d['legenda'] as String?,
+          id: d['id']! as String,
+        );
+      case TipoOperacao.registrarDespesa:
+        final c = (d['comprovante'] as Map?)?.cast<String, Object?>();
+        DadosComprovante? comprovante;
+        if (c != null) {
+          final hash = c['hash']! as String;
+          final extensao = c['extensao']! as String;
+          if (!await _anexos.temArquivo(hash, extensao)) {
+            throw ArquivoFaltando(hash);
+          }
+          comprovante = DadosComprovante(
+            nomeArquivo: c['nomeArquivo']! as String,
+            bytes: await _anexos.lerArquivo(hash, extensao),
+            tipo: TipoComprovante.doCodigo(c['tipo']! as String),
+          );
+        }
+        await _financeiro.registrarDespesaTecnico(
+          u,
+          dadosDespesaDeJson(d, comprovante: comprovante),
           id: d['id']! as String,
         );
       default:
@@ -282,7 +368,7 @@ class FilaOperacoes {
 class ServicoAtendimentosComFila extends ServicoAtendimentos {
   ServicoAtendimentosComFila(this._banco, {super.relogio, super.dispositivoId})
     : _fila = FilaOperacoes(_banco, relogio: relogio),
-      super(_banco);
+      super(_banco, numerarOs: false);
 
   final AquaplinDb _banco;
   final FilaOperacoes _fila;
@@ -454,6 +540,57 @@ class ServicoAnexosComFila extends ServicoAnexos {
         'hash': a.hash,
         'extensao': a.extensao,
         'legenda': legenda,
+      }, opId: novo);
+      return novo;
+    });
+  }
+}
+
+/// Despesas do técnico no celular: grava no banco local (com a foto do
+/// comprovante) e põe na fila para o PC.
+class DespesasTecnicoComFila {
+  DespesasTecnicoComFila(
+    this._banco, {
+    required String pastaAnexos,
+    DateTime Function()? relogio,
+    String? dispositivoId,
+  }) : _fila = FilaOperacoes(_banco, relogio: relogio),
+       financeiro = ServicoFinanceiro(
+         _banco,
+         pastaAnexos: pastaAnexos,
+         relogio: relogio,
+         dispositivoId: dispositivoId,
+         numerar: false,
+       );
+
+  final AquaplinDb _banco;
+  final FilaOperacoes _fila;
+  final ServicoFinanceiro financeiro;
+
+  Future<String> registrar(String executorId, DadosDespesaTecnico d) {
+    final novo = novoId();
+    return _banco.transaction(() async {
+      await financeiro.registrarDespesaTecnico(executorId, d, id: novo);
+      final c = d.comprovante;
+      Map<String, Object?>? comprovante;
+      if (c != null) {
+        final nome = c.nomeArquivo.split(RegExp(r'[\\/]')).last;
+        final ponto = nome.lastIndexOf('.');
+        comprovante = {
+          'hash': sha256.convert(c.bytes).toString(),
+          'extensao': ponto < 0
+              ? ''
+              : nome
+                    .substring(ponto + 1)
+                    .toLowerCase()
+                    .replaceAll(RegExp('[^a-z0-9]'), ''),
+          'nomeArquivo': nome,
+          'tipo': c.tipo.codigo,
+        };
+      }
+      await _fila.enfileirar(TipoOperacao.registrarDespesa, executorId, {
+        'id': novo,
+        ...dadosDespesaParaJson(d, comprovante: comprovante),
       }, opId: novo);
       return novo;
     });

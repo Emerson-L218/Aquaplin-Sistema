@@ -111,6 +111,7 @@ class ClienteSincronizacao {
     _db,
     pastaAnexos: pastaAnexos,
     relogio: _agora,
+    noCelular: true,
   );
   late final _anexos = ServicoAnexos(_db, pasta: pastaAnexos);
 
@@ -187,13 +188,12 @@ class ClienteSincronizacao {
     final cabecalho = {'x-dispositivo': dispositivo};
 
     final enviar = await _fila.pendentes();
-    // 1. Fotos primeiro (só as que o PC ainda não tem).
-    for (final f in enviar.where(
-      (f) => f.tipo == TipoOperacao.adicionarAnexo,
-    )) {
+    // 1. Fotos e comprovantes primeiro (só os que o PC ainda não tem).
+    for (final f in enviar) {
       final d = (jsonDecode(f.dados) as Map).cast<String, Object?>();
-      final hash = d['hash']! as String;
-      final ext = d['extensao']! as String;
+      final arquivo = arquivoDaOperacao(f.tipo, d);
+      if (arquivo == null) continue;
+      final (hash, ext) = arquivo;
       final url = base.resolve(
         '/v1/arquivos/$hash${ext.isEmpty ? '' : '.$ext'}',
       );

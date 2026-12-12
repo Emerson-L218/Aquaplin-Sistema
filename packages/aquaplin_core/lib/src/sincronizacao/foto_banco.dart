@@ -6,6 +6,8 @@ import '../banco/banco.dart';
 /// (as "mães" antes das "filhas"). Ficam de fora: auditoria, sessões,
 /// dispositivos (chaves), configurações, sequências e importações.
 /// `mensalidades` também fica de fora: valores só no PC (admin/gestor).
+/// Do Financeiro só vão as categorias, as formas de pagamento e as
+/// despesas do **próprio** técnico (filtro em [_filtros]).
 const tabelasDaFoto = [
   'perfis',
   'permissoes',
@@ -37,13 +39,32 @@ const tabelasDaFoto = [
   'aplicacoes_produto',
   'manutencoes',
   'anexos',
+  'categorias_financeiras',
+  'formas_pagamento',
+  'lancamentos',
+  'lancamento_parcelas',
+  'comprovantes_financeiros',
 ];
+
+/// Só as linhas do próprio técnico (`?` = o técnico do celular).
+const _filtros = {
+  'lancamentos': "WHERE origem = 'TECNICO' AND responsavel_id = ?",
+  'lancamento_parcelas':
+      'WHERE lancamento_id IN (SELECT id FROM lancamentos '
+      "WHERE origem = 'TECNICO' AND responsavel_id = ?)",
+  'comprovantes_financeiros':
+      'WHERE lancamento_id IN (SELECT id FROM lancamentos '
+      "WHERE origem = 'TECNICO' AND responsavel_id = ?)",
+};
 
 /// Colunas com dados restritos que nunca vão para o celular (valores de
 /// compra só o administrador vê no PC).
 const _colunasOcultas = {
   'compras': {'valor_total'},
   'compra_itens': {'valor_unitario'},
+  // Ligações com o que não vai ao celular (contas, cartões, fornecedores).
+  'lancamentos': {'conta_id', 'cartao_id', 'fornecedor_id'},
+  'lancamento_parcelas': {'fatura_id'},
 };
 
 /// Retrato dos dados que o técnico [usuarioId] pode ter no celular.
@@ -54,7 +75,13 @@ Future<Map<String, List<Map<String, Object?>>>> tirarFoto(
 ) async {
   final foto = <String, List<Map<String, Object?>>>{};
   for (final t in tabelasDaFoto) {
-    final linhas = await db.customSelect('SELECT * FROM $t').get();
+    final filtro = _filtros[t];
+    final linhas = await db
+        .customSelect(
+          filtro == null ? 'SELECT * FROM $t' : 'SELECT * FROM $t $filtro',
+          variables: [if (filtro != null) Variable.withString(usuarioId)],
+        )
+        .get();
     final ocultas = _colunasOcultas[t] ?? const <String>{};
     foto[t] = [
       for (final l in linhas)
