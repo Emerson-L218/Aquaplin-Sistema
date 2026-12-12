@@ -350,11 +350,15 @@ extension ServicoOsFinanceiro on ServicoFinanceiro {
     )..where((l) => l.id.equals(novo))).getSingleOrNull();
     if (ja != null) return novo;
     final cat = await _categoria(d.categoriaId);
-    final classificacao =
-        ClassificacaoDespesa.doCodigo(cat.classificacaoPadrao) ??
-        (d.servicoId != null
-            ? ClassificacaoDespesa.direto
-            : ClassificacaoDespesa.indireto);
+    // Gasto feito numa OS é custo direto dela (o pedido, TESTE 1), salvo
+    // investimento; sem OS vale o padrão da categoria (ou indireto). O
+    // administrador pode corrigir ao aprovar.
+    final padrao = ClassificacaoDespesa.doCodigo(cat.classificacaoPadrao);
+    final classificacao = d.servicoId != null
+        ? (padrao == ClassificacaoDespesa.investimento
+              ? padrao!
+              : ClassificacaoDespesa.direto)
+        : padrao ?? ClassificacaoDespesa.indireto;
     await _db.transaction(() async {
       await _registrar(
         executorId,

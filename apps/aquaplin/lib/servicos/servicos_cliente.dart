@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../dados/servicos.dart';
 import '../dados/sincronizacao.dart';
 import '../estoque/seletor_produto.dart';
+import '../financeiro/financeiro_os.dart';
 import '../tema.dart';
 import '../ui/formatos.dart';
 import '../ui/painel.dart';
@@ -202,7 +203,7 @@ class _TabelaServicos extends StatelessWidget {
             color: const Color(0xFFE8EEF8),
             child: Row(
               children: [
-                celula(t('Data', estilo: _cab), 2),
+                celula(t('Data / OS', estilo: _cab), 2),
                 celula(t('Tipo de serviço', estilo: _cab), 3),
                 celula(t('Descrição', estilo: _cab), 5),
                 celula(t('Responsável', estilo: _cab), 2),
@@ -223,7 +224,22 @@ class _TabelaServicos extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    celula(t(formatarData(s.servico.data)), 2),
+                    celula(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          t(formatarData(s.servico.data)),
+                          Text(
+                            formatarNumeroOs(s.servico.numeroOs),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: CoresAquaplin.textoSecundario,
+                            ),
+                          ),
+                        ],
+                      ),
+                      2,
+                    ),
                     celula(
                       t(
                         s.tipo.nome,
@@ -400,7 +416,12 @@ class _DialogoServicoDetalheState extends ConsumerState<DialogoServicoDetalhe> {
     final sessao = ref.watch(sessaoProvider)!;
     final pode = sessao.pode(P.servicosRegistrar) && !widget.clienteArquivado;
     return AlertDialog(
-      title: Text(s == null ? 'Serviço' : '${s.natureza.nome}: ${s.tipo.nome}'),
+      title: Text(
+        s == null
+            ? 'Serviço'
+            : '${formatarNumeroOs(s.servico.numeroOs)} · '
+                  '${s.natureza.nome}: ${s.tipo.nome}',
+      ),
       content: SizedBox(
         width: 720,
         child: s == null
@@ -479,6 +500,15 @@ class _DialogoServicoDetalheState extends ConsumerState<DialogoServicoDetalhe> {
                       entidadeId: s.id,
                       podeAnexar: !widget.clienteArquivado,
                     ),
+                    if (!ref.watch(modoCelularProvider) &&
+                        sessao.pode(P.financeiroVer)) ...[
+                      const SizedBox(height: 12),
+                      const _Rotulo('Financeiro desta OS'),
+                      SecaoFinanceiroOs(
+                        key: ValueKey('os.financeiro.${s.id}'),
+                        servicoId: s.id,
+                      ),
+                    ],
                   ],
                 ),
               ),

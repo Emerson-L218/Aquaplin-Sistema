@@ -1,6 +1,6 @@
 # Estrutura do banco de dados
 
-Gerado automaticamente a partir do banco real (esquema 12, versão 0.15.0) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
+Gerado automaticamente a partir do banco real (esquema 13, versão 0.16.0) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
 
 ## Regras comuns
 
@@ -9,7 +9,7 @@ Gerado automaticamente a partir do banco real (esquema 12, versão 0.15.0) com `
 - Toda alteração relevante grava a tabela `auditoria` (quem, quando, campo, valor anterior e novo).
 - Estoque é controlado por **movimentações** (entradas e saídas com lotes), nunca por alteração direta da quantidade.
 
-## Tabelas (51)
+## Tabelas (52)
 
 ### `anexos`
 
@@ -409,6 +409,18 @@ Além das colunas padrão:
 | `quitada_em` | INTEGER | não |  |
 | `fatura_id` | TEXT | não | `faturas_cartao` |
 
+### `lancamento_rateios`
+
+Despesa (ou receita) dividida entre várias Ordens de Serviço (F3): a parte de cada OS. A soma das partes é o valor total do lançamento.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `lancamento_id` | TEXT | sim | `lancamentos` |
+| `servico_id` | TEXT | sim | `servicos` |
+| `valor` | INTEGER | sim |  |
+
 ### `lancamentos`
 
 Receita ou despesa. É a peça central do Financeiro: guarda a origem, a classificação e as ligações (cliente, fornecedor, OS).
@@ -714,6 +726,7 @@ Além das colunas padrão:
 
 | Coluna | Tipo | Obrigatória | Liga com |
 |---|---|---|---|
+| `numero_os` | INTEGER | não |  |
 | `cliente_id` | TEXT | sim | `clientes` |
 | `piscina_id` | TEXT | não | `piscinas` |
 | `tipo_id` | TEXT | sim | `tipos_servico` |

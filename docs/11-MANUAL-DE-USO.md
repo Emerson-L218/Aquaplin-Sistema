@@ -77,6 +77,17 @@ Abra o cliente e use as abas:
   (ou escolha *Cartão de crédito* ao lançar a despesa): o programa mostra em
   que fatura cai cada parcela. Clique numa fatura para ver as compras e use
   *Pagar fatura*: isso só quita as compras, não lança a despesa de novo.
+- **Ordens de Serviço**: cada serviço ganha um número (OS 00001). Ao lançar,
+  escolha a OS no campo *Ordem de Serviço* (digite o número ou o nome do
+  cliente; o cliente é preenchido sozinho). Se a compra serviu a várias OS,
+  ligue *Dividir entre OS*, escolha as OS e use *Dividir em partes iguais*
+  (ou digite cada valor; a soma deve dar o total). Abra um serviço na ficha
+  do cliente para ver o **Financeiro desta OS** e lançar receita ou despesa
+  já ligada a ela.
+- **Despesas do técnico**: chegam do celular como *Aguardando aprovação*
+  (filtro da lista e aviso no Painel). Abra, confira o cupom e clique em
+  *Aprovar* ou *Recusar* (com motivo). Se foi no cartão de crédito da
+  empresa, use *Passar para o cartão* para mandá-la às faturas.
 - **Gerar mensalidades do mês**: na primeira vez que abrir o Painel no mês,
   o programa pergunta se quer ver a prévia. Confira a lista e clique
   em *Gerar contas a receber*. O dia de vencimento de cada cliente fica na
@@ -103,6 +114,10 @@ produto e o período do comparativo.
    **Adicionar produto aplicado** com a quantidade. Salve.
 4. Para fotos: abra o serviço na lista › **Tirar foto** ou **Da galeria**.
 5. **Aplicar produto** (sem serviço): escolha o produto e a quantidade.
-6. Pode trabalhar sem internet. No escritório, toque em **Sincronizar**.
-7. Se aparecer "registros recusados", toque para ver o motivo e avise o
+6. **Minhas despesas** (botão na tela inicial) › **Nova despesa**: toque em
+   *Fotografar o cupom* — o app lê o valor sozinho; confira. Escreva o que
+   comprou, escolha a categoria; a OS de hoje já vem marcada (troque para
+   *Sem OS* se foi um gasto geral, como almoço). Toque em *Guardar despesa*.
+7. Pode trabalhar sem internet. No escritório, toque em **Sincronizar**.
+8. Se aparecer "registros recusados", toque para ver o motivo e avise o
    escritório.

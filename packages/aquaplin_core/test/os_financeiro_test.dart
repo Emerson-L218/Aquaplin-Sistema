@@ -334,4 +334,78 @@ void main() {
       versaoEsquemaAtual,
     );
   });
+
+  test('TESTE 1 e 2: despesa do técnico com OS é direta; almoço sem OS é '
+      'indireto', () async {
+    final os1 = await os(clienteA, tecnicoId: tecnico);
+    final d1 = await fin.registrarDespesaTecnico(
+      tecnico,
+      DadosDespesaTecnico(
+        descricao: 'Lanche na obra',
+        valor: 10000,
+        categoriaId: alimentacao,
+        data: DateTime(2026, 12, 11),
+        servicoId: os1,
+      ),
+    );
+    final d2 = await fin.registrarDespesaTecnico(
+      tecnico,
+      DadosDespesaTecnico(
+        descricao: 'Almoço',
+        valor: 3500,
+        categoriaId: alimentacao,
+        data: DateTime(2026, 12, 11),
+      ),
+    );
+    await fin.decidirAprovacao(adm, d1, aprovar: true);
+    await fin.decidirAprovacao(adm, d2, aprovar: true);
+    final f = await fin.financeiroDaOs(adm, os1);
+    expect(f.custosDiretos.single.lancamento.id, d1);
+    expect(f.totalCustosDiretos, 10000);
+    final r = await fin.resumo(adm, DateTime(2026, 12));
+    expect(r.despesasPorClassificacao[ClassificacaoDespesa.direto], 10000);
+    expect(r.despesasPorClassificacao[ClassificacaoDespesa.indireto], 3500);
+    final almoco = await fin.detalhe(adm, d2);
+    expect(almoco.lancamento.servicoId, isNull);
+    expect(almoco.nomes['responsavel'], isNotNull);
+  });
+
+  test('TESTE 12: resultado da OS confere e é rastreável', () async {
+    final o = await os(clienteA);
+    await fin.registrar(
+      adm,
+      DadosLancamento(
+        tipo: TipoLancamento.receita,
+        descricao: 'Troca de areia',
+        categoriaId: servicosExtras,
+        valorTotal: 120000,
+        dataOperacao: DateTime(2026, 12, 11),
+        servicoId: o,
+        parcelas: 2,
+      ),
+    );
+    await fin.registrar(
+      adm,
+      DadosLancamento(
+        tipo: TipoLancamento.despesa,
+        descricao: 'Areia para filtro',
+        categoriaId: materiais,
+        classificacao: ClassificacaoDespesa.direto,
+        valorTotal: 45000,
+        dataOperacao: DateTime(2026, 12, 11),
+        servicoId: o,
+      ),
+    );
+    final f = await fin.financeiroDaOs(adm, o);
+    expect(f.totalReceitas, 120000);
+    expect(f.recebido, 0);
+    expect(f.totalCustosDiretos, 45000);
+    expect(f.resultado, 75000);
+    // Cada linha leva ao lançamento de origem (número, categoria).
+    for (final l in [...f.receitas, ...f.custosDiretos]) {
+      expect(l.lancamento.numero, isNotNull);
+      expect(l.categoria, isNotNull);
+      expect(l.lancamento.servicoId, o);
+    }
+  });
 }

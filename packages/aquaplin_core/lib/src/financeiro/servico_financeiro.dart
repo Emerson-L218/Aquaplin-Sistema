@@ -415,7 +415,11 @@ class ServicoFinanceiro {
     TipoLancamento tipo, {
     bool incluirInativas = false,
   }) async {
-    await _exigirAlgum(executorId, [P.financeiroVer, P.financeiroLancar]);
+    await _exigirAlgum(executorId, [
+      P.financeiroVer,
+      P.financeiroLancar,
+      P.despesasProprias,
+    ]);
     final q = _db.select(_db.categoriasFinanceiras)
       ..where((c) {
         Expression<bool> e = c.tipo.equals(tipo.codigo) & c.excluidoEm.isNull();

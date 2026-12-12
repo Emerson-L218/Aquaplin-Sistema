@@ -33,6 +33,7 @@ class DialogoLancamento extends ConsumerStatefulWidget {
     this.existente,
     this.modelo,
     this.noCartao = false,
+    this.os,
   });
 
   final TipoLancamento tipo;
@@ -41,6 +42,9 @@ class DialogoLancamento extends ConsumerStatefulWidget {
 
   /// Abre já em "Cartão de crédito" (compra no cartão).
   final bool noCartao;
+
+  /// Abre já ligado a esta Ordem de Serviço (e ao cliente dela).
+  final OpcaoOs? os;
 
   @override
   ConsumerState<DialogoLancamento> createState() => _DialogoLancamentoState();
@@ -80,6 +84,10 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
   String? _responsavelId;
   Escolha? _cliente;
   Escolha? _fornecedor;
+  Escolha? _os;
+  final Map<String, OpcaoOs> _osConhecidas = {};
+  bool _dividir = false;
+  final List<_LinhaRateio> _rateio = [];
   DateTime _competencia = inicioDoMes(DateTime.now());
   bool _competenciaManual = false;
   CondicaoLancamento _condicao = CondicaoLancamento.quitado;
@@ -114,6 +122,9 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
       _observacoes,
     ]) {
       c.dispose();
+    }
+    for (final r in _rateio) {
+      r.valor.dispose();
     }
     _focoDescricao.dispose();
     super.dispose();
@@ -181,6 +192,9 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
         if (l.clienteId != null) {
           _cliente = Escolha(l.clienteId!, e.nomes['cliente'] ?? 'Cliente');
         }
+        if (l.servicoId != null) {
+          _os = Escolha(l.servicoId!, e.nomes['os'] ?? 'Ordem de Serviço');
+        }
         if (l.fornecedorId != null) {
           _fornecedor = Escolha(
             l.fornecedorId!,
@@ -188,7 +202,58 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
           );
         }
       }
+      final os = widget.os;
+      if (os != null) {
+        _osConhecidas[os.servico.id] = os;
+        _os = Escolha(os.servico.id, os.rotulo);
+        _cliente = Escolha(os.servico.clienteId, os.cliente);
+      }
       _carregando = false;
+    });
+  }
+
+  Future<List<Escolha>> _buscarOs(String texto) async {
+    final lista = await _fin.buscarOs(_executor, texto, limite: 15);
+    for (final o in lista) {
+      _osConhecidas[o.servico.id] = o;
+    }
+    return [for (final o in lista) Escolha(o.servico.id, o.rotulo)];
+  }
+
+  void _escolherOs(Escolha? e) {
+    setState(() {
+      _os = e;
+      final o = e == null ? null : _osConhecidas[e.id];
+      // Agilidade: a OS já diz quem é o cliente.
+      if (o != null) _cliente = Escolha(o.servico.clienteId, o.cliente);
+    });
+  }
+
+  void _ligarDivisao(bool ligar) {
+    setState(() {
+      _dividir = ligar;
+      if (ligar && _rateio.isEmpty) {
+        _rateio
+          ..add(_LinhaRateio(_os))
+          ..add(_LinhaRateio(null));
+      }
+    });
+  }
+
+  /// Divide o valor total em partes iguais entre as OS escolhidas.
+  void _dividirIgual() {
+    final total = lerReais(_valor.text);
+    final linhas = _rateio.where((r) => r.os != null).toList();
+    if (total == null || linhas.isEmpty) {
+      setState(() => _erro = 'Informe o valor e escolha as OS antes.');
+      return;
+    }
+    final partes = dividirEntreOs(total, [for (final r in linhas) r.os!.id]);
+    setState(() {
+      _erro = null;
+      for (var i = 0; i < linhas.length; i++) {
+        linhas[i].valor.text = formatarCentavos(partes[i].valor);
+      }
     });
   }
 
@@ -313,6 +378,20 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
           });
           return;
         }
+        final rateio = <RateioOs>[];
+        if (_dividir) {
+          for (final r in _rateio) {
+            final v = lerReais(r.valor.text);
+            if (r.os == null || v == null) {
+              setState(() {
+                _erro = 'Em cada linha da divisão, escolha a OS e o valor.';
+                _salvando = false;
+              });
+              return;
+            }
+            rateio.add(RateioOs(r.os!.id, v));
+          }
+        }
         await _fin.registrar(
           _executor,
           DadosLancamento(
@@ -330,6 +409,8 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
             contaId: cartao != null ? null : _contaId,
             clienteId: _cliente?.id,
             fornecedorId: _fornecedor?.id,
+            servicoId: _dividir ? null : _os?.id,
+            rateio: rateio,
             finalidade: _finalidade.text,
             observacoes: _observacoes.text,
             responsavelId: _responsavelId,
@@ -595,6 +676,7 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
             ),
           ],
         ),
+        if (!_editando) ...[espaco, _campoOs()],
         espaco,
         TextFormField(
           controller: _finalidade,
@@ -634,6 +716,106 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
               style: const TextStyle(color: CoresAquaplin.erro),
             ),
           ),
+      ],
+    );
+  }
+
+  /// Ordem de Serviço do lançamento ou a divisão entre várias OS.
+  Widget _campoOs() {
+    final podeDividir = _condicao != CondicaoLancamento.recorrente;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _dividir
+                  ? const Text(
+                      'Dividido entre várias OS (a soma deve dar o valor total):',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    )
+                  : CampoBusca(
+                      key: const ValueKey('lancamento.os'),
+                      rotulo: 'Ordem de Serviço (quando houver)',
+                      dica: 'Número da OS ou nome do cliente',
+                      valor: _os,
+                      buscar: _buscarOs,
+                      aoEscolher: _escolherOs,
+                    ),
+            ),
+            if (podeDividir) ...[
+              const SizedBox(width: 10),
+              FilterChip(
+                key: const ValueKey('lancamento.dividir'),
+                avatar: const Icon(Icons.call_split, size: 18),
+                label: const Text('Dividir entre OS'),
+                selected: _dividir,
+                onSelected: _ligarDivisao,
+              ),
+            ],
+          ],
+        ),
+        if (_dividir) ...[
+          for (final (i, r) in _rateio.indexed)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: CampoBusca(
+                      key: ValueKey('lancamento.rateio.os.$i'),
+                      rotulo: 'OS ${i + 1}',
+                      valor: r.os,
+                      buscar: _buscarOs,
+                      aoEscolher: (e) => setState(() => r.os = e),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextFormField(
+                      key: ValueKey('lancamento.rateio.valor.$i'),
+                      controller: r.valor,
+                      decoration: const InputDecoration(
+                        labelText: 'Valor (R\$)',
+                      ),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Tirar esta OS',
+                    onPressed: _rateio.length <= 2
+                        ? null
+                        : () => setState(() {
+                            _rateio.removeAt(i).valor.dispose();
+                          }),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            children: [
+              TextButton.icon(
+                key: const ValueKey('lancamento.rateio.mais'),
+                onPressed: () =>
+                    setState(() => _rateio.add(_LinhaRateio(null))),
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Mais uma OS'),
+              ),
+              TextButton.icon(
+                key: const ValueKey('lancamento.rateio.igual'),
+                onPressed: _dividirIgual,
+                icon: const Icon(Icons.balance, size: 18),
+                label: const Text('Dividir em partes iguais'),
+              ),
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -1023,4 +1205,11 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
       ],
     );
   }
+}
+
+/// Uma linha da divisão entre OS.
+class _LinhaRateio {
+  _LinhaRateio(this.os);
+  Escolha? os;
+  final valor = TextEditingController();
 }

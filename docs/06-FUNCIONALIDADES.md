@@ -1,6 +1,6 @@
 # Relação das funcionalidades (1ª etapa)
 
-Versão 0.15.0. Tudo abaixo está implementado **e coberto por testes
+Versão 0.16.0. Tudo abaixo está implementado **e coberto por testes
 automáticos** (ver `03-RELATORIO-DE-TESTES.md`).
 
 ## Programa do escritório (Windows)
@@ -20,6 +20,7 @@ automáticos** (ver `03-RELATORIO-DE-TESTES.md`).
 | Financeiro › Painel | O que **entrou e saiu de fato** no mês (caixa), as **receitas e despesas que pertencem ao mês** (competência), o que está **em aberto** e **vencido**, despesas por classificação (direto, indireto, investimento) e por categoria, receitas por categoria e saldo registrado de cada conta. Previsto nunca aparece como recebido/pago |
 | Financeiro › Lançamentos | **Lançar receita** e **Lançar despesa** (pagos, pendentes, parcelados, recorrentes ou pagos em parte); entradas e saídas em **colunas separadas**; filtros por mês (vencimento ou competência), tipo, situação (em aberto, vencidas, pagas, aguardando aprovação, canceladas), classificação, cliente, fornecedor e texto. O detalhe mostra **por que** o lançamento existe (origem, categoria, classificação, finalidade, cliente, fornecedor), **quem** gastou e quem lançou, parcelas com pagamentos e estornos, comprovantes e **histórico de alterações**. Despesa sempre classificada. Parcelas com centavos na última; vencimentos ajustáveis. Cancelar e estornar guardam o motivo (nada é apagado). Agilidade: descrições já usadas são sugeridas e repetem categoria, classificação, forma e conta do último lançamento igual; a categoria sugere a classificação; dinheiro vai para o Caixa; **F7/F8** lançam receita/despesa; botão **Pagar/Receber** na própria lista; **Lançar parecido** no detalhe |
 | Financeiro › Cartões de crédito e faturas | Cadastro do cartão (só os 4 últimos números, fechamento, vencimento, limite, conta que paga). Compra no cartão à vista ou parcelada: cada parcela cai numa fatura e fica no seu mês de competência, ligada à compra original (cliente, fornecedor, finalidade). Faturas atual, futuras, fechadas, vencidas e pagas; limite comprometido e disponível; mudar parcela de fatura. **Pagar fatura** (total ou parte) só quita as compras: sai do banco no dia do pagamento e **não cria despesa nova**; estorno guardado com motivo |
+| Financeiro › Ordens de Serviço | Cada serviço tem **número de OS** (OS 00001, dado pelo computador; os antigos foram numerados pela data). No lançamento, campo **Ordem de Serviço** (procura por número ou cliente; o cliente vem junto) e **Dividir entre OS** (várias OS, soma igual ao total, botão *Dividir em partes iguais*). No detalhe do serviço, **Financeiro desta OS**: receitas, custos diretos, resultado estimado, já recebido, cada lançamento clicável; indiretos, investimentos e despesas aguardando aprovação aparecem à parte e não entram no resultado. Despesa do técnico paga no crédito: **Passar para o cartão** (vai para as faturas) |
 | Financeiro › Gerar mensalidades do mês | Prévia dos clientes fixos e temporários com mensalidade; gera as contas a receber com o valor vigente no vencimento e o **dia de vencimento** do cliente (padrão dia 10); nunca gera duas vezes ; na primeira abertura do Painel no mês o programa oferece gerar, com prévia |
 | Financeiro › Fornecedores | Cadastro (código FOR-000001, CPF/CNPJ único), arquivar/reativar e a lista de compras e pagamentos de cada fornecedor |
 | Financeiro › Contas, categorias e formas | Caixa e contas bancárias (saldo inicial), categorias e subcategorias de receita e despesa (as do pedido já vêm cadastradas), formas de pagamento e a regra das compras parceladas na competência |
@@ -36,6 +37,12 @@ cliente e serviços; **registrar serviço** (rotina ou extra) com produtos
 aplicados; **aplicar produto**; fotos pela câmera ou galeria; trabalhar
 **sem rede** e **sincronizar** no Wi-Fi do escritório, sem duplicar nada; **atualizar o app** com a versão que está no computador (botão "Atualizar app");
 ver registros recusados; atualizar usuários e senhas antes de entrar.
+**Minhas despesas**: o técnico lança o que gastou no trabalho (material,
+combustível, lanche), **sem rede**, com a **foto do cupom** — o app **lê o
+valor da foto** (o técnico confere) — e a **OS de hoje já sugerida**; forma
+de pagamento (repete a última), parcelas no crédito, data e finalidade. A
+despesa vai ao escritório na sincronização e fica **aguardando aprovação**;
+com OS é custo direto dela, sem OS segue a categoria (almoço = indireto).
 
 ## Permissões por perfil (padrão)
 
