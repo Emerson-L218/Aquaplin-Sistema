@@ -1740,6 +1740,69 @@ void main() {
       expect(apl!.map((a) => a.quantidade), [1.5, 1.5]);
     });
 
+    testWidgets('produto com dose sugere a quantidade pelo volume', (
+      tester,
+    ) async {
+      final db = await abrirApp(tester);
+      await preparar(tester, db);
+      await tester.runAsync(() async {
+        final adm = await (db.select(db.usuarios)).getSingle();
+        final cliente = await (db.select(db.clientes)).getSingle();
+        final produto = await (db.select(db.produtos)).getSingle();
+        await ServicoProdutos(db).definirDose(adm.id, produto.id, 0.004);
+        await ServicoPiscinas(db).criar(
+          adm.id,
+          cliente.id,
+          const DadosPiscina(
+            identificacao: 'Principal',
+            medidas: MedidasPiscina(
+              formato: FormatoPiscina.retangular,
+              comprimento: 10,
+              largura: 5,
+              profundidadeMinima: 1.2,
+              profundidadeMaxima: 1.6,
+            ),
+          ),
+        );
+      });
+      await abrirCliente(tester);
+      await abrirAba(tester, 'servicos');
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('servicos.novo.ROTINA')),
+      );
+      await esperar(tester);
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('servico.produto.adicionar')),
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('seletor.pesquisa')),
+        'cloro teste',
+      );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)),
+      );
+      await esperar(tester);
+      await tocarEsperando(
+        tester,
+        find
+            .byWidgetPredicate(
+              (w) =>
+                  w.key is ValueKey<String> &&
+                  (w.key! as ValueKey<String>).value.startsWith(
+                    'seletor.item.',
+                  ),
+            )
+            .first,
+      );
+      final qtd = tester.widget<TextField>(
+        find.byKey(const ValueKey('servico.produto.0.quantidade')),
+      );
+      expect(qtd.controller!.text, '0,28');
+      expect(find.text('Sugerido para 70 m³'), findsOneWidget);
+    });
+
     testWidgets('documentos e fotos: anexa e lista na ficha', (tester) async {
       final db = await abrirApp(
         tester,

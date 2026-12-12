@@ -30,6 +30,11 @@ class Produtos extends Table with ColunasPadrao {
   /// Unidade de medida (kg, g, L, mL, un) — complemento do administrador.
   TextColumn get unidadeMedida => text().nullable()();
 
+  /// Dose usual por m³ de água, na unidade do produto (ex.: 0,004 kg/m³).
+  /// Complemento do administrador: sugere a quantidade no serviço pelo
+  /// volume da piscina.
+  RealColumn get dosePorM3 => real().nullable()();
+
   /// Marca + produto normalizados: chave da reimportação (não duplica).
   TextColumn get chave => text().unique()();
 

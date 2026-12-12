@@ -17667,6 +17667,17 @@ class $ProdutosTable extends Produtos
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _dosePorM3Meta = const VerificationMeta(
+    'dosePorM3',
+  );
+  @override
+  late final GeneratedColumn<double> dosePorM3 = GeneratedColumn<double>(
+    'dose_por_m3',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _chaveMeta = const VerificationMeta('chave');
   @override
   late final GeneratedColumn<String> chave = GeneratedColumn<String>(
@@ -17726,6 +17737,7 @@ class $ProdutosTable extends Produtos
     nome,
     funcao,
     unidadeMedida,
+    dosePorM3,
     chave,
     origem,
     importacaoId,
@@ -17863,6 +17875,12 @@ class $ProdutosTable extends Produtos
         ),
       );
     }
+    if (data.containsKey('dose_por_m3')) {
+      context.handle(
+        _dosePorM3Meta,
+        dosePorM3.isAcceptableOrUnknown(data['dose_por_m3']!, _dosePorM3Meta),
+      );
+    }
     if (data.containsKey('chave')) {
       context.handle(
         _chaveMeta,
@@ -17966,6 +17984,10 @@ class $ProdutosTable extends Produtos
         DriftSqlType.string,
         data['${effectivePrefix}unidade_medida'],
       ),
+      dosePorM3: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}dose_por_m3'],
+      ),
       chave: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}chave'],
@@ -18023,6 +18045,11 @@ class ProdutoRow extends DataClass implements Insertable<ProdutoRow> {
   /// Unidade de medida (kg, g, L, mL, un) — complemento do administrador.
   final String? unidadeMedida;
 
+  /// Dose usual por m³ de água, na unidade do produto (ex.: 0,004 kg/m³).
+  /// Complemento do administrador: sugere a quantidade no serviço pelo
+  /// volume da piscina.
+  final double? dosePorM3;
+
   /// Marca + produto normalizados: chave da reimportação (não duplica).
   final String chave;
 
@@ -18050,6 +18077,7 @@ class ProdutoRow extends DataClass implements Insertable<ProdutoRow> {
     required this.nome,
     this.funcao,
     this.unidadeMedida,
+    this.dosePorM3,
     required this.chave,
     required this.origem,
     this.importacaoId,
@@ -18088,6 +18116,9 @@ class ProdutoRow extends DataClass implements Insertable<ProdutoRow> {
     }
     if (!nullToAbsent || unidadeMedida != null) {
       map['unidade_medida'] = Variable<String>(unidadeMedida);
+    }
+    if (!nullToAbsent || dosePorM3 != null) {
+      map['dose_por_m3'] = Variable<double>(dosePorM3);
     }
     map['chave'] = Variable<String>(chave);
     map['origem'] = Variable<String>(origem);
@@ -18131,6 +18162,9 @@ class ProdutoRow extends DataClass implements Insertable<ProdutoRow> {
       unidadeMedida: unidadeMedida == null && nullToAbsent
           ? const Value.absent()
           : Value(unidadeMedida),
+      dosePorM3: dosePorM3 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dosePorM3),
       chave: Value(chave),
       origem: Value(origem),
       importacaoId: importacaoId == null && nullToAbsent
@@ -18163,6 +18197,7 @@ class ProdutoRow extends DataClass implements Insertable<ProdutoRow> {
       nome: serializer.fromJson<String>(json['nome']),
       funcao: serializer.fromJson<String?>(json['funcao']),
       unidadeMedida: serializer.fromJson<String?>(json['unidadeMedida']),
+      dosePorM3: serializer.fromJson<double?>(json['dosePorM3']),
       chave: serializer.fromJson<String>(json['chave']),
       origem: serializer.fromJson<String>(json['origem']),
       importacaoId: serializer.fromJson<String?>(json['importacaoId']),
@@ -18188,6 +18223,7 @@ class ProdutoRow extends DataClass implements Insertable<ProdutoRow> {
       'nome': serializer.toJson<String>(nome),
       'funcao': serializer.toJson<String?>(funcao),
       'unidadeMedida': serializer.toJson<String?>(unidadeMedida),
+      'dosePorM3': serializer.toJson<double?>(dosePorM3),
       'chave': serializer.toJson<String>(chave),
       'origem': serializer.toJson<String>(origem),
       'importacaoId': serializer.toJson<String?>(importacaoId),
@@ -18211,6 +18247,7 @@ class ProdutoRow extends DataClass implements Insertable<ProdutoRow> {
     String? nome,
     Value<String?> funcao = const Value.absent(),
     Value<String?> unidadeMedida = const Value.absent(),
+    Value<double?> dosePorM3 = const Value.absent(),
     String? chave,
     String? origem,
     Value<String?> importacaoId = const Value.absent(),
@@ -18237,6 +18274,7 @@ class ProdutoRow extends DataClass implements Insertable<ProdutoRow> {
     unidadeMedida: unidadeMedida.present
         ? unidadeMedida.value
         : this.unidadeMedida,
+    dosePorM3: dosePorM3.present ? dosePorM3.value : this.dosePorM3,
     chave: chave ?? this.chave,
     origem: origem ?? this.origem,
     importacaoId: importacaoId.present ? importacaoId.value : this.importacaoId,
@@ -18275,6 +18313,7 @@ class ProdutoRow extends DataClass implements Insertable<ProdutoRow> {
       unidadeMedida: data.unidadeMedida.present
           ? data.unidadeMedida.value
           : this.unidadeMedida,
+      dosePorM3: data.dosePorM3.present ? data.dosePorM3.value : this.dosePorM3,
       chave: data.chave.present ? data.chave.value : this.chave,
       origem: data.origem.present ? data.origem.value : this.origem,
       importacaoId: data.importacaoId.present
@@ -18304,6 +18343,7 @@ class ProdutoRow extends DataClass implements Insertable<ProdutoRow> {
           ..write('nome: $nome, ')
           ..write('funcao: $funcao, ')
           ..write('unidadeMedida: $unidadeMedida, ')
+          ..write('dosePorM3: $dosePorM3, ')
           ..write('chave: $chave, ')
           ..write('origem: $origem, ')
           ..write('importacaoId: $importacaoId, ')
@@ -18329,6 +18369,7 @@ class ProdutoRow extends DataClass implements Insertable<ProdutoRow> {
     nome,
     funcao,
     unidadeMedida,
+    dosePorM3,
     chave,
     origem,
     importacaoId,
@@ -18353,6 +18394,7 @@ class ProdutoRow extends DataClass implements Insertable<ProdutoRow> {
           other.nome == this.nome &&
           other.funcao == this.funcao &&
           other.unidadeMedida == this.unidadeMedida &&
+          other.dosePorM3 == this.dosePorM3 &&
           other.chave == this.chave &&
           other.origem == this.origem &&
           other.importacaoId == this.importacaoId &&
@@ -18375,6 +18417,7 @@ class ProdutosCompanion extends UpdateCompanion<ProdutoRow> {
   final Value<String> nome;
   final Value<String?> funcao;
   final Value<String?> unidadeMedida;
+  final Value<double?> dosePorM3;
   final Value<String> chave;
   final Value<String> origem;
   final Value<String?> importacaoId;
@@ -18396,6 +18439,7 @@ class ProdutosCompanion extends UpdateCompanion<ProdutoRow> {
     this.nome = const Value.absent(),
     this.funcao = const Value.absent(),
     this.unidadeMedida = const Value.absent(),
+    this.dosePorM3 = const Value.absent(),
     this.chave = const Value.absent(),
     this.origem = const Value.absent(),
     this.importacaoId = const Value.absent(),
@@ -18418,6 +18462,7 @@ class ProdutosCompanion extends UpdateCompanion<ProdutoRow> {
     required String nome,
     this.funcao = const Value.absent(),
     this.unidadeMedida = const Value.absent(),
+    this.dosePorM3 = const Value.absent(),
     required String chave,
     this.origem = const Value.absent(),
     this.importacaoId = const Value.absent(),
@@ -18447,6 +18492,7 @@ class ProdutosCompanion extends UpdateCompanion<ProdutoRow> {
     Expression<String>? nome,
     Expression<String>? funcao,
     Expression<String>? unidadeMedida,
+    Expression<double>? dosePorM3,
     Expression<String>? chave,
     Expression<String>? origem,
     Expression<String>? importacaoId,
@@ -18469,6 +18515,7 @@ class ProdutosCompanion extends UpdateCompanion<ProdutoRow> {
       if (nome != null) 'nome': nome,
       if (funcao != null) 'funcao': funcao,
       if (unidadeMedida != null) 'unidade_medida': unidadeMedida,
+      if (dosePorM3 != null) 'dose_por_m3': dosePorM3,
       if (chave != null) 'chave': chave,
       if (origem != null) 'origem': origem,
       if (importacaoId != null) 'importacao_id': importacaoId,
@@ -18493,6 +18540,7 @@ class ProdutosCompanion extends UpdateCompanion<ProdutoRow> {
     Value<String>? nome,
     Value<String?>? funcao,
     Value<String?>? unidadeMedida,
+    Value<double?>? dosePorM3,
     Value<String>? chave,
     Value<String>? origem,
     Value<String?>? importacaoId,
@@ -18515,6 +18563,7 @@ class ProdutosCompanion extends UpdateCompanion<ProdutoRow> {
       nome: nome ?? this.nome,
       funcao: funcao ?? this.funcao,
       unidadeMedida: unidadeMedida ?? this.unidadeMedida,
+      dosePorM3: dosePorM3 ?? this.dosePorM3,
       chave: chave ?? this.chave,
       origem: origem ?? this.origem,
       importacaoId: importacaoId ?? this.importacaoId,
@@ -18571,6 +18620,9 @@ class ProdutosCompanion extends UpdateCompanion<ProdutoRow> {
     if (unidadeMedida.present) {
       map['unidade_medida'] = Variable<String>(unidadeMedida.value);
     }
+    if (dosePorM3.present) {
+      map['dose_por_m3'] = Variable<double>(dosePorM3.value);
+    }
     if (chave.present) {
       map['chave'] = Variable<String>(chave.value);
     }
@@ -18607,6 +18659,7 @@ class ProdutosCompanion extends UpdateCompanion<ProdutoRow> {
           ..write('nome: $nome, ')
           ..write('funcao: $funcao, ')
           ..write('unidadeMedida: $unidadeMedida, ')
+          ..write('dosePorM3: $dosePorM3, ')
           ..write('chave: $chave, ')
           ..write('origem: $origem, ')
           ..write('importacaoId: $importacaoId, ')
@@ -60325,6 +60378,7 @@ typedef $$ProdutosTableCreateCompanionBuilder = ProdutosCompanion Function({
   required String nome,
   Value<String?> funcao,
   Value<String?> unidadeMedida,
+  Value<double?> dosePorM3,
   required String chave,
   Value<String> origem,
   Value<String?> importacaoId,
@@ -60347,6 +60401,7 @@ typedef $$ProdutosTableUpdateCompanionBuilder = ProdutosCompanion Function({
   Value<String> nome,
   Value<String?> funcao,
   Value<String?> unidadeMedida,
+  Value<double?> dosePorM3,
   Value<String> chave,
   Value<String> origem,
   Value<String?> importacaoId,
@@ -60572,6 +60627,11 @@ class $$ProdutosTableFilterComposer
 
   ColumnFilters<String> get unidadeMedida => $composableBuilder(
     column: $table.unidadeMedida,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get dosePorM3 => $composableBuilder(
+    column: $table.dosePorM3,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -60848,6 +60908,11 @@ class $$ProdutosTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get dosePorM3 => $composableBuilder(
+    column: $table.dosePorM3,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get chave => $composableBuilder(
     column: $table.chave,
     builder: (column) => ColumnOrderings(column),
@@ -60956,6 +61021,9 @@ class $$ProdutosTableAnnotationComposer
     column: $table.unidadeMedida,
     builder: (column) => column,
   );
+
+  GeneratedColumn<double> get dosePorM3 =>
+      $composableBuilder(column: $table.dosePorM3, builder: (column) => column);
 
   GeneratedColumn<String> get chave =>
       $composableBuilder(column: $table.chave, builder: (column) => column);
@@ -61202,6 +61270,7 @@ class $$ProdutosTableTableManager
                 Value<String> nome = const Value.absent(),
                 Value<String?> funcao = const Value.absent(),
                 Value<String?> unidadeMedida = const Value.absent(),
+                Value<double?> dosePorM3 = const Value.absent(),
                 Value<String> chave = const Value.absent(),
                 Value<String> origem = const Value.absent(),
                 Value<String?> importacaoId = const Value.absent(),
@@ -61223,6 +61292,7 @@ class $$ProdutosTableTableManager
                 nome: nome,
                 funcao: funcao,
                 unidadeMedida: unidadeMedida,
+                dosePorM3: dosePorM3,
                 chave: chave,
                 origem: origem,
                 importacaoId: importacaoId,
@@ -61246,6 +61316,7 @@ class $$ProdutosTableTableManager
                 required String nome,
                 Value<String?> funcao = const Value.absent(),
                 Value<String?> unidadeMedida = const Value.absent(),
+                Value<double?> dosePorM3 = const Value.absent(),
                 required String chave,
                 Value<String> origem = const Value.absent(),
                 Value<String?> importacaoId = const Value.absent(),
@@ -61267,6 +61338,7 @@ class $$ProdutosTableTableManager
                 nome: nome,
                 funcao: funcao,
                 unidadeMedida: unidadeMedida,
+                dosePorM3: dosePorM3,
                 chave: chave,
                 origem: origem,
                 importacaoId: importacaoId,

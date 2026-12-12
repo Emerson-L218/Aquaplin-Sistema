@@ -392,7 +392,7 @@ void main() {
     ]);
   });
 
-  test('banco da versão 0.14 ganha cartões sem perder dados', () async {
+  test('banco da versão 0.14.1 ganha cartões sem perder dados', () async {
     final tmp = await Directory.systemTemp.createTemp('aquaplin_migr11_');
     addTearDown(() => tmp.delete(recursive: true));
     final arquivo = File(p.join(tmp.path, 'aquaplin.sqlite'));
@@ -425,7 +425,7 @@ void main() {
       'ALTER TABLE lancamento_parcelas DROP COLUMN fatura_id',
     );
     await b.customStatement('ALTER TABLE lancamentos DROP COLUMN cartao_id');
-    await b.customStatement('PRAGMA user_version = 10');
+    await b.customStatement('PRAGMA user_version = 11');
     await b.close();
 
     b = AquaplinDb(NativeDatabase(arquivo));

@@ -590,6 +590,9 @@ class _LinhaProduto {
 
   final ProdutoComCategoria produto;
   final quantidade = TextEditingController();
+
+  /// Volume (m³) usado na sugestão atual; `null` se foi digitada.
+  double? sugeridaPara;
 }
 
 /// Registra um serviço novo ou edita um existente ([existente]).
@@ -797,7 +800,42 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
       titulo: 'Produto aplicado neste serviço',
     );
     if (p == null) return;
-    setState(() => _produtos.add(_LinhaProduto(p)));
+    final linha = _LinhaProduto(p);
+    _sugerir(linha);
+    setState(() => _produtos.add(linha));
+  }
+
+  /// Volume da piscina escolhida (ou da única piscina do cliente).
+  double? get _volume {
+    final escolhida = _piscinas.where((x) => x.id == _piscinaId);
+    if (escolhida.isNotEmpty) return escolhida.first.piscina.volumeM3;
+    if (_piscinaId == null && _piscinas.length == 1) {
+      return _piscinas.single.piscina.volumeM3;
+    }
+    return null;
+  }
+
+  /// Preenche a quantidade pela dose do produto × volume da piscina, se o
+  /// campo estiver vazio ou com uma sugestão anterior.
+  void _sugerir(_LinhaProduto l) {
+    if (l.quantidade.text.trim().isNotEmpty && l.sugeridaPara == null) return;
+    final volume = _volume;
+    final q = quantidadeSugerida(
+      dosePorM3: l.produto.produto.dosePorM3,
+      volumeM3: volume,
+    );
+    if (q == null || q <= 0) return;
+    l.quantidade.text = formatarQuantidade(q);
+    l.sugeridaPara = volume;
+  }
+
+  void _mudarPiscina(String? id) {
+    setState(() {
+      _piscinaId = id;
+      for (final l in _produtos) {
+        if (l.sugeridaPara != null) _sugerir(l);
+      }
+    });
   }
 
   Future<void> _salvar() async {
@@ -1028,7 +1066,7 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
                                   child: Text(p.piscina.identificacao),
                                 ),
                             ],
-                            onChanged: (v) => setState(() => _piscinaId = v),
+                            onChanged: _mudarPiscina,
                           ),
                         ),
                       ],
@@ -1171,9 +1209,18 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
                                     'servico.produto.$i.quantidade',
                                   ),
                                   controller: p.quantidade,
+                                  onChanged: (_) {
+                                    if (p.sugeridaPara != null) {
+                                      setState(() => p.sugeridaPara = null);
+                                    }
+                                  },
                                   decoration: InputDecoration(
                                     labelText: 'Quantidade',
                                     suffixText: p.produto.produto.unidadeMedida,
+                                    helperText: p.sugeridaPara == null
+                                        ? null
+                                        : 'Sugerido para '
+                                              '${formatarQuantidade(p.sugeridaPara!)} m³',
                                   ),
                                 ),
                               ),

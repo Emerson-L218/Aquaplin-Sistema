@@ -214,6 +214,13 @@ class AquaplinDb extends _$AquaplinDb {
         }
       }
       if (from < 11) {
+        // Dosagem pelo volume da piscina. Bancos anteriores à Entrega 6
+        // acabaram de criar `produtos` já com a coluna.
+        if (!await _temColuna('produtos', 'dose_por_m3')) {
+          await m.addColumn(produtos, produtos.dosePorM3);
+        }
+      }
+      if (from < 12) {
         // Cartões de crédito e faturas (Entrega F2). Só acrescenta.
         for (final t in <TableInfo>[
           cartoesCredito,
@@ -399,7 +406,7 @@ class AquaplinDb extends _$AquaplinDb {
 }
 
 /// Versão atual da estrutura do banco (gravada em `PRAGMA user_version`).
-const versaoEsquemaAtual = 11;
+const versaoEsquemaAtual = 12;
 
 /// Chaves conhecidas da tabela de configurações.
 abstract final class ChavesConfig {

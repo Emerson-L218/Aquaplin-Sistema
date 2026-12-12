@@ -87,8 +87,8 @@ perder dados.
 ## Financeiro — Entrega F2 (versão 0.15.0): cartões e faturas
 
 Testes novos: `packages/aquaplin_core/test/cartoes_test.dart` (10) e 3 testes
-de tela em `financeiro_widget_test.dart`. Ao todo: núcleo 212 testes,
-aplicativo 49 testes, todos passando.
+de tela em `financeiro_widget_test.dart`. Ao todo: núcleo 214 testes,
+aplicativo 50 testes, todos passando.
 
 | Teste do pedido (item 15) | Onde é testado | Resultado |
 |---|---|---|
@@ -103,4 +103,4 @@ novas, estorno do pagamento da fatura, compra cancelada sai da fatura e do
 limite, mudar parcela de fatura, limite comprometido e disponível, situação
 das faturas (aberta, futura, fechada, vencida, paga em parte, paga), oferta
 das mensalidades uma vez por mês, "Lançar parecido", "Pagar" direto na lista
-e atualização de um banco da versão 0.14 sem perder dados.
+e atualização de um banco da versão 0.14.1 sem perder dados.
