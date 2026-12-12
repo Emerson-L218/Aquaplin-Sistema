@@ -25,6 +25,7 @@ class BlocoMensalidade extends ConsumerStatefulWidget {
 class _BlocoMensalidadeState extends ConsumerState<BlocoMensalidade> {
   SituacaoMensalidade? _situacao;
   List<ItemMensalidade> _historico = const [];
+  int? _diaVencimento;
   Object? _erro;
 
   String get _executor => ref.read(sessaoProvider)!.usuarioId;
@@ -43,8 +44,10 @@ class _BlocoMensalidadeState extends ConsumerState<BlocoMensalidade> {
         _executor,
         widget.clienteId,
       );
+      final ficha = await _servico.ficha(_executor, widget.clienteId);
       if (mounted) {
         setState(() {
+          _diaVencimento = ficha.cliente.diaVencimento;
           _situacao = s;
           _historico = h;
           _erro = null;
@@ -52,6 +55,61 @@ class _BlocoMensalidadeState extends ConsumerState<BlocoMensalidade> {
       }
     } on Object catch (e) {
       if (mounted) setState(() => _erro = e);
+    }
+  }
+
+  Future<void> _escolherDia() async {
+    final dia = await showDialog<int>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Dia do vencimento da mensalidade'),
+        children: [
+          SizedBox(
+            width: 320,
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 4,
+              runSpacing: 4,
+              children: [
+                for (var d = 1; d <= 31; d++)
+                  SizedBox(
+                    width: 38,
+                    child: OutlinedButton(
+                      key: ValueKey('vencimento.dia.$d'),
+                      style: OutlinedButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        backgroundColor:
+                            d == (_diaVencimento ?? diaVencimentoPadrao)
+                            ? CoresAquaplin.claro
+                            : null,
+                      ),
+                      onPressed: () => Navigator.pop(context, d),
+                      child: Text('$d'),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(24, 10, 24, 0),
+            child: Text(
+              'Em meses mais curtos (ex.: dia 31 em fevereiro), vence no '
+              'último dia do mês.',
+              style: TextStyle(fontSize: 12),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (dia == null) return;
+    try {
+      await _servico.definirDiaVencimento(_executor, widget.clienteId, dia);
+      await _carregar();
+    } on ErroRegra catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.mensagem)));
+      }
     }
   }
 
@@ -125,6 +183,24 @@ class _BlocoMensalidadeState extends ConsumerState<BlocoMensalidade> {
                       'Vale desde ${formatarData(atual.vigenteDesde)}',
                       style: const TextStyle(fontSize: 12),
                     ),
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        'Vence todo dia '
+                        '${_diaVencimento ?? diaVencimentoPadrao}'
+                        '${_diaVencimento == null ? ' (padrão)' : ''}',
+                        key: const ValueKey('ficha.mensalidade.vencimento'),
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      if (widget.editavel)
+                        TextButton(
+                          key: const ValueKey('ficha.mensalidade.dia'),
+                          onPressed: _escolherDia,
+                          child: const Text('mudar'),
+                        ),
+                    ],
+                  ),
                   if (proxima != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),

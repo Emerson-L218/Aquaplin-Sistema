@@ -15,6 +15,11 @@ import '../dados/banco_local.dart';
 import '../dados/servicos.dart';
 import '../dados/sincronizacao.dart';
 import '../estoque/tela_pendencias.dart';
+import '../financeiro/tela_cadastros_financeiros.dart';
+import '../financeiro/tela_fornecedores.dart';
+import '../financeiro/tela_lancamentos.dart';
+import '../financeiro/tela_mensalidades_mes.dart';
+import '../financeiro/tela_painel_financeiro.dart';
 import '../relatorios/tela_relatorios.dart';
 import '../produtos/tela_importacao_produtos.dart';
 import '../produtos/tela_produtos.dart';
@@ -88,6 +93,13 @@ class JanelaPrincipal extends ConsumerWidget {
                         const TelaRelatoriosConsumo(),
                       Paginas.pendenciasEstoque =>
                         const TelaPendenciasEstoque(),
+                      Paginas.financeiroPainel => const TelaPainelFinanceiro(),
+                      Paginas.financeiroLancamentos => const TelaLancamentos(),
+                      Paginas.financeiroMensalidades =>
+                        const TelaMensalidadesMes(),
+                      Paginas.fornecedores => const TelaFornecedores(),
+                      Paginas.financeiroCadastros =>
+                        const TelaCadastrosFinanceiros(),
                       _ => const PaginaInicio(),
                     },
                   ),
@@ -202,6 +214,7 @@ class _BotoesJanela extends StatelessWidget {
 IconData iconeModulo(String codigo) => switch (codigo) {
   'cadastro' => Icons.groups_rounded,
   'produtos' => Icons.inventory_2_outlined,
+  'financeiro' => Icons.account_balance_wallet_outlined,
   'relatorios' => Icons.bar_chart_rounded,
   'configuracoes' => Icons.settings_outlined,
   _ => Icons.extension_outlined,

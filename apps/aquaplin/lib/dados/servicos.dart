@@ -223,3 +223,34 @@ final servicoAnexosProvider = Provider<ServicoAnexos>(
 final servicoRelatoriosProvider = Provider<ServicoRelatorios>(
   (ref) => ServicoRelatorios(ref.watch(bancoProvider)),
 );
+
+// ---------------------------------------------------------------------------
+// Financeiro (Entrega F1)
+// ---------------------------------------------------------------------------
+
+final servicoFinanceiroProvider = Provider<ServicoFinanceiro>(
+  (ref) => ServicoFinanceiro(
+    ref.watch(bancoProvider),
+    pastaAnexos: ref.watch(pastaAnexosProvider),
+    dispositivoId: ref.watch(dispositivoIdProvider),
+  ),
+);
+
+final servicoFornecedoresProvider = Provider<ServicoFornecedores>(
+  (ref) => ServicoFornecedores(
+    ref.watch(bancoProvider),
+    dispositivoId: ref.watch(dispositivoIdProvider),
+  ),
+);
+
+/// Muda a cada gravação no Financeiro (recarrega listas e painel).
+class VersaoFinanceiro extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void alterou() => state++;
+}
+
+final versaoFinanceiroProvider = NotifierProvider<VersaoFinanceiro, int>(
+  VersaoFinanceiro.new,
+);

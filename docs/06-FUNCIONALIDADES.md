@@ -1,6 +1,6 @@
 # Relação das funcionalidades (1ª etapa)
 
-Versão 0.13.3. Tudo abaixo está implementado **e coberto por testes
+Versão 0.14.0. Tudo abaixo está implementado **e coberto por testes
 automáticos** (ver `03-RELATORIO-DE-TESTES.md`).
 
 ## Programa do escritório (Windows)
@@ -17,6 +17,11 @@ automáticos** (ver `03-RELATORIO-DE-TESTES.md`).
 | Produtos › Pendências de estoque | O administrador resolve as saídas maiores que o saldo (entrada não lançada, quantidade corrigida, aceitar ou estornar) |
 | Serviços e manutenções | **Repetir último serviço** (preenche tipo, piscina, descrição, equipamentos, materiais e produtos com as mesmas quantidades); serviços de rotina e extras com tipo, data, situação, técnico, piscina, equipamentos, materiais, **produtos aplicados (descontam o estoque uma única vez)**, observações e fotos; manutenções de equipamento; histórico organizado nas abas |
 | Documentos e fotos | Anexos em qualquer parte da ficha; o mesmo arquivo nunca é guardado duas vezes |
+| Financeiro › Painel | O que **entrou e saiu de fato** no mês (caixa), as **receitas e despesas que pertencem ao mês** (competência), o que está **em aberto** e **vencido**, despesas por classificação (direto, indireto, investimento) e por categoria, receitas por categoria e saldo registrado de cada conta. Previsto nunca aparece como recebido/pago |
+| Financeiro › Lançamentos | **Lançar receita** e **Lançar despesa** (pagos, pendentes, parcelados, recorrentes ou pagos em parte); entradas e saídas em **colunas separadas**; filtros por mês (vencimento ou competência), tipo, situação (em aberto, vencidas, pagas, aguardando aprovação, canceladas), classificação, cliente, fornecedor e texto. O detalhe mostra **por que** o lançamento existe (origem, categoria, classificação, finalidade, cliente, fornecedor), **quem** gastou e quem lançou, parcelas com pagamentos e estornos, comprovantes e **histórico de alterações**. Despesa sempre classificada. Parcelas com centavos na última; vencimentos ajustáveis. Cancelar e estornar guardam o motivo (nada é apagado). Agilidade: descrições já usadas são sugeridas e repetem categoria, classificação, forma e conta do último lançamento igual; a categoria sugere a classificação; dinheiro vai para o Caixa |
+| Financeiro › Gerar mensalidades do mês | Prévia dos clientes fixos e temporários com mensalidade; gera as contas a receber com o valor vigente no vencimento e o **dia de vencimento** do cliente (padrão dia 10); nunca gera duas vezes |
+| Financeiro › Fornecedores | Cadastro (código FOR-000001, CPF/CNPJ único), arquivar/reativar e a lista de compras e pagamentos de cada fornecedor |
+| Financeiro › Contas, categorias e formas | Caixa e contas bancárias (saldo inicial), categorias e subcategorias de receita e despesa (as do pedido já vêm cadastradas), formas de pagamento e a regra das compras parceladas na competência |
 | Relatórios › Consumo de produtos | **Só administrador**: comparativo (mês, 3, 6 e 12 meses contra o período anterior), ranking de produtos, meses de maior e menor consumo, média mensal, evolução em gráfico, reposição necessária e maior variação, por cliente ou geral |
 | Configurações | Usuários e permissões (perfis + exceções por usuário); backup e restauração; dispositivos e sincronização; **atualização do sistema com um clique** (verifica no GitHub, faz backup, instala por cima e abre de novo; já baixa o app do técnico para os celulares) |
 | Atalhos do teclado | F2 cliente novo · F3 ou Ctrl+F pesquisar · F4 lista de clientes · Ctrl+S salvar o cadastro · Enter passa ao próximo campo (lista em Ajuda › Atalhos do teclado) |
@@ -55,6 +60,12 @@ cada usuário (Configurações › Usuários e permissões).
 | Registrar aplicações de produtos | ✔ | ✔ | ✔ |
 | Autorizar ajustes e pendências de estoque | ✔ | — | — |
 | Ver valores de compras | ✔ | ✔ | — |
+| Ver o Financeiro (painel, lançamentos, contas a pagar e receber) | ✔ | ✔ | — |
+| Lançar receitas e despesas, pagamentos e recebimentos | ✔ | ✔ | — |
+| Aprovar despesas, cancelar e reclassificar lançamentos | ✔ | — | — |
+| Cadastrar contas, caixa e formas de pagamento | ✔ | — | — |
+| Cadastrar categorias financeiras | ✔ | — | — |
+| Cadastrar e alterar fornecedores | ✔ | ✔ | — |
 | Relatórios, comparativos e detalhes de consumo | ✔ | — | — |
 | Cadastrar e gerenciar usuários | ✔ | — | — |
 | Gerenciar permissões | ✔ | — | — |
@@ -66,6 +77,6 @@ cada usuário (Configurações › Usuários e permissões).
 
 ## Preparado para os módulos futuros
 
-Agenda de Serviços, Ordens de Serviço, Orçamentos, Financeiro, Equipe e
-Fornecedores já estão registrados como módulos futuros (não aparecem no
+Agenda de Serviços, Ordens de Serviço, Orçamentos e Equipe já estão
+registrados como módulos futuros (não aparecem no
 menu). Eles vão usar os mesmos clientes, produtos e identificadores.

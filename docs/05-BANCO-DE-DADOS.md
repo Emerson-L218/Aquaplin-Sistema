@@ -1,6 +1,6 @@
 # Estrutura do banco de dados
 
-Gerado automaticamente a partir do banco real (esquema 9, versão 0.13.0) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
+Gerado automaticamente a partir do banco real (esquema 10, versão 0.14.0) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
 
 ## Regras comuns
 
@@ -9,7 +9,7 @@ Gerado automaticamente a partir do banco real (esquema 9, versão 0.13.0) com `d
 - Toda alteração relevante grava a tabela `auditoria` (quem, quando, campo, valor anterior e novo).
 - Estoque é controlado por **movimentações** (entradas e saídas com lotes), nunca por alteração direta da quantidade.
 
-## Tabelas (40)
+## Tabelas (48)
 
 ### `anexos`
 
@@ -62,6 +62,24 @@ Histórico de alterações — somente inclusão.
 | `dispositivo_id` | TEXT | não |  |
 | `registrado_em` | INTEGER | sim |  |
 
+### `baixas`
+
+Pagamento ou recebimento (total ou parcial) de uma parcela.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `parcela_id` | TEXT | sim | `lancamento_parcelas` |
+| `data` | INTEGER | sim |  |
+| `valor` | INTEGER | sim |  |
+| `conta_id` | TEXT | não | `contas_financeiras` |
+| `forma_pagamento_id` | TEXT | não | `formas_pagamento` |
+| `observacoes` | TEXT | não |  |
+| `estornada_em` | INTEGER | não |  |
+| `estornada_por` | TEXT | não |  |
+| `motivo_estorno` | TEXT | não |  |
+
 ### `categorias_equipamento`
 
 Além das colunas padrão:
@@ -71,6 +89,21 @@ Além das colunas padrão:
 | `grupo` | TEXT | sim |  |
 | `nome` | TEXT | sim |  |
 | `padrao` | INTEGER | sim |  |
+
+### `categorias_financeiras`
+
+Categoria ou subcategoria (com [paiId]) de receita ou despesa.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `nome` | TEXT | sim |  |
+| `tipo` | TEXT | sim |  |
+| `pai_id` | TEXT | não | `categorias_financeiras` |
+| `classificacao_padrao` | TEXT | não |  |
+| `padrao` | INTEGER | sim |  |
+| `ativa` | INTEGER | sim |  |
 
 ### `categorias_produto`
 
@@ -113,6 +146,7 @@ Além das colunas padrão:
 | `email` | TEXT | não |  |
 | `observacoes` | TEXT | não |  |
 | `dias_atendimento` | TEXT | não |  |
+| `dia_vencimento` | INTEGER | não |  |
 | `motivo_arquivamento` | TEXT | não |  |
 | `indice_busca` | TEXT | sim |  |
 
@@ -147,6 +181,22 @@ Além das colunas padrão:
 | `valor_total` | REAL | não |  |
 | `observacoes` | TEXT | não |  |
 
+### `comprovantes_financeiros`
+
+Comprovante (nota fiscal, cupom, recibo, comprovante PIX…) de um lançamento. O arquivo fica na pasta de anexos, pelo SHA-256.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `lancamento_id` | TEXT | sim | `lancamentos` |
+| `tipo` | TEXT | sim |  |
+| `nome_original` | TEXT | sim |  |
+| `hash` | TEXT | sim |  |
+| `extensao` | TEXT | sim |  |
+| `tamanho` | INTEGER | sim |  |
+| `legenda` | TEXT | não |  |
+
 ### `configuracoes`
 
 Configurações gerais (chave/valor).
@@ -156,6 +206,23 @@ Configurações gerais (chave/valor).
 | `chave` | TEXT | sim |  |
 | `valor` | TEXT | sim |  |
 | `atualizado_em` | INTEGER | sim |  |
+
+### `contas_financeiras`
+
+Caixa (dinheiro), conta bancária ou carteira digital.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `nome` | TEXT | sim |  |
+| `tipo` | TEXT | sim |  |
+| `banco` | TEXT | não |  |
+| `agencia` | TEXT | não |  |
+| `numero` | TEXT | não |  |
+| `saldo_inicial` | INTEGER | sim |  |
+| `saldo_inicial_em` | INTEGER | não |  |
+| `ativa` | INTEGER | sim |  |
 
 ### `dispositivos`
 
@@ -233,6 +300,36 @@ Fila de envio do celular: cada ação do técnico vira uma operação com ID ún
 | `confirmada_em` | INTEGER | não |  |
 | `erro` | TEXT | não |  |
 
+### `formas_pagamento`
+
+Forma de pagamento ou recebimento.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `nome` | TEXT | sim |  |
+| `tipo` | TEXT | sim |  |
+| `padrao` | INTEGER | sim |  |
+| `ativa` | INTEGER | sim |  |
+
+### `fornecedores`
+
+Fornecedor (loja, distribuidora, prestador de serviço…).
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `codigo` | INTEGER | sim |  |
+| `nome` | TEXT | sim |  |
+| `documento` | TEXT | não |  |
+| `telefone` | TEXT | não |  |
+| `email` | TEXT | não |  |
+| `contato` | TEXT | não |  |
+| `observacoes` | TEXT | não |  |
+| `indice_busca` | TEXT | sim |  |
+
 ### `importacoes_produtos`
 
 Registro de cada importação da planilha (somente inclusão).
@@ -261,6 +358,60 @@ Além das colunas padrão:
 | `produto_id` | TEXT | sim | `produtos` |
 | `estoque_minimo` | REAL | não |  |
 | `observacoes` | TEXT | não |  |
+
+### `lancamento_parcelas`
+
+Parcela de um lançamento (à vista = 1 parcela).
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `lancamento_id` | TEXT | sim | `lancamentos` |
+| `numero` | INTEGER | sim |  |
+| `total_parcelas` | INTEGER | sim |  |
+| `valor` | INTEGER | sim |  |
+| `competencia` | INTEGER | sim |  |
+| `vencimento` | INTEGER | sim |  |
+| `valor_pago` | INTEGER | sim |  |
+| `situacao` | TEXT | sim |  |
+| `quitada_em` | INTEGER | não |  |
+
+### `lancamentos`
+
+Receita ou despesa. É a peça central do Financeiro: guarda a origem, a classificação e as ligações (cliente, fornecedor, OS).
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `numero` | INTEGER | não |  |
+| `tipo` | TEXT | sim |  |
+| `descricao` | TEXT | sim |  |
+| `categoria_id` | TEXT | sim | `categorias_financeiras` |
+| `subcategoria_id` | TEXT | não | `categorias_financeiras` |
+| `classificacao` | TEXT | não |  |
+| `origem` | TEXT | sim |  |
+| `origem_id` | TEXT | não |  |
+| `chave_origem` | TEXT | não |  |
+| `responsavel_id` | TEXT | não | `usuarios` |
+| `data_operacao` | INTEGER | sim |  |
+| `competencia` | INTEGER | sim |  |
+| `valor_total` | INTEGER | sim |  |
+| `forma_pagamento_id` | TEXT | não | `formas_pagamento` |
+| `conta_id` | TEXT | não | `contas_financeiras` |
+| `cliente_id` | TEXT | não | `clientes` |
+| `fornecedor_id` | TEXT | não | `fornecedores` |
+| `servico_id` | TEXT | não | `servicos` |
+| `finalidade` | TEXT | não |  |
+| `observacoes` | TEXT | não |  |
+| `recorrencia_id` | TEXT | não |  |
+| `aprovacao` | TEXT | sim |  |
+| `aprovado_por` | TEXT | não |  |
+| `aprovado_em` | INTEGER | não |  |
+| `cancelado_em` | INTEGER | não |  |
+| `cancelado_por` | TEXT | não |  |
+| `motivo_cancelamento` | TEXT | não |  |
 
 ### `lotes_estoque`
 

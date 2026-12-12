@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../equipamentos/consumo.dart';
+import '../financeiro/catalogo_financeiro.dart';
 import '../servicos/tipos_servico.dart';
 import '../ids.dart';
 import '../modulos/registro_modulos.dart';
@@ -9,6 +10,7 @@ import 'tabelas.dart';
 import 'tabelas_clientes.dart';
 import 'tabelas_equipamentos.dart';
 import 'tabelas_estoque.dart';
+import 'tabelas_financeiro.dart';
 import 'tabelas_piscinas.dart';
 import 'tabelas_produtos.dart';
 import 'tabelas_servicos.dart';
@@ -62,6 +64,14 @@ part 'banco.g.dart';
     Anexos,
     FilaSincronizacao,
     OperacoesRecebidas,
+    ContasFinanceiras,
+    CategoriasFinanceiras,
+    FormasPagamento,
+    Fornecedores,
+    Lancamentos,
+    LancamentoParcelas,
+    Baixas,
+    ComprovantesFinanceiros,
   ],
 )
 class AquaplinDb extends _$AquaplinDb {
@@ -170,6 +180,36 @@ class AquaplinDb extends _$AquaplinDb {
         await m.createTable(mensalidades);
         await m.createIndex(idxMensalidadesCliente);
       }
+      if (from < 10) {
+        // Financeiro (Entrega F1). Só acrescenta: nada existente muda.
+        if (!await _temColuna('clientes', 'dia_vencimento')) {
+          await m.addColumn(clientes, clientes.diaVencimento);
+        }
+        for (final t in <TableInfo>[
+          contasFinanceiras,
+          categoriasFinanceiras,
+          formasPagamento,
+          fornecedores,
+          lancamentos,
+          lancamentoParcelas,
+          baixas,
+          comprovantesFinanceiros,
+        ]) {
+          await m.createTable(t);
+        }
+        for (final i in [
+          idxFornecedoresBusca,
+          idxLancamentosCliente,
+          idxLancamentosFornecedor,
+          idxLancamentosCompetencia,
+          idxParcelasLancamento,
+          idxParcelasVencimento,
+          idxBaixasParcela,
+          idxComprovantesLancamento,
+        ]) {
+          await _criarIndice(i);
+        }
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -269,6 +309,8 @@ class AquaplinDb extends _$AquaplinDb {
       );
     }
 
+    await semearCatalogoFinanceiro(this, agora);
+
     await into(configuracoes).insert(
       ConfiguracoesCompanion.insert(
         chave: ChavesConfig.idInstalacao,
@@ -286,6 +328,19 @@ class AquaplinDb extends _$AquaplinDb {
       mode: InsertMode.insertOrIgnore,
     );
   });
+
+  Future<bool> _temColuna(String tabela, String coluna) async {
+    final linhas = await customSelect('PRAGMA table_info($tabela)').get();
+    return linhas.any((l) => l.read<String>('name') == coluna);
+  }
+
+  /// Cria o índice se ainda não existir (bancos de teste podem já tê-lo).
+  Future<void> _criarIndice(Index i) => customStatement(
+    i.createStatementsByDialect[SqlDialect.sqlite]!.replaceFirst(
+      'CREATE INDEX ',
+      'CREATE INDEX IF NOT EXISTS ',
+    ),
+  );
 
   /// Lê uma configuração, ou `null` se não existir.
   Future<String?> lerConfiguracao(String chave) async {
@@ -315,7 +370,7 @@ class AquaplinDb extends _$AquaplinDb {
 }
 
 /// Versão atual da estrutura do banco (gravada em `PRAGMA user_version`).
-const versaoEsquemaAtual = 9;
+const versaoEsquemaAtual = 10;
 
 /// Chaves conhecidas da tabela de configurações.
 abstract final class ChavesConfig {
@@ -330,4 +385,10 @@ abstract final class ChavesConfig {
 
   /// Fim da temporada de verão, no formato `MM-DD` (padrão 04-30).
   static const temporadaFim = 'clientes.temporada_fim';
+
+  /// Como as compras parceladas entram no resultado por competência:
+  /// `PARCELA` (padrão: cada parcela no seu mês) ou `COMPRA` (tudo no mês
+  /// da compra).
+  static const financeiroCompetenciaParcelas =
+      'financeiro.competencia_parcelas';
 }

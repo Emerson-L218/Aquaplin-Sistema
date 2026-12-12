@@ -286,8 +286,14 @@ void main() {
   group('Registro de módulos', () {
     test('módulos futuros não aparecem no menu', () {
       final menu = modulosDoMenu.map((m) => m.codigo).toList();
-      expect(menu, ['cadastro', 'produtos', 'relatorios', 'configuracoes']);
-      expect(menu, isNot(contains('financeiro')));
+      expect(menu, [
+        'cadastro',
+        'produtos',
+        'financeiro',
+        'relatorios',
+        'configuracoes',
+      ]);
+      expect(menu, isNot(contains('agenda')));
     });
 
     test('menu Cadastro tem exatamente Clientes e Histórico', () {

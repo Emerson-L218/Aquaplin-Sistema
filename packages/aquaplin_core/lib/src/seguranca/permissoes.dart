@@ -74,6 +74,14 @@ abstract final class P {
   static const estoqueAjustar = 'estoque.ajustes.autorizar';
   static const estoqueValores = 'estoque.valores.ver';
 
+  // Financeiro
+  static const financeiroVer = 'financeiro.ver';
+  static const financeiroLancar = 'financeiro.lancamentos.registrar';
+  static const financeiroAprovar = 'financeiro.lancamentos.aprovar';
+  static const financeiroContas = 'financeiro.contas.gerenciar';
+  static const financeiroCategorias = 'financeiro.categorias.gerenciar';
+  static const fornecedoresEditar = 'fornecedores.editar';
+
   // Relatórios
   static const relatoriosConsumo = 'relatorios.consumo.ver';
 
@@ -255,6 +263,49 @@ const List<DefinicaoPermissao> catalogoPermissoes = [
     descricao: 'Consultar registros de auditoria',
     perfisPadrao: _adm,
     restrita: true,
+  ),
+  DefinicaoPermissao(
+    codigo: P.financeiroVer,
+    modulo: 'financeiro',
+    descricao:
+        'Ver o Financeiro (painel, lançamentos e contas a pagar e receber)',
+    perfisPadrao: _admGes,
+    restrita: true,
+  ),
+  DefinicaoPermissao(
+    codigo: P.financeiroLancar,
+    modulo: 'financeiro',
+    descricao: 'Lançar receitas e despesas, pagamentos e recebimentos',
+    perfisPadrao: _admGes,
+    restrita: true,
+  ),
+  DefinicaoPermissao(
+    codigo: P.financeiroAprovar,
+    modulo: 'financeiro',
+    descricao:
+        'Aprovar despesas, cancelar lançamentos e reclassificar lançamentos',
+    perfisPadrao: _adm,
+    restrita: true,
+  ),
+  DefinicaoPermissao(
+    codigo: P.financeiroContas,
+    modulo: 'financeiro',
+    descricao: 'Cadastrar contas bancárias, caixa e formas de pagamento',
+    perfisPadrao: _adm,
+    restrita: true,
+  ),
+  DefinicaoPermissao(
+    codigo: P.financeiroCategorias,
+    modulo: 'financeiro',
+    descricao: 'Cadastrar categorias e subcategorias financeiras',
+    perfisPadrao: _adm,
+    restrita: true,
+  ),
+  DefinicaoPermissao(
+    codigo: P.fornecedoresEditar,
+    modulo: 'fornecedores',
+    descricao: 'Cadastrar e alterar fornecedores',
+    perfisPadrao: _admGes,
   ),
 ];
 

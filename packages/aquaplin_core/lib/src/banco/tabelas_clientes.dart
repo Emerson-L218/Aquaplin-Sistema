@@ -32,6 +32,9 @@ class Clientes extends Table with ColunasPadrao {
   /// (ex.: `SEG,QUI`). Nulo quando não informado.
   TextColumn get diasAtendimento => text().nullable()();
 
+  /// Dia do mês de vencimento da mensalidade (1 a 31; nulo = dia 10).
+  IntColumn get diaVencimento => integer().nullable()();
+
   /// Motivo informado ao arquivar.
   TextColumn get motivoArquivamento => text().nullable()();
 

@@ -5487,6 +5487,17 @@ class $ClientesTable extends Clientes
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _diaVencimentoMeta = const VerificationMeta(
+    'diaVencimento',
+  );
+  @override
+  late final GeneratedColumn<int> diaVencimento = GeneratedColumn<int>(
+    'dia_vencimento',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _motivoArquivamentoMeta =
       const VerificationMeta('motivoArquivamento');
   @override
@@ -5531,6 +5542,7 @@ class $ClientesTable extends Clientes
     email,
     observacoes,
     diasAtendimento,
+    diaVencimento,
     motivoArquivamento,
     indiceBusca,
   ];
@@ -5696,6 +5708,15 @@ class $ClientesTable extends Clientes
         ),
       );
     }
+    if (data.containsKey('dia_vencimento')) {
+      context.handle(
+        _diaVencimentoMeta,
+        diaVencimento.isAcceptableOrUnknown(
+          data['dia_vencimento']!,
+          _diaVencimentoMeta,
+        ),
+      );
+    }
     if (data.containsKey('motivo_arquivamento')) {
       context.handle(
         _motivoArquivamentoMeta,
@@ -5805,6 +5826,10 @@ class $ClientesTable extends Clientes
         DriftSqlType.string,
         data['${effectivePrefix}dias_atendimento'],
       ),
+      diaVencimento: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}dia_vencimento'],
+      ),
       motivoArquivamento: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}motivo_arquivamento'],
@@ -5866,6 +5891,9 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
   /// (ex.: `SEG,QUI`). Nulo quando não informado.
   final String? diasAtendimento;
 
+  /// Dia do mês de vencimento da mensalidade (1 a 31; nulo = dia 10).
+  final int? diaVencimento;
+
   /// Motivo informado ao arquivar.
   final String? motivoArquivamento;
 
@@ -5893,6 +5921,7 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
     this.email,
     this.observacoes,
     this.diasAtendimento,
+    this.diaVencimento,
     this.motivoArquivamento,
     required this.indiceBusca,
   });
@@ -5944,6 +5973,9 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
     }
     if (!nullToAbsent || diasAtendimento != null) {
       map['dias_atendimento'] = Variable<String>(diasAtendimento);
+    }
+    if (!nullToAbsent || diaVencimento != null) {
+      map['dia_vencimento'] = Variable<int>(diaVencimento);
     }
     if (!nullToAbsent || motivoArquivamento != null) {
       map['motivo_arquivamento'] = Variable<String>(motivoArquivamento);
@@ -6000,6 +6032,9 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
       diasAtendimento: diasAtendimento == null && nullToAbsent
           ? const Value.absent()
           : Value(diasAtendimento),
+      diaVencimento: diaVencimento == null && nullToAbsent
+          ? const Value.absent()
+          : Value(diaVencimento),
       motivoArquivamento: motivoArquivamento == null && nullToAbsent
           ? const Value.absent()
           : Value(motivoArquivamento),
@@ -6035,6 +6070,7 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
       email: serializer.fromJson<String?>(json['email']),
       observacoes: serializer.fromJson<String?>(json['observacoes']),
       diasAtendimento: serializer.fromJson<String?>(json['diasAtendimento']),
+      diaVencimento: serializer.fromJson<int?>(json['diaVencimento']),
       motivoArquivamento: serializer.fromJson<String?>(
         json['motivoArquivamento'],
       ),
@@ -6065,6 +6101,7 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
       'email': serializer.toJson<String?>(email),
       'observacoes': serializer.toJson<String?>(observacoes),
       'diasAtendimento': serializer.toJson<String?>(diasAtendimento),
+      'diaVencimento': serializer.toJson<int?>(diaVencimento),
       'motivoArquivamento': serializer.toJson<String?>(motivoArquivamento),
       'indiceBusca': serializer.toJson<String>(indiceBusca),
     };
@@ -6091,6 +6128,7 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
     Value<String?> email = const Value.absent(),
     Value<String?> observacoes = const Value.absent(),
     Value<String?> diasAtendimento = const Value.absent(),
+    Value<int?> diaVencimento = const Value.absent(),
     Value<String?> motivoArquivamento = const Value.absent(),
     String? indiceBusca,
   }) => ClienteRow(
@@ -6120,6 +6158,9 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
     diasAtendimento: diasAtendimento.present
         ? diasAtendimento.value
         : this.diasAtendimento,
+    diaVencimento: diaVencimento.present
+        ? diaVencimento.value
+        : this.diaVencimento,
     motivoArquivamento: motivoArquivamento.present
         ? motivoArquivamento.value
         : this.motivoArquivamento,
@@ -6163,6 +6204,9 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
       diasAtendimento: data.diasAtendimento.present
           ? data.diasAtendimento.value
           : this.diasAtendimento,
+      diaVencimento: data.diaVencimento.present
+          ? data.diaVencimento.value
+          : this.diaVencimento,
       motivoArquivamento: data.motivoArquivamento.present
           ? data.motivoArquivamento.value
           : this.motivoArquivamento,
@@ -6195,6 +6239,7 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
           ..write('email: $email, ')
           ..write('observacoes: $observacoes, ')
           ..write('diasAtendimento: $diasAtendimento, ')
+          ..write('diaVencimento: $diaVencimento, ')
           ..write('motivoArquivamento: $motivoArquivamento, ')
           ..write('indiceBusca: $indiceBusca')
           ..write(')'))
@@ -6223,6 +6268,7 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
     email,
     observacoes,
     diasAtendimento,
+    diaVencimento,
     motivoArquivamento,
     indiceBusca,
   ]);
@@ -6250,6 +6296,7 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
           other.email == this.email &&
           other.observacoes == this.observacoes &&
           other.diasAtendimento == this.diasAtendimento &&
+          other.diaVencimento == this.diaVencimento &&
           other.motivoArquivamento == this.motivoArquivamento &&
           other.indiceBusca == this.indiceBusca);
 }
@@ -6275,6 +6322,7 @@ class ClientesCompanion extends UpdateCompanion<ClienteRow> {
   final Value<String?> email;
   final Value<String?> observacoes;
   final Value<String?> diasAtendimento;
+  final Value<int?> diaVencimento;
   final Value<String?> motivoArquivamento;
   final Value<String> indiceBusca;
   final Value<int> rowid;
@@ -6299,6 +6347,7 @@ class ClientesCompanion extends UpdateCompanion<ClienteRow> {
     this.email = const Value.absent(),
     this.observacoes = const Value.absent(),
     this.diasAtendimento = const Value.absent(),
+    this.diaVencimento = const Value.absent(),
     this.motivoArquivamento = const Value.absent(),
     this.indiceBusca = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -6324,6 +6373,7 @@ class ClientesCompanion extends UpdateCompanion<ClienteRow> {
     this.email = const Value.absent(),
     this.observacoes = const Value.absent(),
     this.diasAtendimento = const Value.absent(),
+    this.diaVencimento = const Value.absent(),
     this.motivoArquivamento = const Value.absent(),
     required String indiceBusca,
     this.rowid = const Value.absent(),
@@ -6355,6 +6405,7 @@ class ClientesCompanion extends UpdateCompanion<ClienteRow> {
     Expression<String>? email,
     Expression<String>? observacoes,
     Expression<String>? diasAtendimento,
+    Expression<int>? diaVencimento,
     Expression<String>? motivoArquivamento,
     Expression<String>? indiceBusca,
     Expression<int>? rowid,
@@ -6380,6 +6431,7 @@ class ClientesCompanion extends UpdateCompanion<ClienteRow> {
       if (email != null) 'email': email,
       if (observacoes != null) 'observacoes': observacoes,
       if (diasAtendimento != null) 'dias_atendimento': diasAtendimento,
+      if (diaVencimento != null) 'dia_vencimento': diaVencimento,
       if (motivoArquivamento != null) 'motivo_arquivamento': motivoArquivamento,
       if (indiceBusca != null) 'indice_busca': indiceBusca,
       if (rowid != null) 'rowid': rowid,
@@ -6407,6 +6459,7 @@ class ClientesCompanion extends UpdateCompanion<ClienteRow> {
     Value<String?>? email,
     Value<String?>? observacoes,
     Value<String?>? diasAtendimento,
+    Value<int?>? diaVencimento,
     Value<String?>? motivoArquivamento,
     Value<String>? indiceBusca,
     Value<int>? rowid,
@@ -6432,6 +6485,7 @@ class ClientesCompanion extends UpdateCompanion<ClienteRow> {
       email: email ?? this.email,
       observacoes: observacoes ?? this.observacoes,
       diasAtendimento: diasAtendimento ?? this.diasAtendimento,
+      diaVencimento: diaVencimento ?? this.diaVencimento,
       motivoArquivamento: motivoArquivamento ?? this.motivoArquivamento,
       indiceBusca: indiceBusca ?? this.indiceBusca,
       rowid: rowid ?? this.rowid,
@@ -6501,6 +6555,9 @@ class ClientesCompanion extends UpdateCompanion<ClienteRow> {
     if (diasAtendimento.present) {
       map['dias_atendimento'] = Variable<String>(diasAtendimento.value);
     }
+    if (diaVencimento.present) {
+      map['dia_vencimento'] = Variable<int>(diaVencimento.value);
+    }
     if (motivoArquivamento.present) {
       map['motivo_arquivamento'] = Variable<String>(motivoArquivamento.value);
     }
@@ -6536,6 +6593,7 @@ class ClientesCompanion extends UpdateCompanion<ClienteRow> {
           ..write('email: $email, ')
           ..write('observacoes: $observacoes, ')
           ..write('diasAtendimento: $diasAtendimento, ')
+          ..write('diaVencimento: $diaVencimento, ')
           ..write('motivoArquivamento: $motivoArquivamento, ')
           ..write('indiceBusca: $indiceBusca, ')
           ..write('rowid: $rowid')
@@ -34370,6 +34428,9322 @@ class OperacoesRecebidasCompanion extends UpdateCompanion<OperacaoRecebidaRow> {
   }
 }
 
+class $ContasFinanceirasTable extends ContasFinanceiras
+    with TableInfo<$ContasFinanceirasTable, ContaFinanceiraRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ContasFinanceirasTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 36,
+      maxTextLength: 36,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _criadoEmMeta = const VerificationMeta(
+    'criadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> criadoEm = GeneratedColumn<DateTime>(
+    'criado_em',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _criadoPorMeta = const VerificationMeta(
+    'criadoPor',
+  );
+  @override
+  late final GeneratedColumn<String> criadoPor = GeneratedColumn<String>(
+    'criado_por',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _atualizadoEmMeta = const VerificationMeta(
+    'atualizadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> atualizadoEm = GeneratedColumn<DateTime>(
+    'atualizado_em',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _atualizadoPorMeta = const VerificationMeta(
+    'atualizadoPor',
+  );
+  @override
+  late final GeneratedColumn<String> atualizadoPor = GeneratedColumn<String>(
+    'atualizado_por',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _arquivadoEmMeta = const VerificationMeta(
+    'arquivadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> arquivadoEm = GeneratedColumn<DateTime>(
+    'arquivado_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _excluidoEmMeta = const VerificationMeta(
+    'excluidoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> excluidoEm = GeneratedColumn<DateTime>(
+    'excluido_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _versaoMeta = const VerificationMeta('versao');
+  @override
+  late final GeneratedColumn<int> versao = GeneratedColumn<int>(
+    'versao',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _dispositivoOrigemMeta = const VerificationMeta(
+    'dispositivoOrigem',
+  );
+  @override
+  late final GeneratedColumn<String> dispositivoOrigem =
+      GeneratedColumn<String>(
+        'dispositivo_origem',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _seqServidorMeta = const VerificationMeta(
+    'seqServidor',
+  );
+  @override
+  late final GeneratedColumn<int> seqServidor = GeneratedColumn<int>(
+    'seq_servidor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nomeMeta = const VerificationMeta('nome');
+  @override
+  late final GeneratedColumn<String> nome = GeneratedColumn<String>(
+    'nome',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 80,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _tipoMeta = const VerificationMeta('tipo');
+  @override
+  late final GeneratedColumn<String> tipo = GeneratedColumn<String>(
+    'tipo',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bancoMeta = const VerificationMeta('banco');
+  @override
+  late final GeneratedColumn<String> banco = GeneratedColumn<String>(
+    'banco',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _agenciaMeta = const VerificationMeta(
+    'agencia',
+  );
+  @override
+  late final GeneratedColumn<String> agencia = GeneratedColumn<String>(
+    'agencia',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _numeroMeta = const VerificationMeta('numero');
+  @override
+  late final GeneratedColumn<String> numero = GeneratedColumn<String>(
+    'numero',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _saldoInicialMeta = const VerificationMeta(
+    'saldoInicial',
+  );
+  @override
+  late final GeneratedColumn<int> saldoInicial = GeneratedColumn<int>(
+    'saldo_inicial',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _saldoInicialEmMeta = const VerificationMeta(
+    'saldoInicialEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> saldoInicialEm =
+      GeneratedColumn<DateTime>(
+        'saldo_inicial_em',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _ativaMeta = const VerificationMeta('ativa');
+  @override
+  late final GeneratedColumn<bool> ativa = GeneratedColumn<bool>(
+    'ativa',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("ativa" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    criadoEm,
+    criadoPor,
+    atualizadoEm,
+    atualizadoPor,
+    arquivadoEm,
+    excluidoEm,
+    versao,
+    dispositivoOrigem,
+    seqServidor,
+    nome,
+    tipo,
+    banco,
+    agencia,
+    numero,
+    saldoInicial,
+    saldoInicialEm,
+    ativa,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'contas_financeiras';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ContaFinanceiraRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('criado_em')) {
+      context.handle(
+        _criadoEmMeta,
+        criadoEm.isAcceptableOrUnknown(data['criado_em']!, _criadoEmMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_criadoEmMeta);
+    }
+    if (data.containsKey('criado_por')) {
+      context.handle(
+        _criadoPorMeta,
+        criadoPor.isAcceptableOrUnknown(data['criado_por']!, _criadoPorMeta),
+      );
+    }
+    if (data.containsKey('atualizado_em')) {
+      context.handle(
+        _atualizadoEmMeta,
+        atualizadoEm.isAcceptableOrUnknown(
+          data['atualizado_em']!,
+          _atualizadoEmMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_atualizadoEmMeta);
+    }
+    if (data.containsKey('atualizado_por')) {
+      context.handle(
+        _atualizadoPorMeta,
+        atualizadoPor.isAcceptableOrUnknown(
+          data['atualizado_por']!,
+          _atualizadoPorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('arquivado_em')) {
+      context.handle(
+        _arquivadoEmMeta,
+        arquivadoEm.isAcceptableOrUnknown(
+          data['arquivado_em']!,
+          _arquivadoEmMeta,
+        ),
+      );
+    }
+    if (data.containsKey('excluido_em')) {
+      context.handle(
+        _excluidoEmMeta,
+        excluidoEm.isAcceptableOrUnknown(data['excluido_em']!, _excluidoEmMeta),
+      );
+    }
+    if (data.containsKey('versao')) {
+      context.handle(
+        _versaoMeta,
+        versao.isAcceptableOrUnknown(data['versao']!, _versaoMeta),
+      );
+    }
+    if (data.containsKey('dispositivo_origem')) {
+      context.handle(
+        _dispositivoOrigemMeta,
+        dispositivoOrigem.isAcceptableOrUnknown(
+          data['dispositivo_origem']!,
+          _dispositivoOrigemMeta,
+        ),
+      );
+    }
+    if (data.containsKey('seq_servidor')) {
+      context.handle(
+        _seqServidorMeta,
+        seqServidor.isAcceptableOrUnknown(
+          data['seq_servidor']!,
+          _seqServidorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('nome')) {
+      context.handle(
+        _nomeMeta,
+        nome.isAcceptableOrUnknown(data['nome']!, _nomeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nomeMeta);
+    }
+    if (data.containsKey('tipo')) {
+      context.handle(
+        _tipoMeta,
+        tipo.isAcceptableOrUnknown(data['tipo']!, _tipoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tipoMeta);
+    }
+    if (data.containsKey('banco')) {
+      context.handle(
+        _bancoMeta,
+        banco.isAcceptableOrUnknown(data['banco']!, _bancoMeta),
+      );
+    }
+    if (data.containsKey('agencia')) {
+      context.handle(
+        _agenciaMeta,
+        agencia.isAcceptableOrUnknown(data['agencia']!, _agenciaMeta),
+      );
+    }
+    if (data.containsKey('numero')) {
+      context.handle(
+        _numeroMeta,
+        numero.isAcceptableOrUnknown(data['numero']!, _numeroMeta),
+      );
+    }
+    if (data.containsKey('saldo_inicial')) {
+      context.handle(
+        _saldoInicialMeta,
+        saldoInicial.isAcceptableOrUnknown(
+          data['saldo_inicial']!,
+          _saldoInicialMeta,
+        ),
+      );
+    }
+    if (data.containsKey('saldo_inicial_em')) {
+      context.handle(
+        _saldoInicialEmMeta,
+        saldoInicialEm.isAcceptableOrUnknown(
+          data['saldo_inicial_em']!,
+          _saldoInicialEmMeta,
+        ),
+      );
+    }
+    if (data.containsKey('ativa')) {
+      context.handle(
+        _ativaMeta,
+        ativa.isAcceptableOrUnknown(data['ativa']!, _ativaMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ContaFinanceiraRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ContaFinanceiraRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      criadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}criado_em'],
+      )!,
+      criadoPor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}criado_por'],
+      ),
+      atualizadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}atualizado_em'],
+      )!,
+      atualizadoPor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}atualizado_por'],
+      ),
+      arquivadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}arquivado_em'],
+      ),
+      excluidoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}excluido_em'],
+      ),
+      versao: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}versao'],
+      )!,
+      dispositivoOrigem: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dispositivo_origem'],
+      ),
+      seqServidor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seq_servidor'],
+      ),
+      nome: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nome'],
+      )!,
+      tipo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tipo'],
+      )!,
+      banco: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}banco'],
+      ),
+      agencia: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}agencia'],
+      ),
+      numero: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}numero'],
+      ),
+      saldoInicial: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}saldo_inicial'],
+      )!,
+      saldoInicialEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}saldo_inicial_em'],
+      ),
+      ativa: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}ativa'],
+      )!,
+    );
+  }
+
+  @override
+  $ContasFinanceirasTable createAlias(String alias) {
+    return $ContasFinanceirasTable(attachedDatabase, alias);
+  }
+}
+
+class ContaFinanceiraRow extends DataClass
+    implements Insertable<ContaFinanceiraRow> {
+  /// Identificador universal (UUID v7) gerado onde o registro nasce.
+  final String id;
+  final DateTime criadoEm;
+  final String? criadoPor;
+  final DateTime atualizadoEm;
+  final String? atualizadoPor;
+
+  /// Registro arquivado continua existindo e pode ser restaurado.
+  final DateTime? arquivadoEm;
+
+  /// Exclusão lógica (lápide) — usada pela sincronização e auditoria.
+  final DateTime? excluidoEm;
+
+  /// Incrementada a cada alteração; base da detecção de conflitos.
+  final int versao;
+
+  /// Dispositivo onde o registro foi criado.
+  final String? dispositivoOrigem;
+
+  /// Ordem de gravação no banco central (preenchida pelo PC).
+  final int? seqServidor;
+  final String nome;
+
+  /// `CAIXA`, `BANCO` ou `CARTEIRA`.
+  final String tipo;
+  final String? banco;
+  final String? agencia;
+  final String? numero;
+
+  /// Saldo na data [saldoInicialEm] (centavos), informado pelo administrador.
+  final int saldoInicial;
+  final DateTime? saldoInicialEm;
+  final bool ativa;
+  const ContaFinanceiraRow({
+    required this.id,
+    required this.criadoEm,
+    this.criadoPor,
+    required this.atualizadoEm,
+    this.atualizadoPor,
+    this.arquivadoEm,
+    this.excluidoEm,
+    required this.versao,
+    this.dispositivoOrigem,
+    this.seqServidor,
+    required this.nome,
+    required this.tipo,
+    this.banco,
+    this.agencia,
+    this.numero,
+    required this.saldoInicial,
+    this.saldoInicialEm,
+    required this.ativa,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['criado_em'] = Variable<DateTime>(criadoEm);
+    if (!nullToAbsent || criadoPor != null) {
+      map['criado_por'] = Variable<String>(criadoPor);
+    }
+    map['atualizado_em'] = Variable<DateTime>(atualizadoEm);
+    if (!nullToAbsent || atualizadoPor != null) {
+      map['atualizado_por'] = Variable<String>(atualizadoPor);
+    }
+    if (!nullToAbsent || arquivadoEm != null) {
+      map['arquivado_em'] = Variable<DateTime>(arquivadoEm);
+    }
+    if (!nullToAbsent || excluidoEm != null) {
+      map['excluido_em'] = Variable<DateTime>(excluidoEm);
+    }
+    map['versao'] = Variable<int>(versao);
+    if (!nullToAbsent || dispositivoOrigem != null) {
+      map['dispositivo_origem'] = Variable<String>(dispositivoOrigem);
+    }
+    if (!nullToAbsent || seqServidor != null) {
+      map['seq_servidor'] = Variable<int>(seqServidor);
+    }
+    map['nome'] = Variable<String>(nome);
+    map['tipo'] = Variable<String>(tipo);
+    if (!nullToAbsent || banco != null) {
+      map['banco'] = Variable<String>(banco);
+    }
+    if (!nullToAbsent || agencia != null) {
+      map['agencia'] = Variable<String>(agencia);
+    }
+    if (!nullToAbsent || numero != null) {
+      map['numero'] = Variable<String>(numero);
+    }
+    map['saldo_inicial'] = Variable<int>(saldoInicial);
+    if (!nullToAbsent || saldoInicialEm != null) {
+      map['saldo_inicial_em'] = Variable<DateTime>(saldoInicialEm);
+    }
+    map['ativa'] = Variable<bool>(ativa);
+    return map;
+  }
+
+  ContasFinanceirasCompanion toCompanion(bool nullToAbsent) {
+    return ContasFinanceirasCompanion(
+      id: Value(id),
+      criadoEm: Value(criadoEm),
+      criadoPor: criadoPor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(criadoPor),
+      atualizadoEm: Value(atualizadoEm),
+      atualizadoPor: atualizadoPor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(atualizadoPor),
+      arquivadoEm: arquivadoEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(arquivadoEm),
+      excluidoEm: excluidoEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(excluidoEm),
+      versao: Value(versao),
+      dispositivoOrigem: dispositivoOrigem == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dispositivoOrigem),
+      seqServidor: seqServidor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(seqServidor),
+      nome: Value(nome),
+      tipo: Value(tipo),
+      banco: banco == null && nullToAbsent
+          ? const Value.absent()
+          : Value(banco),
+      agencia: agencia == null && nullToAbsent
+          ? const Value.absent()
+          : Value(agencia),
+      numero: numero == null && nullToAbsent
+          ? const Value.absent()
+          : Value(numero),
+      saldoInicial: Value(saldoInicial),
+      saldoInicialEm: saldoInicialEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(saldoInicialEm),
+      ativa: Value(ativa),
+    );
+  }
+
+  factory ContaFinanceiraRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ContaFinanceiraRow(
+      id: serializer.fromJson<String>(json['id']),
+      criadoEm: serializer.fromJson<DateTime>(json['criadoEm']),
+      criadoPor: serializer.fromJson<String?>(json['criadoPor']),
+      atualizadoEm: serializer.fromJson<DateTime>(json['atualizadoEm']),
+      atualizadoPor: serializer.fromJson<String?>(json['atualizadoPor']),
+      arquivadoEm: serializer.fromJson<DateTime?>(json['arquivadoEm']),
+      excluidoEm: serializer.fromJson<DateTime?>(json['excluidoEm']),
+      versao: serializer.fromJson<int>(json['versao']),
+      dispositivoOrigem: serializer.fromJson<String?>(
+        json['dispositivoOrigem'],
+      ),
+      seqServidor: serializer.fromJson<int?>(json['seqServidor']),
+      nome: serializer.fromJson<String>(json['nome']),
+      tipo: serializer.fromJson<String>(json['tipo']),
+      banco: serializer.fromJson<String?>(json['banco']),
+      agencia: serializer.fromJson<String?>(json['agencia']),
+      numero: serializer.fromJson<String?>(json['numero']),
+      saldoInicial: serializer.fromJson<int>(json['saldoInicial']),
+      saldoInicialEm: serializer.fromJson<DateTime?>(json['saldoInicialEm']),
+      ativa: serializer.fromJson<bool>(json['ativa']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'criadoEm': serializer.toJson<DateTime>(criadoEm),
+      'criadoPor': serializer.toJson<String?>(criadoPor),
+      'atualizadoEm': serializer.toJson<DateTime>(atualizadoEm),
+      'atualizadoPor': serializer.toJson<String?>(atualizadoPor),
+      'arquivadoEm': serializer.toJson<DateTime?>(arquivadoEm),
+      'excluidoEm': serializer.toJson<DateTime?>(excluidoEm),
+      'versao': serializer.toJson<int>(versao),
+      'dispositivoOrigem': serializer.toJson<String?>(dispositivoOrigem),
+      'seqServidor': serializer.toJson<int?>(seqServidor),
+      'nome': serializer.toJson<String>(nome),
+      'tipo': serializer.toJson<String>(tipo),
+      'banco': serializer.toJson<String?>(banco),
+      'agencia': serializer.toJson<String?>(agencia),
+      'numero': serializer.toJson<String?>(numero),
+      'saldoInicial': serializer.toJson<int>(saldoInicial),
+      'saldoInicialEm': serializer.toJson<DateTime?>(saldoInicialEm),
+      'ativa': serializer.toJson<bool>(ativa),
+    };
+  }
+
+  ContaFinanceiraRow copyWith({
+    String? id,
+    DateTime? criadoEm,
+    Value<String?> criadoPor = const Value.absent(),
+    DateTime? atualizadoEm,
+    Value<String?> atualizadoPor = const Value.absent(),
+    Value<DateTime?> arquivadoEm = const Value.absent(),
+    Value<DateTime?> excluidoEm = const Value.absent(),
+    int? versao,
+    Value<String?> dispositivoOrigem = const Value.absent(),
+    Value<int?> seqServidor = const Value.absent(),
+    String? nome,
+    String? tipo,
+    Value<String?> banco = const Value.absent(),
+    Value<String?> agencia = const Value.absent(),
+    Value<String?> numero = const Value.absent(),
+    int? saldoInicial,
+    Value<DateTime?> saldoInicialEm = const Value.absent(),
+    bool? ativa,
+  }) => ContaFinanceiraRow(
+    id: id ?? this.id,
+    criadoEm: criadoEm ?? this.criadoEm,
+    criadoPor: criadoPor.present ? criadoPor.value : this.criadoPor,
+    atualizadoEm: atualizadoEm ?? this.atualizadoEm,
+    atualizadoPor: atualizadoPor.present
+        ? atualizadoPor.value
+        : this.atualizadoPor,
+    arquivadoEm: arquivadoEm.present ? arquivadoEm.value : this.arquivadoEm,
+    excluidoEm: excluidoEm.present ? excluidoEm.value : this.excluidoEm,
+    versao: versao ?? this.versao,
+    dispositivoOrigem: dispositivoOrigem.present
+        ? dispositivoOrigem.value
+        : this.dispositivoOrigem,
+    seqServidor: seqServidor.present ? seqServidor.value : this.seqServidor,
+    nome: nome ?? this.nome,
+    tipo: tipo ?? this.tipo,
+    banco: banco.present ? banco.value : this.banco,
+    agencia: agencia.present ? agencia.value : this.agencia,
+    numero: numero.present ? numero.value : this.numero,
+    saldoInicial: saldoInicial ?? this.saldoInicial,
+    saldoInicialEm: saldoInicialEm.present
+        ? saldoInicialEm.value
+        : this.saldoInicialEm,
+    ativa: ativa ?? this.ativa,
+  );
+  ContaFinanceiraRow copyWithCompanion(ContasFinanceirasCompanion data) {
+    return ContaFinanceiraRow(
+      id: data.id.present ? data.id.value : this.id,
+      criadoEm: data.criadoEm.present ? data.criadoEm.value : this.criadoEm,
+      criadoPor: data.criadoPor.present ? data.criadoPor.value : this.criadoPor,
+      atualizadoEm: data.atualizadoEm.present
+          ? data.atualizadoEm.value
+          : this.atualizadoEm,
+      atualizadoPor: data.atualizadoPor.present
+          ? data.atualizadoPor.value
+          : this.atualizadoPor,
+      arquivadoEm: data.arquivadoEm.present
+          ? data.arquivadoEm.value
+          : this.arquivadoEm,
+      excluidoEm: data.excluidoEm.present
+          ? data.excluidoEm.value
+          : this.excluidoEm,
+      versao: data.versao.present ? data.versao.value : this.versao,
+      dispositivoOrigem: data.dispositivoOrigem.present
+          ? data.dispositivoOrigem.value
+          : this.dispositivoOrigem,
+      seqServidor: data.seqServidor.present
+          ? data.seqServidor.value
+          : this.seqServidor,
+      nome: data.nome.present ? data.nome.value : this.nome,
+      tipo: data.tipo.present ? data.tipo.value : this.tipo,
+      banco: data.banco.present ? data.banco.value : this.banco,
+      agencia: data.agencia.present ? data.agencia.value : this.agencia,
+      numero: data.numero.present ? data.numero.value : this.numero,
+      saldoInicial: data.saldoInicial.present
+          ? data.saldoInicial.value
+          : this.saldoInicial,
+      saldoInicialEm: data.saldoInicialEm.present
+          ? data.saldoInicialEm.value
+          : this.saldoInicialEm,
+      ativa: data.ativa.present ? data.ativa.value : this.ativa,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContaFinanceiraRow(')
+          ..write('id: $id, ')
+          ..write('criadoEm: $criadoEm, ')
+          ..write('criadoPor: $criadoPor, ')
+          ..write('atualizadoEm: $atualizadoEm, ')
+          ..write('atualizadoPor: $atualizadoPor, ')
+          ..write('arquivadoEm: $arquivadoEm, ')
+          ..write('excluidoEm: $excluidoEm, ')
+          ..write('versao: $versao, ')
+          ..write('dispositivoOrigem: $dispositivoOrigem, ')
+          ..write('seqServidor: $seqServidor, ')
+          ..write('nome: $nome, ')
+          ..write('tipo: $tipo, ')
+          ..write('banco: $banco, ')
+          ..write('agencia: $agencia, ')
+          ..write('numero: $numero, ')
+          ..write('saldoInicial: $saldoInicial, ')
+          ..write('saldoInicialEm: $saldoInicialEm, ')
+          ..write('ativa: $ativa')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    criadoEm,
+    criadoPor,
+    atualizadoEm,
+    atualizadoPor,
+    arquivadoEm,
+    excluidoEm,
+    versao,
+    dispositivoOrigem,
+    seqServidor,
+    nome,
+    tipo,
+    banco,
+    agencia,
+    numero,
+    saldoInicial,
+    saldoInicialEm,
+    ativa,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ContaFinanceiraRow &&
+          other.id == this.id &&
+          other.criadoEm == this.criadoEm &&
+          other.criadoPor == this.criadoPor &&
+          other.atualizadoEm == this.atualizadoEm &&
+          other.atualizadoPor == this.atualizadoPor &&
+          other.arquivadoEm == this.arquivadoEm &&
+          other.excluidoEm == this.excluidoEm &&
+          other.versao == this.versao &&
+          other.dispositivoOrigem == this.dispositivoOrigem &&
+          other.seqServidor == this.seqServidor &&
+          other.nome == this.nome &&
+          other.tipo == this.tipo &&
+          other.banco == this.banco &&
+          other.agencia == this.agencia &&
+          other.numero == this.numero &&
+          other.saldoInicial == this.saldoInicial &&
+          other.saldoInicialEm == this.saldoInicialEm &&
+          other.ativa == this.ativa);
+}
+
+class ContasFinanceirasCompanion extends UpdateCompanion<ContaFinanceiraRow> {
+  final Value<String> id;
+  final Value<DateTime> criadoEm;
+  final Value<String?> criadoPor;
+  final Value<DateTime> atualizadoEm;
+  final Value<String?> atualizadoPor;
+  final Value<DateTime?> arquivadoEm;
+  final Value<DateTime?> excluidoEm;
+  final Value<int> versao;
+  final Value<String?> dispositivoOrigem;
+  final Value<int?> seqServidor;
+  final Value<String> nome;
+  final Value<String> tipo;
+  final Value<String?> banco;
+  final Value<String?> agencia;
+  final Value<String?> numero;
+  final Value<int> saldoInicial;
+  final Value<DateTime?> saldoInicialEm;
+  final Value<bool> ativa;
+  final Value<int> rowid;
+  const ContasFinanceirasCompanion({
+    this.id = const Value.absent(),
+    this.criadoEm = const Value.absent(),
+    this.criadoPor = const Value.absent(),
+    this.atualizadoEm = const Value.absent(),
+    this.atualizadoPor = const Value.absent(),
+    this.arquivadoEm = const Value.absent(),
+    this.excluidoEm = const Value.absent(),
+    this.versao = const Value.absent(),
+    this.dispositivoOrigem = const Value.absent(),
+    this.seqServidor = const Value.absent(),
+    this.nome = const Value.absent(),
+    this.tipo = const Value.absent(),
+    this.banco = const Value.absent(),
+    this.agencia = const Value.absent(),
+    this.numero = const Value.absent(),
+    this.saldoInicial = const Value.absent(),
+    this.saldoInicialEm = const Value.absent(),
+    this.ativa = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ContasFinanceirasCompanion.insert({
+    required String id,
+    required DateTime criadoEm,
+    this.criadoPor = const Value.absent(),
+    required DateTime atualizadoEm,
+    this.atualizadoPor = const Value.absent(),
+    this.arquivadoEm = const Value.absent(),
+    this.excluidoEm = const Value.absent(),
+    this.versao = const Value.absent(),
+    this.dispositivoOrigem = const Value.absent(),
+    this.seqServidor = const Value.absent(),
+    required String nome,
+    required String tipo,
+    this.banco = const Value.absent(),
+    this.agencia = const Value.absent(),
+    this.numero = const Value.absent(),
+    this.saldoInicial = const Value.absent(),
+    this.saldoInicialEm = const Value.absent(),
+    this.ativa = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       criadoEm = Value(criadoEm),
+       atualizadoEm = Value(atualizadoEm),
+       nome = Value(nome),
+       tipo = Value(tipo);
+  static Insertable<ContaFinanceiraRow> custom({
+    Expression<String>? id,
+    Expression<DateTime>? criadoEm,
+    Expression<String>? criadoPor,
+    Expression<DateTime>? atualizadoEm,
+    Expression<String>? atualizadoPor,
+    Expression<DateTime>? arquivadoEm,
+    Expression<DateTime>? excluidoEm,
+    Expression<int>? versao,
+    Expression<String>? dispositivoOrigem,
+    Expression<int>? seqServidor,
+    Expression<String>? nome,
+    Expression<String>? tipo,
+    Expression<String>? banco,
+    Expression<String>? agencia,
+    Expression<String>? numero,
+    Expression<int>? saldoInicial,
+    Expression<DateTime>? saldoInicialEm,
+    Expression<bool>? ativa,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (criadoEm != null) 'criado_em': criadoEm,
+      if (criadoPor != null) 'criado_por': criadoPor,
+      if (atualizadoEm != null) 'atualizado_em': atualizadoEm,
+      if (atualizadoPor != null) 'atualizado_por': atualizadoPor,
+      if (arquivadoEm != null) 'arquivado_em': arquivadoEm,
+      if (excluidoEm != null) 'excluido_em': excluidoEm,
+      if (versao != null) 'versao': versao,
+      if (dispositivoOrigem != null) 'dispositivo_origem': dispositivoOrigem,
+      if (seqServidor != null) 'seq_servidor': seqServidor,
+      if (nome != null) 'nome': nome,
+      if (tipo != null) 'tipo': tipo,
+      if (banco != null) 'banco': banco,
+      if (agencia != null) 'agencia': agencia,
+      if (numero != null) 'numero': numero,
+      if (saldoInicial != null) 'saldo_inicial': saldoInicial,
+      if (saldoInicialEm != null) 'saldo_inicial_em': saldoInicialEm,
+      if (ativa != null) 'ativa': ativa,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ContasFinanceirasCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? criadoEm,
+    Value<String?>? criadoPor,
+    Value<DateTime>? atualizadoEm,
+    Value<String?>? atualizadoPor,
+    Value<DateTime?>? arquivadoEm,
+    Value<DateTime?>? excluidoEm,
+    Value<int>? versao,
+    Value<String?>? dispositivoOrigem,
+    Value<int?>? seqServidor,
+    Value<String>? nome,
+    Value<String>? tipo,
+    Value<String?>? banco,
+    Value<String?>? agencia,
+    Value<String?>? numero,
+    Value<int>? saldoInicial,
+    Value<DateTime?>? saldoInicialEm,
+    Value<bool>? ativa,
+    Value<int>? rowid,
+  }) {
+    return ContasFinanceirasCompanion(
+      id: id ?? this.id,
+      criadoEm: criadoEm ?? this.criadoEm,
+      criadoPor: criadoPor ?? this.criadoPor,
+      atualizadoEm: atualizadoEm ?? this.atualizadoEm,
+      atualizadoPor: atualizadoPor ?? this.atualizadoPor,
+      arquivadoEm: arquivadoEm ?? this.arquivadoEm,
+      excluidoEm: excluidoEm ?? this.excluidoEm,
+      versao: versao ?? this.versao,
+      dispositivoOrigem: dispositivoOrigem ?? this.dispositivoOrigem,
+      seqServidor: seqServidor ?? this.seqServidor,
+      nome: nome ?? this.nome,
+      tipo: tipo ?? this.tipo,
+      banco: banco ?? this.banco,
+      agencia: agencia ?? this.agencia,
+      numero: numero ?? this.numero,
+      saldoInicial: saldoInicial ?? this.saldoInicial,
+      saldoInicialEm: saldoInicialEm ?? this.saldoInicialEm,
+      ativa: ativa ?? this.ativa,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (criadoEm.present) {
+      map['criado_em'] = Variable<DateTime>(criadoEm.value);
+    }
+    if (criadoPor.present) {
+      map['criado_por'] = Variable<String>(criadoPor.value);
+    }
+    if (atualizadoEm.present) {
+      map['atualizado_em'] = Variable<DateTime>(atualizadoEm.value);
+    }
+    if (atualizadoPor.present) {
+      map['atualizado_por'] = Variable<String>(atualizadoPor.value);
+    }
+    if (arquivadoEm.present) {
+      map['arquivado_em'] = Variable<DateTime>(arquivadoEm.value);
+    }
+    if (excluidoEm.present) {
+      map['excluido_em'] = Variable<DateTime>(excluidoEm.value);
+    }
+    if (versao.present) {
+      map['versao'] = Variable<int>(versao.value);
+    }
+    if (dispositivoOrigem.present) {
+      map['dispositivo_origem'] = Variable<String>(dispositivoOrigem.value);
+    }
+    if (seqServidor.present) {
+      map['seq_servidor'] = Variable<int>(seqServidor.value);
+    }
+    if (nome.present) {
+      map['nome'] = Variable<String>(nome.value);
+    }
+    if (tipo.present) {
+      map['tipo'] = Variable<String>(tipo.value);
+    }
+    if (banco.present) {
+      map['banco'] = Variable<String>(banco.value);
+    }
+    if (agencia.present) {
+      map['agencia'] = Variable<String>(agencia.value);
+    }
+    if (numero.present) {
+      map['numero'] = Variable<String>(numero.value);
+    }
+    if (saldoInicial.present) {
+      map['saldo_inicial'] = Variable<int>(saldoInicial.value);
+    }
+    if (saldoInicialEm.present) {
+      map['saldo_inicial_em'] = Variable<DateTime>(saldoInicialEm.value);
+    }
+    if (ativa.present) {
+      map['ativa'] = Variable<bool>(ativa.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContasFinanceirasCompanion(')
+          ..write('id: $id, ')
+          ..write('criadoEm: $criadoEm, ')
+          ..write('criadoPor: $criadoPor, ')
+          ..write('atualizadoEm: $atualizadoEm, ')
+          ..write('atualizadoPor: $atualizadoPor, ')
+          ..write('arquivadoEm: $arquivadoEm, ')
+          ..write('excluidoEm: $excluidoEm, ')
+          ..write('versao: $versao, ')
+          ..write('dispositivoOrigem: $dispositivoOrigem, ')
+          ..write('seqServidor: $seqServidor, ')
+          ..write('nome: $nome, ')
+          ..write('tipo: $tipo, ')
+          ..write('banco: $banco, ')
+          ..write('agencia: $agencia, ')
+          ..write('numero: $numero, ')
+          ..write('saldoInicial: $saldoInicial, ')
+          ..write('saldoInicialEm: $saldoInicialEm, ')
+          ..write('ativa: $ativa, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CategoriasFinanceirasTable extends CategoriasFinanceiras
+    with TableInfo<$CategoriasFinanceirasTable, CategoriaFinanceiraRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CategoriasFinanceirasTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 36,
+      maxTextLength: 36,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _criadoEmMeta = const VerificationMeta(
+    'criadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> criadoEm = GeneratedColumn<DateTime>(
+    'criado_em',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _criadoPorMeta = const VerificationMeta(
+    'criadoPor',
+  );
+  @override
+  late final GeneratedColumn<String> criadoPor = GeneratedColumn<String>(
+    'criado_por',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _atualizadoEmMeta = const VerificationMeta(
+    'atualizadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> atualizadoEm = GeneratedColumn<DateTime>(
+    'atualizado_em',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _atualizadoPorMeta = const VerificationMeta(
+    'atualizadoPor',
+  );
+  @override
+  late final GeneratedColumn<String> atualizadoPor = GeneratedColumn<String>(
+    'atualizado_por',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _arquivadoEmMeta = const VerificationMeta(
+    'arquivadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> arquivadoEm = GeneratedColumn<DateTime>(
+    'arquivado_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _excluidoEmMeta = const VerificationMeta(
+    'excluidoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> excluidoEm = GeneratedColumn<DateTime>(
+    'excluido_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _versaoMeta = const VerificationMeta('versao');
+  @override
+  late final GeneratedColumn<int> versao = GeneratedColumn<int>(
+    'versao',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _dispositivoOrigemMeta = const VerificationMeta(
+    'dispositivoOrigem',
+  );
+  @override
+  late final GeneratedColumn<String> dispositivoOrigem =
+      GeneratedColumn<String>(
+        'dispositivo_origem',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _seqServidorMeta = const VerificationMeta(
+    'seqServidor',
+  );
+  @override
+  late final GeneratedColumn<int> seqServidor = GeneratedColumn<int>(
+    'seq_servidor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nomeMeta = const VerificationMeta('nome');
+  @override
+  late final GeneratedColumn<String> nome = GeneratedColumn<String>(
+    'nome',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 80,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _tipoMeta = const VerificationMeta('tipo');
+  @override
+  late final GeneratedColumn<String> tipo = GeneratedColumn<String>(
+    'tipo',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _paiIdMeta = const VerificationMeta('paiId');
+  @override
+  late final GeneratedColumn<String> paiId = GeneratedColumn<String>(
+    'pai_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES categorias_financeiras (id)',
+    ),
+  );
+  static const VerificationMeta _classificacaoPadraoMeta =
+      const VerificationMeta('classificacaoPadrao');
+  @override
+  late final GeneratedColumn<String> classificacaoPadrao =
+      GeneratedColumn<String>(
+        'classificacao_padrao',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _padraoMeta = const VerificationMeta('padrao');
+  @override
+  late final GeneratedColumn<bool> padrao = GeneratedColumn<bool>(
+    'padrao',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("padrao" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _ativaMeta = const VerificationMeta('ativa');
+  @override
+  late final GeneratedColumn<bool> ativa = GeneratedColumn<bool>(
+    'ativa',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("ativa" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    criadoEm,
+    criadoPor,
+    atualizadoEm,
+    atualizadoPor,
+    arquivadoEm,
+    excluidoEm,
+    versao,
+    dispositivoOrigem,
+    seqServidor,
+    nome,
+    tipo,
+    paiId,
+    classificacaoPadrao,
+    padrao,
+    ativa,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'categorias_financeiras';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CategoriaFinanceiraRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('criado_em')) {
+      context.handle(
+        _criadoEmMeta,
+        criadoEm.isAcceptableOrUnknown(data['criado_em']!, _criadoEmMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_criadoEmMeta);
+    }
+    if (data.containsKey('criado_por')) {
+      context.handle(
+        _criadoPorMeta,
+        criadoPor.isAcceptableOrUnknown(data['criado_por']!, _criadoPorMeta),
+      );
+    }
+    if (data.containsKey('atualizado_em')) {
+      context.handle(
+        _atualizadoEmMeta,
+        atualizadoEm.isAcceptableOrUnknown(
+          data['atualizado_em']!,
+          _atualizadoEmMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_atualizadoEmMeta);
+    }
+    if (data.containsKey('atualizado_por')) {
+      context.handle(
+        _atualizadoPorMeta,
+        atualizadoPor.isAcceptableOrUnknown(
+          data['atualizado_por']!,
+          _atualizadoPorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('arquivado_em')) {
+      context.handle(
+        _arquivadoEmMeta,
+        arquivadoEm.isAcceptableOrUnknown(
+          data['arquivado_em']!,
+          _arquivadoEmMeta,
+        ),
+      );
+    }
+    if (data.containsKey('excluido_em')) {
+      context.handle(
+        _excluidoEmMeta,
+        excluidoEm.isAcceptableOrUnknown(data['excluido_em']!, _excluidoEmMeta),
+      );
+    }
+    if (data.containsKey('versao')) {
+      context.handle(
+        _versaoMeta,
+        versao.isAcceptableOrUnknown(data['versao']!, _versaoMeta),
+      );
+    }
+    if (data.containsKey('dispositivo_origem')) {
+      context.handle(
+        _dispositivoOrigemMeta,
+        dispositivoOrigem.isAcceptableOrUnknown(
+          data['dispositivo_origem']!,
+          _dispositivoOrigemMeta,
+        ),
+      );
+    }
+    if (data.containsKey('seq_servidor')) {
+      context.handle(
+        _seqServidorMeta,
+        seqServidor.isAcceptableOrUnknown(
+          data['seq_servidor']!,
+          _seqServidorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('nome')) {
+      context.handle(
+        _nomeMeta,
+        nome.isAcceptableOrUnknown(data['nome']!, _nomeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nomeMeta);
+    }
+    if (data.containsKey('tipo')) {
+      context.handle(
+        _tipoMeta,
+        tipo.isAcceptableOrUnknown(data['tipo']!, _tipoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tipoMeta);
+    }
+    if (data.containsKey('pai_id')) {
+      context.handle(
+        _paiIdMeta,
+        paiId.isAcceptableOrUnknown(data['pai_id']!, _paiIdMeta),
+      );
+    }
+    if (data.containsKey('classificacao_padrao')) {
+      context.handle(
+        _classificacaoPadraoMeta,
+        classificacaoPadrao.isAcceptableOrUnknown(
+          data['classificacao_padrao']!,
+          _classificacaoPadraoMeta,
+        ),
+      );
+    }
+    if (data.containsKey('padrao')) {
+      context.handle(
+        _padraoMeta,
+        padrao.isAcceptableOrUnknown(data['padrao']!, _padraoMeta),
+      );
+    }
+    if (data.containsKey('ativa')) {
+      context.handle(
+        _ativaMeta,
+        ativa.isAcceptableOrUnknown(data['ativa']!, _ativaMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CategoriaFinanceiraRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CategoriaFinanceiraRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      criadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}criado_em'],
+      )!,
+      criadoPor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}criado_por'],
+      ),
+      atualizadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}atualizado_em'],
+      )!,
+      atualizadoPor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}atualizado_por'],
+      ),
+      arquivadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}arquivado_em'],
+      ),
+      excluidoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}excluido_em'],
+      ),
+      versao: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}versao'],
+      )!,
+      dispositivoOrigem: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dispositivo_origem'],
+      ),
+      seqServidor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seq_servidor'],
+      ),
+      nome: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nome'],
+      )!,
+      tipo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tipo'],
+      )!,
+      paiId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pai_id'],
+      ),
+      classificacaoPadrao: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}classificacao_padrao'],
+      ),
+      padrao: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}padrao'],
+      )!,
+      ativa: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}ativa'],
+      )!,
+    );
+  }
+
+  @override
+  $CategoriasFinanceirasTable createAlias(String alias) {
+    return $CategoriasFinanceirasTable(attachedDatabase, alias);
+  }
+}
+
+class CategoriaFinanceiraRow extends DataClass
+    implements Insertable<CategoriaFinanceiraRow> {
+  /// Identificador universal (UUID v7) gerado onde o registro nasce.
+  final String id;
+  final DateTime criadoEm;
+  final String? criadoPor;
+  final DateTime atualizadoEm;
+  final String? atualizadoPor;
+
+  /// Registro arquivado continua existindo e pode ser restaurado.
+  final DateTime? arquivadoEm;
+
+  /// Exclusão lógica (lápide) — usada pela sincronização e auditoria.
+  final DateTime? excluidoEm;
+
+  /// Incrementada a cada alteração; base da detecção de conflitos.
+  final int versao;
+
+  /// Dispositivo onde o registro foi criado.
+  final String? dispositivoOrigem;
+
+  /// Ordem de gravação no banco central (preenchida pelo PC).
+  final int? seqServidor;
+  final String nome;
+
+  /// `RECEITA` ou `DESPESA`.
+  final String tipo;
+
+  /// Categoria-mãe (nulo = categoria principal).
+  final String? paiId;
+
+  /// Classificação sugerida ao escolher a categoria (despesas):
+  /// `DIRETO`, `INDIRETO` ou `INVESTIMENTO`.
+  final String? classificacaoPadrao;
+  final bool padrao;
+  final bool ativa;
+  const CategoriaFinanceiraRow({
+    required this.id,
+    required this.criadoEm,
+    this.criadoPor,
+    required this.atualizadoEm,
+    this.atualizadoPor,
+    this.arquivadoEm,
+    this.excluidoEm,
+    required this.versao,
+    this.dispositivoOrigem,
+    this.seqServidor,
+    required this.nome,
+    required this.tipo,
+    this.paiId,
+    this.classificacaoPadrao,
+    required this.padrao,
+    required this.ativa,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['criado_em'] = Variable<DateTime>(criadoEm);
+    if (!nullToAbsent || criadoPor != null) {
+      map['criado_por'] = Variable<String>(criadoPor);
+    }
+    map['atualizado_em'] = Variable<DateTime>(atualizadoEm);
+    if (!nullToAbsent || atualizadoPor != null) {
+      map['atualizado_por'] = Variable<String>(atualizadoPor);
+    }
+    if (!nullToAbsent || arquivadoEm != null) {
+      map['arquivado_em'] = Variable<DateTime>(arquivadoEm);
+    }
+    if (!nullToAbsent || excluidoEm != null) {
+      map['excluido_em'] = Variable<DateTime>(excluidoEm);
+    }
+    map['versao'] = Variable<int>(versao);
+    if (!nullToAbsent || dispositivoOrigem != null) {
+      map['dispositivo_origem'] = Variable<String>(dispositivoOrigem);
+    }
+    if (!nullToAbsent || seqServidor != null) {
+      map['seq_servidor'] = Variable<int>(seqServidor);
+    }
+    map['nome'] = Variable<String>(nome);
+    map['tipo'] = Variable<String>(tipo);
+    if (!nullToAbsent || paiId != null) {
+      map['pai_id'] = Variable<String>(paiId);
+    }
+    if (!nullToAbsent || classificacaoPadrao != null) {
+      map['classificacao_padrao'] = Variable<String>(classificacaoPadrao);
+    }
+    map['padrao'] = Variable<bool>(padrao);
+    map['ativa'] = Variable<bool>(ativa);
+    return map;
+  }
+
+  CategoriasFinanceirasCompanion toCompanion(bool nullToAbsent) {
+    return CategoriasFinanceirasCompanion(
+      id: Value(id),
+      criadoEm: Value(criadoEm),
+      criadoPor: criadoPor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(criadoPor),
+      atualizadoEm: Value(atualizadoEm),
+      atualizadoPor: atualizadoPor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(atualizadoPor),
+      arquivadoEm: arquivadoEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(arquivadoEm),
+      excluidoEm: excluidoEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(excluidoEm),
+      versao: Value(versao),
+      dispositivoOrigem: dispositivoOrigem == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dispositivoOrigem),
+      seqServidor: seqServidor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(seqServidor),
+      nome: Value(nome),
+      tipo: Value(tipo),
+      paiId: paiId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paiId),
+      classificacaoPadrao: classificacaoPadrao == null && nullToAbsent
+          ? const Value.absent()
+          : Value(classificacaoPadrao),
+      padrao: Value(padrao),
+      ativa: Value(ativa),
+    );
+  }
+
+  factory CategoriaFinanceiraRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CategoriaFinanceiraRow(
+      id: serializer.fromJson<String>(json['id']),
+      criadoEm: serializer.fromJson<DateTime>(json['criadoEm']),
+      criadoPor: serializer.fromJson<String?>(json['criadoPor']),
+      atualizadoEm: serializer.fromJson<DateTime>(json['atualizadoEm']),
+      atualizadoPor: serializer.fromJson<String?>(json['atualizadoPor']),
+      arquivadoEm: serializer.fromJson<DateTime?>(json['arquivadoEm']),
+      excluidoEm: serializer.fromJson<DateTime?>(json['excluidoEm']),
+      versao: serializer.fromJson<int>(json['versao']),
+      dispositivoOrigem: serializer.fromJson<String?>(
+        json['dispositivoOrigem'],
+      ),
+      seqServidor: serializer.fromJson<int?>(json['seqServidor']),
+      nome: serializer.fromJson<String>(json['nome']),
+      tipo: serializer.fromJson<String>(json['tipo']),
+      paiId: serializer.fromJson<String?>(json['paiId']),
+      classificacaoPadrao: serializer.fromJson<String?>(
+        json['classificacaoPadrao'],
+      ),
+      padrao: serializer.fromJson<bool>(json['padrao']),
+      ativa: serializer.fromJson<bool>(json['ativa']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'criadoEm': serializer.toJson<DateTime>(criadoEm),
+      'criadoPor': serializer.toJson<String?>(criadoPor),
+      'atualizadoEm': serializer.toJson<DateTime>(atualizadoEm),
+      'atualizadoPor': serializer.toJson<String?>(atualizadoPor),
+      'arquivadoEm': serializer.toJson<DateTime?>(arquivadoEm),
+      'excluidoEm': serializer.toJson<DateTime?>(excluidoEm),
+      'versao': serializer.toJson<int>(versao),
+      'dispositivoOrigem': serializer.toJson<String?>(dispositivoOrigem),
+      'seqServidor': serializer.toJson<int?>(seqServidor),
+      'nome': serializer.toJson<String>(nome),
+      'tipo': serializer.toJson<String>(tipo),
+      'paiId': serializer.toJson<String?>(paiId),
+      'classificacaoPadrao': serializer.toJson<String?>(classificacaoPadrao),
+      'padrao': serializer.toJson<bool>(padrao),
+      'ativa': serializer.toJson<bool>(ativa),
+    };
+  }
+
+  CategoriaFinanceiraRow copyWith({
+    String? id,
+    DateTime? criadoEm,
+    Value<String?> criadoPor = const Value.absent(),
+    DateTime? atualizadoEm,
+    Value<String?> atualizadoPor = const Value.absent(),
+    Value<DateTime?> arquivadoEm = const Value.absent(),
+    Value<DateTime?> excluidoEm = const Value.absent(),
+    int? versao,
+    Value<String?> dispositivoOrigem = const Value.absent(),
+    Value<int?> seqServidor = const Value.absent(),
+    String? nome,
+    String? tipo,
+    Value<String?> paiId = const Value.absent(),
+    Value<String?> classificacaoPadrao = const Value.absent(),
+    bool? padrao,
+    bool? ativa,
+  }) => CategoriaFinanceiraRow(
+    id: id ?? this.id,
+    criadoEm: criadoEm ?? this.criadoEm,
+    criadoPor: criadoPor.present ? criadoPor.value : this.criadoPor,
+    atualizadoEm: atualizadoEm ?? this.atualizadoEm,
+    atualizadoPor: atualizadoPor.present
+        ? atualizadoPor.value
+        : this.atualizadoPor,
+    arquivadoEm: arquivadoEm.present ? arquivadoEm.value : this.arquivadoEm,
+    excluidoEm: excluidoEm.present ? excluidoEm.value : this.excluidoEm,
+    versao: versao ?? this.versao,
+    dispositivoOrigem: dispositivoOrigem.present
+        ? dispositivoOrigem.value
+        : this.dispositivoOrigem,
+    seqServidor: seqServidor.present ? seqServidor.value : this.seqServidor,
+    nome: nome ?? this.nome,
+    tipo: tipo ?? this.tipo,
+    paiId: paiId.present ? paiId.value : this.paiId,
+    classificacaoPadrao: classificacaoPadrao.present
+        ? classificacaoPadrao.value
+        : this.classificacaoPadrao,
+    padrao: padrao ?? this.padrao,
+    ativa: ativa ?? this.ativa,
+  );
+  CategoriaFinanceiraRow copyWithCompanion(
+    CategoriasFinanceirasCompanion data,
+  ) {
+    return CategoriaFinanceiraRow(
+      id: data.id.present ? data.id.value : this.id,
+      criadoEm: data.criadoEm.present ? data.criadoEm.value : this.criadoEm,
+      criadoPor: data.criadoPor.present ? data.criadoPor.value : this.criadoPor,
+      atualizadoEm: data.atualizadoEm.present
+          ? data.atualizadoEm.value
+          : this.atualizadoEm,
+      atualizadoPor: data.atualizadoPor.present
+          ? data.atualizadoPor.value
+          : this.atualizadoPor,
+      arquivadoEm: data.arquivadoEm.present
+          ? data.arquivadoEm.value
+          : this.arquivadoEm,
+      excluidoEm: data.excluidoEm.present
+          ? data.excluidoEm.value
+          : this.excluidoEm,
+      versao: data.versao.present ? data.versao.value : this.versao,
+      dispositivoOrigem: data.dispositivoOrigem.present
+          ? data.dispositivoOrigem.value
+          : this.dispositivoOrigem,
+      seqServidor: data.seqServidor.present
+          ? data.seqServidor.value
+          : this.seqServidor,
+      nome: data.nome.present ? data.nome.value : this.nome,
+      tipo: data.tipo.present ? data.tipo.value : this.tipo,
+      paiId: data.paiId.present ? data.paiId.value : this.paiId,
+      classificacaoPadrao: data.classificacaoPadrao.present
+          ? data.classificacaoPadrao.value
+          : this.classificacaoPadrao,
+      padrao: data.padrao.present ? data.padrao.value : this.padrao,
+      ativa: data.ativa.present ? data.ativa.value : this.ativa,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CategoriaFinanceiraRow(')
+          ..write('id: $id, ')
+          ..write('criadoEm: $criadoEm, ')
+          ..write('criadoPor: $criadoPor, ')
+          ..write('atualizadoEm: $atualizadoEm, ')
+          ..write('atualizadoPor: $atualizadoPor, ')
+          ..write('arquivadoEm: $arquivadoEm, ')
+          ..write('excluidoEm: $excluidoEm, ')
+          ..write('versao: $versao, ')
+          ..write('dispositivoOrigem: $dispositivoOrigem, ')
+          ..write('seqServidor: $seqServidor, ')
+          ..write('nome: $nome, ')
+          ..write('tipo: $tipo, ')
+          ..write('paiId: $paiId, ')
+          ..write('classificacaoPadrao: $classificacaoPadrao, ')
+          ..write('padrao: $padrao, ')
+          ..write('ativa: $ativa')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    criadoEm,
+    criadoPor,
+    atualizadoEm,
+    atualizadoPor,
+    arquivadoEm,
+    excluidoEm,
+    versao,
+    dispositivoOrigem,
+    seqServidor,
+    nome,
+    tipo,
+    paiId,
+    classificacaoPadrao,
+    padrao,
+    ativa,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CategoriaFinanceiraRow &&
+          other.id == this.id &&
+          other.criadoEm == this.criadoEm &&
+          other.criadoPor == this.criadoPor &&
+          other.atualizadoEm == this.atualizadoEm &&
+          other.atualizadoPor == this.atualizadoPor &&
+          other.arquivadoEm == this.arquivadoEm &&
+          other.excluidoEm == this.excluidoEm &&
+          other.versao == this.versao &&
+          other.dispositivoOrigem == this.dispositivoOrigem &&
+          other.seqServidor == this.seqServidor &&
+          other.nome == this.nome &&
+          other.tipo == this.tipo &&
+          other.paiId == this.paiId &&
+          other.classificacaoPadrao == this.classificacaoPadrao &&
+          other.padrao == this.padrao &&
+          other.ativa == this.ativa);
+}
+
+class CategoriasFinanceirasCompanion
+    extends UpdateCompanion<CategoriaFinanceiraRow> {
+  final Value<String> id;
+  final Value<DateTime> criadoEm;
+  final Value<String?> criadoPor;
+  final Value<DateTime> atualizadoEm;
+  final Value<String?> atualizadoPor;
+  final Value<DateTime?> arquivadoEm;
+  final Value<DateTime?> excluidoEm;
+  final Value<int> versao;
+  final Value<String?> dispositivoOrigem;
+  final Value<int?> seqServidor;
+  final Value<String> nome;
+  final Value<String> tipo;
+  final Value<String?> paiId;
+  final Value<String?> classificacaoPadrao;
+  final Value<bool> padrao;
+  final Value<bool> ativa;
+  final Value<int> rowid;
+  const CategoriasFinanceirasCompanion({
+    this.id = const Value.absent(),
+    this.criadoEm = const Value.absent(),
+    this.criadoPor = const Value.absent(),
+    this.atualizadoEm = const Value.absent(),
+    this.atualizadoPor = const Value.absent(),
+    this.arquivadoEm = const Value.absent(),
+    this.excluidoEm = const Value.absent(),
+    this.versao = const Value.absent(),
+    this.dispositivoOrigem = const Value.absent(),
+    this.seqServidor = const Value.absent(),
+    this.nome = const Value.absent(),
+    this.tipo = const Value.absent(),
+    this.paiId = const Value.absent(),
+    this.classificacaoPadrao = const Value.absent(),
+    this.padrao = const Value.absent(),
+    this.ativa = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CategoriasFinanceirasCompanion.insert({
+    required String id,
+    required DateTime criadoEm,
+    this.criadoPor = const Value.absent(),
+    required DateTime atualizadoEm,
+    this.atualizadoPor = const Value.absent(),
+    this.arquivadoEm = const Value.absent(),
+    this.excluidoEm = const Value.absent(),
+    this.versao = const Value.absent(),
+    this.dispositivoOrigem = const Value.absent(),
+    this.seqServidor = const Value.absent(),
+    required String nome,
+    required String tipo,
+    this.paiId = const Value.absent(),
+    this.classificacaoPadrao = const Value.absent(),
+    this.padrao = const Value.absent(),
+    this.ativa = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       criadoEm = Value(criadoEm),
+       atualizadoEm = Value(atualizadoEm),
+       nome = Value(nome),
+       tipo = Value(tipo);
+  static Insertable<CategoriaFinanceiraRow> custom({
+    Expression<String>? id,
+    Expression<DateTime>? criadoEm,
+    Expression<String>? criadoPor,
+    Expression<DateTime>? atualizadoEm,
+    Expression<String>? atualizadoPor,
+    Expression<DateTime>? arquivadoEm,
+    Expression<DateTime>? excluidoEm,
+    Expression<int>? versao,
+    Expression<String>? dispositivoOrigem,
+    Expression<int>? seqServidor,
+    Expression<String>? nome,
+    Expression<String>? tipo,
+    Expression<String>? paiId,
+    Expression<String>? classificacaoPadrao,
+    Expression<bool>? padrao,
+    Expression<bool>? ativa,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (criadoEm != null) 'criado_em': criadoEm,
+      if (criadoPor != null) 'criado_por': criadoPor,
+      if (atualizadoEm != null) 'atualizado_em': atualizadoEm,
+      if (atualizadoPor != null) 'atualizado_por': atualizadoPor,
+      if (arquivadoEm != null) 'arquivado_em': arquivadoEm,
+      if (excluidoEm != null) 'excluido_em': excluidoEm,
+      if (versao != null) 'versao': versao,
+      if (dispositivoOrigem != null) 'dispositivo_origem': dispositivoOrigem,
+      if (seqServidor != null) 'seq_servidor': seqServidor,
+      if (nome != null) 'nome': nome,
+      if (tipo != null) 'tipo': tipo,
+      if (paiId != null) 'pai_id': paiId,
+      if (classificacaoPadrao != null)
+        'classificacao_padrao': classificacaoPadrao,
+      if (padrao != null) 'padrao': padrao,
+      if (ativa != null) 'ativa': ativa,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CategoriasFinanceirasCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? criadoEm,
+    Value<String?>? criadoPor,
+    Value<DateTime>? atualizadoEm,
+    Value<String?>? atualizadoPor,
+    Value<DateTime?>? arquivadoEm,
+    Value<DateTime?>? excluidoEm,
+    Value<int>? versao,
+    Value<String?>? dispositivoOrigem,
+    Value<int?>? seqServidor,
+    Value<String>? nome,
+    Value<String>? tipo,
+    Value<String?>? paiId,
+    Value<String?>? classificacaoPadrao,
+    Value<bool>? padrao,
+    Value<bool>? ativa,
+    Value<int>? rowid,
+  }) {
+    return CategoriasFinanceirasCompanion(
+      id: id ?? this.id,
+      criadoEm: criadoEm ?? this.criadoEm,
+      criadoPor: criadoPor ?? this.criadoPor,
+      atualizadoEm: atualizadoEm ?? this.atualizadoEm,
+      atualizadoPor: atualizadoPor ?? this.atualizadoPor,
+      arquivadoEm: arquivadoEm ?? this.arquivadoEm,
+      excluidoEm: excluidoEm ?? this.excluidoEm,
+      versao: versao ?? this.versao,
+      dispositivoOrigem: dispositivoOrigem ?? this.dispositivoOrigem,
+      seqServidor: seqServidor ?? this.seqServidor,
+      nome: nome ?? this.nome,
+      tipo: tipo ?? this.tipo,
+      paiId: paiId ?? this.paiId,
+      classificacaoPadrao: classificacaoPadrao ?? this.classificacaoPadrao,
+      padrao: padrao ?? this.padrao,
+      ativa: ativa ?? this.ativa,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (criadoEm.present) {
+      map['criado_em'] = Variable<DateTime>(criadoEm.value);
+    }
+    if (criadoPor.present) {
+      map['criado_por'] = Variable<String>(criadoPor.value);
+    }
+    if (atualizadoEm.present) {
+      map['atualizado_em'] = Variable<DateTime>(atualizadoEm.value);
+    }
+    if (atualizadoPor.present) {
+      map['atualizado_por'] = Variable<String>(atualizadoPor.value);
+    }
+    if (arquivadoEm.present) {
+      map['arquivado_em'] = Variable<DateTime>(arquivadoEm.value);
+    }
+    if (excluidoEm.present) {
+      map['excluido_em'] = Variable<DateTime>(excluidoEm.value);
+    }
+    if (versao.present) {
+      map['versao'] = Variable<int>(versao.value);
+    }
+    if (dispositivoOrigem.present) {
+      map['dispositivo_origem'] = Variable<String>(dispositivoOrigem.value);
+    }
+    if (seqServidor.present) {
+      map['seq_servidor'] = Variable<int>(seqServidor.value);
+    }
+    if (nome.present) {
+      map['nome'] = Variable<String>(nome.value);
+    }
+    if (tipo.present) {
+      map['tipo'] = Variable<String>(tipo.value);
+    }
+    if (paiId.present) {
+      map['pai_id'] = Variable<String>(paiId.value);
+    }
+    if (classificacaoPadrao.present) {
+      map['classificacao_padrao'] = Variable<String>(classificacaoPadrao.value);
+    }
+    if (padrao.present) {
+      map['padrao'] = Variable<bool>(padrao.value);
+    }
+    if (ativa.present) {
+      map['ativa'] = Variable<bool>(ativa.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CategoriasFinanceirasCompanion(')
+          ..write('id: $id, ')
+          ..write('criadoEm: $criadoEm, ')
+          ..write('criadoPor: $criadoPor, ')
+          ..write('atualizadoEm: $atualizadoEm, ')
+          ..write('atualizadoPor: $atualizadoPor, ')
+          ..write('arquivadoEm: $arquivadoEm, ')
+          ..write('excluidoEm: $excluidoEm, ')
+          ..write('versao: $versao, ')
+          ..write('dispositivoOrigem: $dispositivoOrigem, ')
+          ..write('seqServidor: $seqServidor, ')
+          ..write('nome: $nome, ')
+          ..write('tipo: $tipo, ')
+          ..write('paiId: $paiId, ')
+          ..write('classificacaoPadrao: $classificacaoPadrao, ')
+          ..write('padrao: $padrao, ')
+          ..write('ativa: $ativa, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FormasPagamentoTable extends FormasPagamento
+    with TableInfo<$FormasPagamentoTable, FormaPagamentoRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FormasPagamentoTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 36,
+      maxTextLength: 36,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _criadoEmMeta = const VerificationMeta(
+    'criadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> criadoEm = GeneratedColumn<DateTime>(
+    'criado_em',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _criadoPorMeta = const VerificationMeta(
+    'criadoPor',
+  );
+  @override
+  late final GeneratedColumn<String> criadoPor = GeneratedColumn<String>(
+    'criado_por',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _atualizadoEmMeta = const VerificationMeta(
+    'atualizadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> atualizadoEm = GeneratedColumn<DateTime>(
+    'atualizado_em',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _atualizadoPorMeta = const VerificationMeta(
+    'atualizadoPor',
+  );
+  @override
+  late final GeneratedColumn<String> atualizadoPor = GeneratedColumn<String>(
+    'atualizado_por',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _arquivadoEmMeta = const VerificationMeta(
+    'arquivadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> arquivadoEm = GeneratedColumn<DateTime>(
+    'arquivado_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _excluidoEmMeta = const VerificationMeta(
+    'excluidoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> excluidoEm = GeneratedColumn<DateTime>(
+    'excluido_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _versaoMeta = const VerificationMeta('versao');
+  @override
+  late final GeneratedColumn<int> versao = GeneratedColumn<int>(
+    'versao',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _dispositivoOrigemMeta = const VerificationMeta(
+    'dispositivoOrigem',
+  );
+  @override
+  late final GeneratedColumn<String> dispositivoOrigem =
+      GeneratedColumn<String>(
+        'dispositivo_origem',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _seqServidorMeta = const VerificationMeta(
+    'seqServidor',
+  );
+  @override
+  late final GeneratedColumn<int> seqServidor = GeneratedColumn<int>(
+    'seq_servidor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nomeMeta = const VerificationMeta('nome');
+  @override
+  late final GeneratedColumn<String> nome = GeneratedColumn<String>(
+    'nome',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 60,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _tipoMeta = const VerificationMeta('tipo');
+  @override
+  late final GeneratedColumn<String> tipo = GeneratedColumn<String>(
+    'tipo',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _padraoMeta = const VerificationMeta('padrao');
+  @override
+  late final GeneratedColumn<bool> padrao = GeneratedColumn<bool>(
+    'padrao',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("padrao" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _ativaMeta = const VerificationMeta('ativa');
+  @override
+  late final GeneratedColumn<bool> ativa = GeneratedColumn<bool>(
+    'ativa',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("ativa" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    criadoEm,
+    criadoPor,
+    atualizadoEm,
+    atualizadoPor,
+    arquivadoEm,
+    excluidoEm,
+    versao,
+    dispositivoOrigem,
+    seqServidor,
+    nome,
+    tipo,
+    padrao,
+    ativa,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'formas_pagamento';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FormaPagamentoRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('criado_em')) {
+      context.handle(
+        _criadoEmMeta,
+        criadoEm.isAcceptableOrUnknown(data['criado_em']!, _criadoEmMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_criadoEmMeta);
+    }
+    if (data.containsKey('criado_por')) {
+      context.handle(
+        _criadoPorMeta,
+        criadoPor.isAcceptableOrUnknown(data['criado_por']!, _criadoPorMeta),
+      );
+    }
+    if (data.containsKey('atualizado_em')) {
+      context.handle(
+        _atualizadoEmMeta,
+        atualizadoEm.isAcceptableOrUnknown(
+          data['atualizado_em']!,
+          _atualizadoEmMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_atualizadoEmMeta);
+    }
+    if (data.containsKey('atualizado_por')) {
+      context.handle(
+        _atualizadoPorMeta,
+        atualizadoPor.isAcceptableOrUnknown(
+          data['atualizado_por']!,
+          _atualizadoPorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('arquivado_em')) {
+      context.handle(
+        _arquivadoEmMeta,
+        arquivadoEm.isAcceptableOrUnknown(
+          data['arquivado_em']!,
+          _arquivadoEmMeta,
+        ),
+      );
+    }
+    if (data.containsKey('excluido_em')) {
+      context.handle(
+        _excluidoEmMeta,
+        excluidoEm.isAcceptableOrUnknown(data['excluido_em']!, _excluidoEmMeta),
+      );
+    }
+    if (data.containsKey('versao')) {
+      context.handle(
+        _versaoMeta,
+        versao.isAcceptableOrUnknown(data['versao']!, _versaoMeta),
+      );
+    }
+    if (data.containsKey('dispositivo_origem')) {
+      context.handle(
+        _dispositivoOrigemMeta,
+        dispositivoOrigem.isAcceptableOrUnknown(
+          data['dispositivo_origem']!,
+          _dispositivoOrigemMeta,
+        ),
+      );
+    }
+    if (data.containsKey('seq_servidor')) {
+      context.handle(
+        _seqServidorMeta,
+        seqServidor.isAcceptableOrUnknown(
+          data['seq_servidor']!,
+          _seqServidorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('nome')) {
+      context.handle(
+        _nomeMeta,
+        nome.isAcceptableOrUnknown(data['nome']!, _nomeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nomeMeta);
+    }
+    if (data.containsKey('tipo')) {
+      context.handle(
+        _tipoMeta,
+        tipo.isAcceptableOrUnknown(data['tipo']!, _tipoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tipoMeta);
+    }
+    if (data.containsKey('padrao')) {
+      context.handle(
+        _padraoMeta,
+        padrao.isAcceptableOrUnknown(data['padrao']!, _padraoMeta),
+      );
+    }
+    if (data.containsKey('ativa')) {
+      context.handle(
+        _ativaMeta,
+        ativa.isAcceptableOrUnknown(data['ativa']!, _ativaMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FormaPagamentoRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FormaPagamentoRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      criadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}criado_em'],
+      )!,
+      criadoPor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}criado_por'],
+      ),
+      atualizadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}atualizado_em'],
+      )!,
+      atualizadoPor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}atualizado_por'],
+      ),
+      arquivadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}arquivado_em'],
+      ),
+      excluidoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}excluido_em'],
+      ),
+      versao: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}versao'],
+      )!,
+      dispositivoOrigem: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dispositivo_origem'],
+      ),
+      seqServidor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seq_servidor'],
+      ),
+      nome: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nome'],
+      )!,
+      tipo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tipo'],
+      )!,
+      padrao: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}padrao'],
+      )!,
+      ativa: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}ativa'],
+      )!,
+    );
+  }
+
+  @override
+  $FormasPagamentoTable createAlias(String alias) {
+    return $FormasPagamentoTable(attachedDatabase, alias);
+  }
+}
+
+class FormaPagamentoRow extends DataClass
+    implements Insertable<FormaPagamentoRow> {
+  /// Identificador universal (UUID v7) gerado onde o registro nasce.
+  final String id;
+  final DateTime criadoEm;
+  final String? criadoPor;
+  final DateTime atualizadoEm;
+  final String? atualizadoPor;
+
+  /// Registro arquivado continua existindo e pode ser restaurado.
+  final DateTime? arquivadoEm;
+
+  /// Exclusão lógica (lápide) — usada pela sincronização e auditoria.
+  final DateTime? excluidoEm;
+
+  /// Incrementada a cada alteração; base da detecção de conflitos.
+  final int versao;
+
+  /// Dispositivo onde o registro foi criado.
+  final String? dispositivoOrigem;
+
+  /// Ordem de gravação no banco central (preenchida pelo PC).
+  final int? seqServidor;
+  final String nome;
+
+  /// `DINHEIRO`, `PIX`, `DEBITO`, `CREDITO`, `BOLETO`, `TRANSFERENCIA` ou
+  /// `OUTRO`.
+  final String tipo;
+  final bool padrao;
+  final bool ativa;
+  const FormaPagamentoRow({
+    required this.id,
+    required this.criadoEm,
+    this.criadoPor,
+    required this.atualizadoEm,
+    this.atualizadoPor,
+    this.arquivadoEm,
+    this.excluidoEm,
+    required this.versao,
+    this.dispositivoOrigem,
+    this.seqServidor,
+    required this.nome,
+    required this.tipo,
+    required this.padrao,
+    required this.ativa,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['criado_em'] = Variable<DateTime>(criadoEm);
+    if (!nullToAbsent || criadoPor != null) {
+      map['criado_por'] = Variable<String>(criadoPor);
+    }
+    map['atualizado_em'] = Variable<DateTime>(atualizadoEm);
+    if (!nullToAbsent || atualizadoPor != null) {
+      map['atualizado_por'] = Variable<String>(atualizadoPor);
+    }
+    if (!nullToAbsent || arquivadoEm != null) {
+      map['arquivado_em'] = Variable<DateTime>(arquivadoEm);
+    }
+    if (!nullToAbsent || excluidoEm != null) {
+      map['excluido_em'] = Variable<DateTime>(excluidoEm);
+    }
+    map['versao'] = Variable<int>(versao);
+    if (!nullToAbsent || dispositivoOrigem != null) {
+      map['dispositivo_origem'] = Variable<String>(dispositivoOrigem);
+    }
+    if (!nullToAbsent || seqServidor != null) {
+      map['seq_servidor'] = Variable<int>(seqServidor);
+    }
+    map['nome'] = Variable<String>(nome);
+    map['tipo'] = Variable<String>(tipo);
+    map['padrao'] = Variable<bool>(padrao);
+    map['ativa'] = Variable<bool>(ativa);
+    return map;
+  }
+
+  FormasPagamentoCompanion toCompanion(bool nullToAbsent) {
+    return FormasPagamentoCompanion(
+      id: Value(id),
+      criadoEm: Value(criadoEm),
+      criadoPor: criadoPor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(criadoPor),
+      atualizadoEm: Value(atualizadoEm),
+      atualizadoPor: atualizadoPor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(atualizadoPor),
+      arquivadoEm: arquivadoEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(arquivadoEm),
+      excluidoEm: excluidoEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(excluidoEm),
+      versao: Value(versao),
+      dispositivoOrigem: dispositivoOrigem == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dispositivoOrigem),
+      seqServidor: seqServidor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(seqServidor),
+      nome: Value(nome),
+      tipo: Value(tipo),
+      padrao: Value(padrao),
+      ativa: Value(ativa),
+    );
+  }
+
+  factory FormaPagamentoRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FormaPagamentoRow(
+      id: serializer.fromJson<String>(json['id']),
+      criadoEm: serializer.fromJson<DateTime>(json['criadoEm']),
+      criadoPor: serializer.fromJson<String?>(json['criadoPor']),
+      atualizadoEm: serializer.fromJson<DateTime>(json['atualizadoEm']),
+      atualizadoPor: serializer.fromJson<String?>(json['atualizadoPor']),
+      arquivadoEm: serializer.fromJson<DateTime?>(json['arquivadoEm']),
+      excluidoEm: serializer.fromJson<DateTime?>(json['excluidoEm']),
+      versao: serializer.fromJson<int>(json['versao']),
+      dispositivoOrigem: serializer.fromJson<String?>(
+        json['dispositivoOrigem'],
+      ),
+      seqServidor: serializer.fromJson<int?>(json['seqServidor']),
+      nome: serializer.fromJson<String>(json['nome']),
+      tipo: serializer.fromJson<String>(json['tipo']),
+      padrao: serializer.fromJson<bool>(json['padrao']),
+      ativa: serializer.fromJson<bool>(json['ativa']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'criadoEm': serializer.toJson<DateTime>(criadoEm),
+      'criadoPor': serializer.toJson<String?>(criadoPor),
+      'atualizadoEm': serializer.toJson<DateTime>(atualizadoEm),
+      'atualizadoPor': serializer.toJson<String?>(atualizadoPor),
+      'arquivadoEm': serializer.toJson<DateTime?>(arquivadoEm),
+      'excluidoEm': serializer.toJson<DateTime?>(excluidoEm),
+      'versao': serializer.toJson<int>(versao),
+      'dispositivoOrigem': serializer.toJson<String?>(dispositivoOrigem),
+      'seqServidor': serializer.toJson<int?>(seqServidor),
+      'nome': serializer.toJson<String>(nome),
+      'tipo': serializer.toJson<String>(tipo),
+      'padrao': serializer.toJson<bool>(padrao),
+      'ativa': serializer.toJson<bool>(ativa),
+    };
+  }
+
+  FormaPagamentoRow copyWith({
+    String? id,
+    DateTime? criadoEm,
+    Value<String?> criadoPor = const Value.absent(),
+    DateTime? atualizadoEm,
+    Value<String?> atualizadoPor = const Value.absent(),
+    Value<DateTime?> arquivadoEm = const Value.absent(),
+    Value<DateTime?> excluidoEm = const Value.absent(),
+    int? versao,
+    Value<String?> dispositivoOrigem = const Value.absent(),
+    Value<int?> seqServidor = const Value.absent(),
+    String? nome,
+    String? tipo,
+    bool? padrao,
+    bool? ativa,
+  }) => FormaPagamentoRow(
+    id: id ?? this.id,
+    criadoEm: criadoEm ?? this.criadoEm,
+    criadoPor: criadoPor.present ? criadoPor.value : this.criadoPor,
+    atualizadoEm: atualizadoEm ?? this.atualizadoEm,
+    atualizadoPor: atualizadoPor.present
+        ? atualizadoPor.value
+        : this.atualizadoPor,
+    arquivadoEm: arquivadoEm.present ? arquivadoEm.value : this.arquivadoEm,
+    excluidoEm: excluidoEm.present ? excluidoEm.value : this.excluidoEm,
+    versao: versao ?? this.versao,
+    dispositivoOrigem: dispositivoOrigem.present
+        ? dispositivoOrigem.value
+        : this.dispositivoOrigem,
+    seqServidor: seqServidor.present ? seqServidor.value : this.seqServidor,
+    nome: nome ?? this.nome,
+    tipo: tipo ?? this.tipo,
+    padrao: padrao ?? this.padrao,
+    ativa: ativa ?? this.ativa,
+  );
+  FormaPagamentoRow copyWithCompanion(FormasPagamentoCompanion data) {
+    return FormaPagamentoRow(
+      id: data.id.present ? data.id.value : this.id,
+      criadoEm: data.criadoEm.present ? data.criadoEm.value : this.criadoEm,
+      criadoPor: data.criadoPor.present ? data.criadoPor.value : this.criadoPor,
+      atualizadoEm: data.atualizadoEm.present
+          ? data.atualizadoEm.value
+          : this.atualizadoEm,
+      atualizadoPor: data.atualizadoPor.present
+          ? data.atualizadoPor.value
+          : this.atualizadoPor,
+      arquivadoEm: data.arquivadoEm.present
+          ? data.arquivadoEm.value
+          : this.arquivadoEm,
+      excluidoEm: data.excluidoEm.present
+          ? data.excluidoEm.value
+          : this.excluidoEm,
+      versao: data.versao.present ? data.versao.value : this.versao,
+      dispositivoOrigem: data.dispositivoOrigem.present
+          ? data.dispositivoOrigem.value
+          : this.dispositivoOrigem,
+      seqServidor: data.seqServidor.present
+          ? data.seqServidor.value
+          : this.seqServidor,
+      nome: data.nome.present ? data.nome.value : this.nome,
+      tipo: data.tipo.present ? data.tipo.value : this.tipo,
+      padrao: data.padrao.present ? data.padrao.value : this.padrao,
+      ativa: data.ativa.present ? data.ativa.value : this.ativa,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FormaPagamentoRow(')
+          ..write('id: $id, ')
+          ..write('criadoEm: $criadoEm, ')
+          ..write('criadoPor: $criadoPor, ')
+          ..write('atualizadoEm: $atualizadoEm, ')
+          ..write('atualizadoPor: $atualizadoPor, ')
+          ..write('arquivadoEm: $arquivadoEm, ')
+          ..write('excluidoEm: $excluidoEm, ')
+          ..write('versao: $versao, ')
+          ..write('dispositivoOrigem: $dispositivoOrigem, ')
+          ..write('seqServidor: $seqServidor, ')
+          ..write('nome: $nome, ')
+          ..write('tipo: $tipo, ')
+          ..write('padrao: $padrao, ')
+          ..write('ativa: $ativa')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    criadoEm,
+    criadoPor,
+    atualizadoEm,
+    atualizadoPor,
+    arquivadoEm,
+    excluidoEm,
+    versao,
+    dispositivoOrigem,
+    seqServidor,
+    nome,
+    tipo,
+    padrao,
+    ativa,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FormaPagamentoRow &&
+          other.id == this.id &&
+          other.criadoEm == this.criadoEm &&
+          other.criadoPor == this.criadoPor &&
+          other.atualizadoEm == this.atualizadoEm &&
+          other.atualizadoPor == this.atualizadoPor &&
+          other.arquivadoEm == this.arquivadoEm &&
+          other.excluidoEm == this.excluidoEm &&
+          other.versao == this.versao &&
+          other.dispositivoOrigem == this.dispositivoOrigem &&
+          other.seqServidor == this.seqServidor &&
+          other.nome == this.nome &&
+          other.tipo == this.tipo &&
+          other.padrao == this.padrao &&
+          other.ativa == this.ativa);
+}
+
+class FormasPagamentoCompanion extends UpdateCompanion<FormaPagamentoRow> {
+  final Value<String> id;
+  final Value<DateTime> criadoEm;
+  final Value<String?> criadoPor;
+  final Value<DateTime> atualizadoEm;
+  final Value<String?> atualizadoPor;
+  final Value<DateTime?> arquivadoEm;
+  final Value<DateTime?> excluidoEm;
+  final Value<int> versao;
+  final Value<String?> dispositivoOrigem;
+  final Value<int?> seqServidor;
+  final Value<String> nome;
+  final Value<String> tipo;
+  final Value<bool> padrao;
+  final Value<bool> ativa;
+  final Value<int> rowid;
+  const FormasPagamentoCompanion({
+    this.id = const Value.absent(),
+    this.criadoEm = const Value.absent(),
+    this.criadoPor = const Value.absent(),
+    this.atualizadoEm = const Value.absent(),
+    this.atualizadoPor = const Value.absent(),
+    this.arquivadoEm = const Value.absent(),
+    this.excluidoEm = const Value.absent(),
+    this.versao = const Value.absent(),
+    this.dispositivoOrigem = const Value.absent(),
+    this.seqServidor = const Value.absent(),
+    this.nome = const Value.absent(),
+    this.tipo = const Value.absent(),
+    this.padrao = const Value.absent(),
+    this.ativa = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FormasPagamentoCompanion.insert({
+    required String id,
+    required DateTime criadoEm,
+    this.criadoPor = const Value.absent(),
+    required DateTime atualizadoEm,
+    this.atualizadoPor = const Value.absent(),
+    this.arquivadoEm = const Value.absent(),
+    this.excluidoEm = const Value.absent(),
+    this.versao = const Value.absent(),
+    this.dispositivoOrigem = const Value.absent(),
+    this.seqServidor = const Value.absent(),
+    required String nome,
+    required String tipo,
+    this.padrao = const Value.absent(),
+    this.ativa = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       criadoEm = Value(criadoEm),
+       atualizadoEm = Value(atualizadoEm),
+       nome = Value(nome),
+       tipo = Value(tipo);
+  static Insertable<FormaPagamentoRow> custom({
+    Expression<String>? id,
+    Expression<DateTime>? criadoEm,
+    Expression<String>? criadoPor,
+    Expression<DateTime>? atualizadoEm,
+    Expression<String>? atualizadoPor,
+    Expression<DateTime>? arquivadoEm,
+    Expression<DateTime>? excluidoEm,
+    Expression<int>? versao,
+    Expression<String>? dispositivoOrigem,
+    Expression<int>? seqServidor,
+    Expression<String>? nome,
+    Expression<String>? tipo,
+    Expression<bool>? padrao,
+    Expression<bool>? ativa,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (criadoEm != null) 'criado_em': criadoEm,
+      if (criadoPor != null) 'criado_por': criadoPor,
+      if (atualizadoEm != null) 'atualizado_em': atualizadoEm,
+      if (atualizadoPor != null) 'atualizado_por': atualizadoPor,
+      if (arquivadoEm != null) 'arquivado_em': arquivadoEm,
+      if (excluidoEm != null) 'excluido_em': excluidoEm,
+      if (versao != null) 'versao': versao,
+      if (dispositivoOrigem != null) 'dispositivo_origem': dispositivoOrigem,
+      if (seqServidor != null) 'seq_servidor': seqServidor,
+      if (nome != null) 'nome': nome,
+      if (tipo != null) 'tipo': tipo,
+      if (padrao != null) 'padrao': padrao,
+      if (ativa != null) 'ativa': ativa,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FormasPagamentoCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? criadoEm,
+    Value<String?>? criadoPor,
+    Value<DateTime>? atualizadoEm,
+    Value<String?>? atualizadoPor,
+    Value<DateTime?>? arquivadoEm,
+    Value<DateTime?>? excluidoEm,
+    Value<int>? versao,
+    Value<String?>? dispositivoOrigem,
+    Value<int?>? seqServidor,
+    Value<String>? nome,
+    Value<String>? tipo,
+    Value<bool>? padrao,
+    Value<bool>? ativa,
+    Value<int>? rowid,
+  }) {
+    return FormasPagamentoCompanion(
+      id: id ?? this.id,
+      criadoEm: criadoEm ?? this.criadoEm,
+      criadoPor: criadoPor ?? this.criadoPor,
+      atualizadoEm: atualizadoEm ?? this.atualizadoEm,
+      atualizadoPor: atualizadoPor ?? this.atualizadoPor,
+      arquivadoEm: arquivadoEm ?? this.arquivadoEm,
+      excluidoEm: excluidoEm ?? this.excluidoEm,
+      versao: versao ?? this.versao,
+      dispositivoOrigem: dispositivoOrigem ?? this.dispositivoOrigem,
+      seqServidor: seqServidor ?? this.seqServidor,
+      nome: nome ?? this.nome,
+      tipo: tipo ?? this.tipo,
+      padrao: padrao ?? this.padrao,
+      ativa: ativa ?? this.ativa,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (criadoEm.present) {
+      map['criado_em'] = Variable<DateTime>(criadoEm.value);
+    }
+    if (criadoPor.present) {
+      map['criado_por'] = Variable<String>(criadoPor.value);
+    }
+    if (atualizadoEm.present) {
+      map['atualizado_em'] = Variable<DateTime>(atualizadoEm.value);
+    }
+    if (atualizadoPor.present) {
+      map['atualizado_por'] = Variable<String>(atualizadoPor.value);
+    }
+    if (arquivadoEm.present) {
+      map['arquivado_em'] = Variable<DateTime>(arquivadoEm.value);
+    }
+    if (excluidoEm.present) {
+      map['excluido_em'] = Variable<DateTime>(excluidoEm.value);
+    }
+    if (versao.present) {
+      map['versao'] = Variable<int>(versao.value);
+    }
+    if (dispositivoOrigem.present) {
+      map['dispositivo_origem'] = Variable<String>(dispositivoOrigem.value);
+    }
+    if (seqServidor.present) {
+      map['seq_servidor'] = Variable<int>(seqServidor.value);
+    }
+    if (nome.present) {
+      map['nome'] = Variable<String>(nome.value);
+    }
+    if (tipo.present) {
+      map['tipo'] = Variable<String>(tipo.value);
+    }
+    if (padrao.present) {
+      map['padrao'] = Variable<bool>(padrao.value);
+    }
+    if (ativa.present) {
+      map['ativa'] = Variable<bool>(ativa.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FormasPagamentoCompanion(')
+          ..write('id: $id, ')
+          ..write('criadoEm: $criadoEm, ')
+          ..write('criadoPor: $criadoPor, ')
+          ..write('atualizadoEm: $atualizadoEm, ')
+          ..write('atualizadoPor: $atualizadoPor, ')
+          ..write('arquivadoEm: $arquivadoEm, ')
+          ..write('excluidoEm: $excluidoEm, ')
+          ..write('versao: $versao, ')
+          ..write('dispositivoOrigem: $dispositivoOrigem, ')
+          ..write('seqServidor: $seqServidor, ')
+          ..write('nome: $nome, ')
+          ..write('tipo: $tipo, ')
+          ..write('padrao: $padrao, ')
+          ..write('ativa: $ativa, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FornecedoresTable extends Fornecedores
+    with TableInfo<$FornecedoresTable, FornecedorRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FornecedoresTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 36,
+      maxTextLength: 36,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _criadoEmMeta = const VerificationMeta(
+    'criadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> criadoEm = GeneratedColumn<DateTime>(
+    'criado_em',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _criadoPorMeta = const VerificationMeta(
+    'criadoPor',
+  );
+  @override
+  late final GeneratedColumn<String> criadoPor = GeneratedColumn<String>(
+    'criado_por',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _atualizadoEmMeta = const VerificationMeta(
+    'atualizadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> atualizadoEm = GeneratedColumn<DateTime>(
+    'atualizado_em',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _atualizadoPorMeta = const VerificationMeta(
+    'atualizadoPor',
+  );
+  @override
+  late final GeneratedColumn<String> atualizadoPor = GeneratedColumn<String>(
+    'atualizado_por',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _arquivadoEmMeta = const VerificationMeta(
+    'arquivadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> arquivadoEm = GeneratedColumn<DateTime>(
+    'arquivado_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _excluidoEmMeta = const VerificationMeta(
+    'excluidoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> excluidoEm = GeneratedColumn<DateTime>(
+    'excluido_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _versaoMeta = const VerificationMeta('versao');
+  @override
+  late final GeneratedColumn<int> versao = GeneratedColumn<int>(
+    'versao',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _dispositivoOrigemMeta = const VerificationMeta(
+    'dispositivoOrigem',
+  );
+  @override
+  late final GeneratedColumn<String> dispositivoOrigem =
+      GeneratedColumn<String>(
+        'dispositivo_origem',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _seqServidorMeta = const VerificationMeta(
+    'seqServidor',
+  );
+  @override
+  late final GeneratedColumn<int> seqServidor = GeneratedColumn<int>(
+    'seq_servidor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _codigoMeta = const VerificationMeta('codigo');
+  @override
+  late final GeneratedColumn<int> codigo = GeneratedColumn<int>(
+    'codigo',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _nomeMeta = const VerificationMeta('nome');
+  @override
+  late final GeneratedColumn<String> nome = GeneratedColumn<String>(
+    'nome',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 160,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _documentoMeta = const VerificationMeta(
+    'documento',
+  );
+  @override
+  late final GeneratedColumn<String> documento = GeneratedColumn<String>(
+    'documento',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _telefoneMeta = const VerificationMeta(
+    'telefone',
+  );
+  @override
+  late final GeneratedColumn<String> telefone = GeneratedColumn<String>(
+    'telefone',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _emailMeta = const VerificationMeta('email');
+  @override
+  late final GeneratedColumn<String> email = GeneratedColumn<String>(
+    'email',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _contatoMeta = const VerificationMeta(
+    'contato',
+  );
+  @override
+  late final GeneratedColumn<String> contato = GeneratedColumn<String>(
+    'contato',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _observacoesMeta = const VerificationMeta(
+    'observacoes',
+  );
+  @override
+  late final GeneratedColumn<String> observacoes = GeneratedColumn<String>(
+    'observacoes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _indiceBuscaMeta = const VerificationMeta(
+    'indiceBusca',
+  );
+  @override
+  late final GeneratedColumn<String> indiceBusca = GeneratedColumn<String>(
+    'indice_busca',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    criadoEm,
+    criadoPor,
+    atualizadoEm,
+    atualizadoPor,
+    arquivadoEm,
+    excluidoEm,
+    versao,
+    dispositivoOrigem,
+    seqServidor,
+    codigo,
+    nome,
+    documento,
+    telefone,
+    email,
+    contato,
+    observacoes,
+    indiceBusca,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'fornecedores';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FornecedorRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('criado_em')) {
+      context.handle(
+        _criadoEmMeta,
+        criadoEm.isAcceptableOrUnknown(data['criado_em']!, _criadoEmMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_criadoEmMeta);
+    }
+    if (data.containsKey('criado_por')) {
+      context.handle(
+        _criadoPorMeta,
+        criadoPor.isAcceptableOrUnknown(data['criado_por']!, _criadoPorMeta),
+      );
+    }
+    if (data.containsKey('atualizado_em')) {
+      context.handle(
+        _atualizadoEmMeta,
+        atualizadoEm.isAcceptableOrUnknown(
+          data['atualizado_em']!,
+          _atualizadoEmMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_atualizadoEmMeta);
+    }
+    if (data.containsKey('atualizado_por')) {
+      context.handle(
+        _atualizadoPorMeta,
+        atualizadoPor.isAcceptableOrUnknown(
+          data['atualizado_por']!,
+          _atualizadoPorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('arquivado_em')) {
+      context.handle(
+        _arquivadoEmMeta,
+        arquivadoEm.isAcceptableOrUnknown(
+          data['arquivado_em']!,
+          _arquivadoEmMeta,
+        ),
+      );
+    }
+    if (data.containsKey('excluido_em')) {
+      context.handle(
+        _excluidoEmMeta,
+        excluidoEm.isAcceptableOrUnknown(data['excluido_em']!, _excluidoEmMeta),
+      );
+    }
+    if (data.containsKey('versao')) {
+      context.handle(
+        _versaoMeta,
+        versao.isAcceptableOrUnknown(data['versao']!, _versaoMeta),
+      );
+    }
+    if (data.containsKey('dispositivo_origem')) {
+      context.handle(
+        _dispositivoOrigemMeta,
+        dispositivoOrigem.isAcceptableOrUnknown(
+          data['dispositivo_origem']!,
+          _dispositivoOrigemMeta,
+        ),
+      );
+    }
+    if (data.containsKey('seq_servidor')) {
+      context.handle(
+        _seqServidorMeta,
+        seqServidor.isAcceptableOrUnknown(
+          data['seq_servidor']!,
+          _seqServidorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('codigo')) {
+      context.handle(
+        _codigoMeta,
+        codigo.isAcceptableOrUnknown(data['codigo']!, _codigoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_codigoMeta);
+    }
+    if (data.containsKey('nome')) {
+      context.handle(
+        _nomeMeta,
+        nome.isAcceptableOrUnknown(data['nome']!, _nomeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nomeMeta);
+    }
+    if (data.containsKey('documento')) {
+      context.handle(
+        _documentoMeta,
+        documento.isAcceptableOrUnknown(data['documento']!, _documentoMeta),
+      );
+    }
+    if (data.containsKey('telefone')) {
+      context.handle(
+        _telefoneMeta,
+        telefone.isAcceptableOrUnknown(data['telefone']!, _telefoneMeta),
+      );
+    }
+    if (data.containsKey('email')) {
+      context.handle(
+        _emailMeta,
+        email.isAcceptableOrUnknown(data['email']!, _emailMeta),
+      );
+    }
+    if (data.containsKey('contato')) {
+      context.handle(
+        _contatoMeta,
+        contato.isAcceptableOrUnknown(data['contato']!, _contatoMeta),
+      );
+    }
+    if (data.containsKey('observacoes')) {
+      context.handle(
+        _observacoesMeta,
+        observacoes.isAcceptableOrUnknown(
+          data['observacoes']!,
+          _observacoesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('indice_busca')) {
+      context.handle(
+        _indiceBuscaMeta,
+        indiceBusca.isAcceptableOrUnknown(
+          data['indice_busca']!,
+          _indiceBuscaMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_indiceBuscaMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FornecedorRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FornecedorRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      criadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}criado_em'],
+      )!,
+      criadoPor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}criado_por'],
+      ),
+      atualizadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}atualizado_em'],
+      )!,
+      atualizadoPor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}atualizado_por'],
+      ),
+      arquivadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}arquivado_em'],
+      ),
+      excluidoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}excluido_em'],
+      ),
+      versao: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}versao'],
+      )!,
+      dispositivoOrigem: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dispositivo_origem'],
+      ),
+      seqServidor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seq_servidor'],
+      ),
+      codigo: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}codigo'],
+      )!,
+      nome: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nome'],
+      )!,
+      documento: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}documento'],
+      ),
+      telefone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}telefone'],
+      ),
+      email: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}email'],
+      ),
+      contato: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}contato'],
+      ),
+      observacoes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}observacoes'],
+      ),
+      indiceBusca: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}indice_busca'],
+      )!,
+    );
+  }
+
+  @override
+  $FornecedoresTable createAlias(String alias) {
+    return $FornecedoresTable(attachedDatabase, alias);
+  }
+}
+
+class FornecedorRow extends DataClass implements Insertable<FornecedorRow> {
+  /// Identificador universal (UUID v7) gerado onde o registro nasce.
+  final String id;
+  final DateTime criadoEm;
+  final String? criadoPor;
+  final DateTime atualizadoEm;
+  final String? atualizadoPor;
+
+  /// Registro arquivado continua existindo e pode ser restaurado.
+  final DateTime? arquivadoEm;
+
+  /// Exclusão lógica (lápide) — usada pela sincronização e auditoria.
+  final DateTime? excluidoEm;
+
+  /// Incrementada a cada alteração; base da detecção de conflitos.
+  final int versao;
+
+  /// Dispositivo onde o registro foi criado.
+  final String? dispositivoOrigem;
+
+  /// Ordem de gravação no banco central (preenchida pelo PC).
+  final int? seqServidor;
+
+  /// Código legível (FOR-000001). Gerado no PC.
+  final int codigo;
+  final String nome;
+
+  /// CPF ou CNPJ só com dígitos. Único quando informado.
+  final String? documento;
+  final String? telefone;
+  final String? email;
+  final String? contato;
+  final String? observacoes;
+  final String indiceBusca;
+  const FornecedorRow({
+    required this.id,
+    required this.criadoEm,
+    this.criadoPor,
+    required this.atualizadoEm,
+    this.atualizadoPor,
+    this.arquivadoEm,
+    this.excluidoEm,
+    required this.versao,
+    this.dispositivoOrigem,
+    this.seqServidor,
+    required this.codigo,
+    required this.nome,
+    this.documento,
+    this.telefone,
+    this.email,
+    this.contato,
+    this.observacoes,
+    required this.indiceBusca,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['criado_em'] = Variable<DateTime>(criadoEm);
+    if (!nullToAbsent || criadoPor != null) {
+      map['criado_por'] = Variable<String>(criadoPor);
+    }
+    map['atualizado_em'] = Variable<DateTime>(atualizadoEm);
+    if (!nullToAbsent || atualizadoPor != null) {
+      map['atualizado_por'] = Variable<String>(atualizadoPor);
+    }
+    if (!nullToAbsent || arquivadoEm != null) {
+      map['arquivado_em'] = Variable<DateTime>(arquivadoEm);
+    }
+    if (!nullToAbsent || excluidoEm != null) {
+      map['excluido_em'] = Variable<DateTime>(excluidoEm);
+    }
+    map['versao'] = Variable<int>(versao);
+    if (!nullToAbsent || dispositivoOrigem != null) {
+      map['dispositivo_origem'] = Variable<String>(dispositivoOrigem);
+    }
+    if (!nullToAbsent || seqServidor != null) {
+      map['seq_servidor'] = Variable<int>(seqServidor);
+    }
+    map['codigo'] = Variable<int>(codigo);
+    map['nome'] = Variable<String>(nome);
+    if (!nullToAbsent || documento != null) {
+      map['documento'] = Variable<String>(documento);
+    }
+    if (!nullToAbsent || telefone != null) {
+      map['telefone'] = Variable<String>(telefone);
+    }
+    if (!nullToAbsent || email != null) {
+      map['email'] = Variable<String>(email);
+    }
+    if (!nullToAbsent || contato != null) {
+      map['contato'] = Variable<String>(contato);
+    }
+    if (!nullToAbsent || observacoes != null) {
+      map['observacoes'] = Variable<String>(observacoes);
+    }
+    map['indice_busca'] = Variable<String>(indiceBusca);
+    return map;
+  }
+
+  FornecedoresCompanion toCompanion(bool nullToAbsent) {
+    return FornecedoresCompanion(
+      id: Value(id),
+      criadoEm: Value(criadoEm),
+      criadoPor: criadoPor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(criadoPor),
+      atualizadoEm: Value(atualizadoEm),
+      atualizadoPor: atualizadoPor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(atualizadoPor),
+      arquivadoEm: arquivadoEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(arquivadoEm),
+      excluidoEm: excluidoEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(excluidoEm),
+      versao: Value(versao),
+      dispositivoOrigem: dispositivoOrigem == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dispositivoOrigem),
+      seqServidor: seqServidor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(seqServidor),
+      codigo: Value(codigo),
+      nome: Value(nome),
+      documento: documento == null && nullToAbsent
+          ? const Value.absent()
+          : Value(documento),
+      telefone: telefone == null && nullToAbsent
+          ? const Value.absent()
+          : Value(telefone),
+      email: email == null && nullToAbsent
+          ? const Value.absent()
+          : Value(email),
+      contato: contato == null && nullToAbsent
+          ? const Value.absent()
+          : Value(contato),
+      observacoes: observacoes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(observacoes),
+      indiceBusca: Value(indiceBusca),
+    );
+  }
+
+  factory FornecedorRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FornecedorRow(
+      id: serializer.fromJson<String>(json['id']),
+      criadoEm: serializer.fromJson<DateTime>(json['criadoEm']),
+      criadoPor: serializer.fromJson<String?>(json['criadoPor']),
+      atualizadoEm: serializer.fromJson<DateTime>(json['atualizadoEm']),
+      atualizadoPor: serializer.fromJson<String?>(json['atualizadoPor']),
+      arquivadoEm: serializer.fromJson<DateTime?>(json['arquivadoEm']),
+      excluidoEm: serializer.fromJson<DateTime?>(json['excluidoEm']),
+      versao: serializer.fromJson<int>(json['versao']),
+      dispositivoOrigem: serializer.fromJson<String?>(
+        json['dispositivoOrigem'],
+      ),
+      seqServidor: serializer.fromJson<int?>(json['seqServidor']),
+      codigo: serializer.fromJson<int>(json['codigo']),
+      nome: serializer.fromJson<String>(json['nome']),
+      documento: serializer.fromJson<String?>(json['documento']),
+      telefone: serializer.fromJson<String?>(json['telefone']),
+      email: serializer.fromJson<String?>(json['email']),
+      contato: serializer.fromJson<String?>(json['contato']),
+      observacoes: serializer.fromJson<String?>(json['observacoes']),
+      indiceBusca: serializer.fromJson<String>(json['indiceBusca']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'criadoEm': serializer.toJson<DateTime>(criadoEm),
+      'criadoPor': serializer.toJson<String?>(criadoPor),
+      'atualizadoEm': serializer.toJson<DateTime>(atualizadoEm),
+      'atualizadoPor': serializer.toJson<String?>(atualizadoPor),
+      'arquivadoEm': serializer.toJson<DateTime?>(arquivadoEm),
+      'excluidoEm': serializer.toJson<DateTime?>(excluidoEm),
+      'versao': serializer.toJson<int>(versao),
+      'dispositivoOrigem': serializer.toJson<String?>(dispositivoOrigem),
+      'seqServidor': serializer.toJson<int?>(seqServidor),
+      'codigo': serializer.toJson<int>(codigo),
+      'nome': serializer.toJson<String>(nome),
+      'documento': serializer.toJson<String?>(documento),
+      'telefone': serializer.toJson<String?>(telefone),
+      'email': serializer.toJson<String?>(email),
+      'contato': serializer.toJson<String?>(contato),
+      'observacoes': serializer.toJson<String?>(observacoes),
+      'indiceBusca': serializer.toJson<String>(indiceBusca),
+    };
+  }
+
+  FornecedorRow copyWith({
+    String? id,
+    DateTime? criadoEm,
+    Value<String?> criadoPor = const Value.absent(),
+    DateTime? atualizadoEm,
+    Value<String?> atualizadoPor = const Value.absent(),
+    Value<DateTime?> arquivadoEm = const Value.absent(),
+    Value<DateTime?> excluidoEm = const Value.absent(),
+    int? versao,
+    Value<String?> dispositivoOrigem = const Value.absent(),
+    Value<int?> seqServidor = const Value.absent(),
+    int? codigo,
+    String? nome,
+    Value<String?> documento = const Value.absent(),
+    Value<String?> telefone = const Value.absent(),
+    Value<String?> email = const Value.absent(),
+    Value<String?> contato = const Value.absent(),
+    Value<String?> observacoes = const Value.absent(),
+    String? indiceBusca,
+  }) => FornecedorRow(
+    id: id ?? this.id,
+    criadoEm: criadoEm ?? this.criadoEm,
+    criadoPor: criadoPor.present ? criadoPor.value : this.criadoPor,
+    atualizadoEm: atualizadoEm ?? this.atualizadoEm,
+    atualizadoPor: atualizadoPor.present
+        ? atualizadoPor.value
+        : this.atualizadoPor,
+    arquivadoEm: arquivadoEm.present ? arquivadoEm.value : this.arquivadoEm,
+    excluidoEm: excluidoEm.present ? excluidoEm.value : this.excluidoEm,
+    versao: versao ?? this.versao,
+    dispositivoOrigem: dispositivoOrigem.present
+        ? dispositivoOrigem.value
+        : this.dispositivoOrigem,
+    seqServidor: seqServidor.present ? seqServidor.value : this.seqServidor,
+    codigo: codigo ?? this.codigo,
+    nome: nome ?? this.nome,
+    documento: documento.present ? documento.value : this.documento,
+    telefone: telefone.present ? telefone.value : this.telefone,
+    email: email.present ? email.value : this.email,
+    contato: contato.present ? contato.value : this.contato,
+    observacoes: observacoes.present ? observacoes.value : this.observacoes,
+    indiceBusca: indiceBusca ?? this.indiceBusca,
+  );
+  FornecedorRow copyWithCompanion(FornecedoresCompanion data) {
+    return FornecedorRow(
+      id: data.id.present ? data.id.value : this.id,
+      criadoEm: data.criadoEm.present ? data.criadoEm.value : this.criadoEm,
+      criadoPor: data.criadoPor.present ? data.criadoPor.value : this.criadoPor,
+      atualizadoEm: data.atualizadoEm.present
+          ? data.atualizadoEm.value
+          : this.atualizadoEm,
+      atualizadoPor: data.atualizadoPor.present
+          ? data.atualizadoPor.value
+          : this.atualizadoPor,
+      arquivadoEm: data.arquivadoEm.present
+          ? data.arquivadoEm.value
+          : this.arquivadoEm,
+      excluidoEm: data.excluidoEm.present
+          ? data.excluidoEm.value
+          : this.excluidoEm,
+      versao: data.versao.present ? data.versao.value : this.versao,
+      dispositivoOrigem: data.dispositivoOrigem.present
+          ? data.dispositivoOrigem.value
+          : this.dispositivoOrigem,
+      seqServidor: data.seqServidor.present
+          ? data.seqServidor.value
+          : this.seqServidor,
+      codigo: data.codigo.present ? data.codigo.value : this.codigo,
+      nome: data.nome.present ? data.nome.value : this.nome,
+      documento: data.documento.present ? data.documento.value : this.documento,
+      telefone: data.telefone.present ? data.telefone.value : this.telefone,
+      email: data.email.present ? data.email.value : this.email,
+      contato: data.contato.present ? data.contato.value : this.contato,
+      observacoes: data.observacoes.present
+          ? data.observacoes.value
+          : this.observacoes,
+      indiceBusca: data.indiceBusca.present
+          ? data.indiceBusca.value
+          : this.indiceBusca,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FornecedorRow(')
+          ..write('id: $id, ')
+          ..write('criadoEm: $criadoEm, ')
+          ..write('criadoPor: $criadoPor, ')
+          ..write('atualizadoEm: $atualizadoEm, ')
+          ..write('atualizadoPor: $atualizadoPor, ')
+          ..write('arquivadoEm: $arquivadoEm, ')
+          ..write('excluidoEm: $excluidoEm, ')
+          ..write('versao: $versao, ')
+          ..write('dispositivoOrigem: $dispositivoOrigem, ')
+          ..write('seqServidor: $seqServidor, ')
+          ..write('codigo: $codigo, ')
+          ..write('nome: $nome, ')
+          ..write('documento: $documento, ')
+          ..write('telefone: $telefone, ')
+          ..write('email: $email, ')
+          ..write('contato: $contato, ')
+          ..write('observacoes: $observacoes, ')
+          ..write('indiceBusca: $indiceBusca')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    criadoEm,
+    criadoPor,
+    atualizadoEm,
+    atualizadoPor,
+    arquivadoEm,
+    excluidoEm,
+    versao,
+    dispositivoOrigem,
+    seqServidor,
+    codigo,
+    nome,
+    documento,
+    telefone,
+    email,
+    contato,
+    observacoes,
+    indiceBusca,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FornecedorRow &&
+          other.id == this.id &&
+          other.criadoEm == this.criadoEm &&
+          other.criadoPor == this.criadoPor &&
+          other.atualizadoEm == this.atualizadoEm &&
+          other.atualizadoPor == this.atualizadoPor &&
+          other.arquivadoEm == this.arquivadoEm &&
+          other.excluidoEm == this.excluidoEm &&
+          other.versao == this.versao &&
+          other.dispositivoOrigem == this.dispositivoOrigem &&
+          other.seqServidor == this.seqServidor &&
+          other.codigo == this.codigo &&
+          other.nome == this.nome &&
+          other.documento == this.documento &&
+          other.telefone == this.telefone &&
+          other.email == this.email &&
+          other.contato == this.contato &&
+          other.observacoes == this.observacoes &&
+          other.indiceBusca == this.indiceBusca);
+}
+
+class FornecedoresCompanion extends UpdateCompanion<FornecedorRow> {
+  final Value<String> id;
+  final Value<DateTime> criadoEm;
+  final Value<String?> criadoPor;
+  final Value<DateTime> atualizadoEm;
+  final Value<String?> atualizadoPor;
+  final Value<DateTime?> arquivadoEm;
+  final Value<DateTime?> excluidoEm;
+  final Value<int> versao;
+  final Value<String?> dispositivoOrigem;
+  final Value<int?> seqServidor;
+  final Value<int> codigo;
+  final Value<String> nome;
+  final Value<String?> documento;
+  final Value<String?> telefone;
+  final Value<String?> email;
+  final Value<String?> contato;
+  final Value<String?> observacoes;
+  final Value<String> indiceBusca;
+  final Value<int> rowid;
+  const FornecedoresCompanion({
+    this.id = const Value.absent(),
+    this.criadoEm = const Value.absent(),
+    this.criadoPor = const Value.absent(),
+    this.atualizadoEm = const Value.absent(),
+    this.atualizadoPor = const Value.absent(),
+    this.arquivadoEm = const Value.absent(),
+    this.excluidoEm = const Value.absent(),
+    this.versao = const Value.absent(),
+    this.dispositivoOrigem = const Value.absent(),
+    this.seqServidor = const Value.absent(),
+    this.codigo = const Value.absent(),
+    this.nome = const Value.absent(),
+    this.documento = const Value.absent(),
+    this.telefone = const Value.absent(),
+    this.email = const Value.absent(),
+    this.contato = const Value.absent(),
+    this.observacoes = const Value.absent(),
+    this.indiceBusca = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FornecedoresCompanion.insert({
+    required String id,
+    required DateTime criadoEm,
+    this.criadoPor = const Value.absent(),
+    required DateTime atualizadoEm,
+    this.atualizadoPor = const Value.absent(),
+    this.arquivadoEm = const Value.absent(),
+    this.excluidoEm = const Value.absent(),
+    this.versao = const Value.absent(),
+    this.dispositivoOrigem = const Value.absent(),
+    this.seqServidor = const Value.absent(),
+    required int codigo,
+    required String nome,
+    this.documento = const Value.absent(),
+    this.telefone = const Value.absent(),
+    this.email = const Value.absent(),
+    this.contato = const Value.absent(),
+    this.observacoes = const Value.absent(),
+    required String indiceBusca,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       criadoEm = Value(criadoEm),
+       atualizadoEm = Value(atualizadoEm),
+       codigo = Value(codigo),
+       nome = Value(nome),
+       indiceBusca = Value(indiceBusca);
+  static Insertable<FornecedorRow> custom({
+    Expression<String>? id,
+    Expression<DateTime>? criadoEm,
+    Expression<String>? criadoPor,
+    Expression<DateTime>? atualizadoEm,
+    Expression<String>? atualizadoPor,
+    Expression<DateTime>? arquivadoEm,
+    Expression<DateTime>? excluidoEm,
+    Expression<int>? versao,
+    Expression<String>? dispositivoOrigem,
+    Expression<int>? seqServidor,
+    Expression<int>? codigo,
+    Expression<String>? nome,
+    Expression<String>? documento,
+    Expression<String>? telefone,
+    Expression<String>? email,
+    Expression<String>? contato,
+    Expression<String>? observacoes,
+    Expression<String>? indiceBusca,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (criadoEm != null) 'criado_em': criadoEm,
+      if (criadoPor != null) 'criado_por': criadoPor,
+      if (atualizadoEm != null) 'atualizado_em': atualizadoEm,
+      if (atualizadoPor != null) 'atualizado_por': atualizadoPor,
+      if (arquivadoEm != null) 'arquivado_em': arquivadoEm,
+      if (excluidoEm != null) 'excluido_em': excluidoEm,
+      if (versao != null) 'versao': versao,
+      if (dispositivoOrigem != null) 'dispositivo_origem': dispositivoOrigem,
+      if (seqServidor != null) 'seq_servidor': seqServidor,
+      if (codigo != null) 'codigo': codigo,
+      if (nome != null) 'nome': nome,
+      if (documento != null) 'documento': documento,
+      if (telefone != null) 'telefone': telefone,
+      if (email != null) 'email': email,
+      if (contato != null) 'contato': contato,
+      if (observacoes != null) 'observacoes': observacoes,
+      if (indiceBusca != null) 'indice_busca': indiceBusca,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FornecedoresCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? criadoEm,
+    Value<String?>? criadoPor,
+    Value<DateTime>? atualizadoEm,
+    Value<String?>? atualizadoPor,
+    Value<DateTime?>? arquivadoEm,
+    Value<DateTime?>? excluidoEm,
+    Value<int>? versao,
+    Value<String?>? dispositivoOrigem,
+    Value<int?>? seqServidor,
+    Value<int>? codigo,
+    Value<String>? nome,
+    Value<String?>? documento,
+    Value<String?>? telefone,
+    Value<String?>? email,
+    Value<String?>? contato,
+    Value<String?>? observacoes,
+    Value<String>? indiceBusca,
+    Value<int>? rowid,
+  }) {
+    return FornecedoresCompanion(
+      id: id ?? this.id,
+      criadoEm: criadoEm ?? this.criadoEm,
+      criadoPor: criadoPor ?? this.criadoPor,
+      atualizadoEm: atualizadoEm ?? this.atualizadoEm,
+      atualizadoPor: atualizadoPor ?? this.atualizadoPor,
+      arquivadoEm: arquivadoEm ?? this.arquivadoEm,
+      excluidoEm: excluidoEm ?? this.excluidoEm,
+      versao: versao ?? this.versao,
+      dispositivoOrigem: dispositivoOrigem ?? this.dispositivoOrigem,
+      seqServidor: seqServidor ?? this.seqServidor,
+      codigo: codigo ?? this.codigo,
+      nome: nome ?? this.nome,
+      documento: documento ?? this.documento,
+      telefone: telefone ?? this.telefone,
+      email: email ?? this.email,
+      contato: contato ?? this.contato,
+      observacoes: observacoes ?? this.observacoes,
+      indiceBusca: indiceBusca ?? this.indiceBusca,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (criadoEm.present) {
+      map['criado_em'] = Variable<DateTime>(criadoEm.value);
+    }
+    if (criadoPor.present) {
+      map['criado_por'] = Variable<String>(criadoPor.value);
+    }
+    if (atualizadoEm.present) {
+      map['atualizado_em'] = Variable<DateTime>(atualizadoEm.value);
+    }
+    if (atualizadoPor.present) {
+      map['atualizado_por'] = Variable<String>(atualizadoPor.value);
+    }
+    if (arquivadoEm.present) {
+      map['arquivado_em'] = Variable<DateTime>(arquivadoEm.value);
+    }
+    if (excluidoEm.present) {
+      map['excluido_em'] = Variable<DateTime>(excluidoEm.value);
+    }
+    if (versao.present) {
+      map['versao'] = Variable<int>(versao.value);
+    }
+    if (dispositivoOrigem.present) {
+      map['dispositivo_origem'] = Variable<String>(dispositivoOrigem.value);
+    }
+    if (seqServidor.present) {
+      map['seq_servidor'] = Variable<int>(seqServidor.value);
+    }
+    if (codigo.present) {
+      map['codigo'] = Variable<int>(codigo.value);
+    }
+    if (nome.present) {
+      map['nome'] = Variable<String>(nome.value);
+    }
+    if (documento.present) {
+      map['documento'] = Variable<String>(documento.value);
+    }
+    if (telefone.present) {
+      map['telefone'] = Variable<String>(telefone.value);
+    }
+    if (email.present) {
+      map['email'] = Variable<String>(email.value);
+    }
+    if (contato.present) {
+      map['contato'] = Variable<String>(contato.value);
+    }
+    if (observacoes.present) {
+      map['observacoes'] = Variable<String>(observacoes.value);
+    }
+    if (indiceBusca.present) {
+      map['indice_busca'] = Variable<String>(indiceBusca.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FornecedoresCompanion(')
+          ..write('id: $id, ')
+          ..write('criadoEm: $criadoEm, ')
+          ..write('criadoPor: $criadoPor, ')
+          ..write('atualizadoEm: $atualizadoEm, ')
+          ..write('atualizadoPor: $atualizadoPor, ')
+          ..write('arquivadoEm: $arquivadoEm, ')
+          ..write('excluidoEm: $excluidoEm, ')
+          ..write('versao: $versao, ')
+          ..write('dispositivoOrigem: $dispositivoOrigem, ')
+          ..write('seqServidor: $seqServidor, ')
+          ..write('codigo: $codigo, ')
+          ..write('nome: $nome, ')
+          ..write('documento: $documento, ')
+          ..write('telefone: $telefone, ')
+          ..write('email: $email, ')
+          ..write('contato: $contato, ')
+          ..write('observacoes: $observacoes, ')
+          ..write('indiceBusca: $indiceBusca, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LancamentosTable extends Lancamentos
+    with TableInfo<$LancamentosTable, LancamentoRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LancamentosTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 36,
+      maxTextLength: 36,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _criadoEmMeta = const VerificationMeta(
+    'criadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> criadoEm = GeneratedColumn<DateTime>(
+    'criado_em',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _criadoPorMeta = const VerificationMeta(
+    'criadoPor',
+  );
+  @override
+  late final GeneratedColumn<String> criadoPor = GeneratedColumn<String>(
+    'criado_por',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _atualizadoEmMeta = const VerificationMeta(
+    'atualizadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> atualizadoEm = GeneratedColumn<DateTime>(
+    'atualizado_em',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _atualizadoPorMeta = const VerificationMeta(
+    'atualizadoPor',
+  );
+  @override
+  late final GeneratedColumn<String> atualizadoPor = GeneratedColumn<String>(
+    'atualizado_por',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _arquivadoEmMeta = const VerificationMeta(
+    'arquivadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> arquivadoEm = GeneratedColumn<DateTime>(
+    'arquivado_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _excluidoEmMeta = const VerificationMeta(
+    'excluidoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> excluidoEm = GeneratedColumn<DateTime>(
+    'excluido_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _versaoMeta = const VerificationMeta('versao');
+  @override
+  late final GeneratedColumn<int> versao = GeneratedColumn<int>(
+    'versao',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _dispositivoOrigemMeta = const VerificationMeta(
+    'dispositivoOrigem',
+  );
+  @override
+  late final GeneratedColumn<String> dispositivoOrigem =
+      GeneratedColumn<String>(
+        'dispositivo_origem',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _seqServidorMeta = const VerificationMeta(
+    'seqServidor',
+  );
+  @override
+  late final GeneratedColumn<int> seqServidor = GeneratedColumn<int>(
+    'seq_servidor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _numeroMeta = const VerificationMeta('numero');
+  @override
+  late final GeneratedColumn<int> numero = GeneratedColumn<int>(
+    'numero',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _tipoMeta = const VerificationMeta('tipo');
+  @override
+  late final GeneratedColumn<String> tipo = GeneratedColumn<String>(
+    'tipo',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _descricaoMeta = const VerificationMeta(
+    'descricao',
+  );
+  @override
+  late final GeneratedColumn<String> descricao = GeneratedColumn<String>(
+    'descricao',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 200,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoriaIdMeta = const VerificationMeta(
+    'categoriaId',
+  );
+  @override
+  late final GeneratedColumn<String> categoriaId = GeneratedColumn<String>(
+    'categoria_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES categorias_financeiras (id)',
+    ),
+  );
+  static const VerificationMeta _subcategoriaIdMeta = const VerificationMeta(
+    'subcategoriaId',
+  );
+  @override
+  late final GeneratedColumn<String> subcategoriaId = GeneratedColumn<String>(
+    'subcategoria_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES categorias_financeiras (id)',
+    ),
+  );
+  static const VerificationMeta _classificacaoMeta = const VerificationMeta(
+    'classificacao',
+  );
+  @override
+  late final GeneratedColumn<String> classificacao = GeneratedColumn<String>(
+    'classificacao',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _origemMeta = const VerificationMeta('origem');
+  @override
+  late final GeneratedColumn<String> origem = GeneratedColumn<String>(
+    'origem',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _origemIdMeta = const VerificationMeta(
+    'origemId',
+  );
+  @override
+  late final GeneratedColumn<String> origemId = GeneratedColumn<String>(
+    'origem_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _chaveOrigemMeta = const VerificationMeta(
+    'chaveOrigem',
+  );
+  @override
+  late final GeneratedColumn<String> chaveOrigem = GeneratedColumn<String>(
+    'chave_origem',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _responsavelIdMeta = const VerificationMeta(
+    'responsavelId',
+  );
+  @override
+  late final GeneratedColumn<String> responsavelId = GeneratedColumn<String>(
+    'responsavel_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES usuarios (id)',
+    ),
+  );
+  static const VerificationMeta _dataOperacaoMeta = const VerificationMeta(
+    'dataOperacao',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dataOperacao = GeneratedColumn<DateTime>(
+    'data_operacao',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _competenciaMeta = const VerificationMeta(
+    'competencia',
+  );
+  @override
+  late final GeneratedColumn<DateTime> competencia = GeneratedColumn<DateTime>(
+    'competencia',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valorTotalMeta = const VerificationMeta(
+    'valorTotal',
+  );
+  @override
+  late final GeneratedColumn<int> valorTotal = GeneratedColumn<int>(
+    'valor_total',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _formaPagamentoIdMeta = const VerificationMeta(
+    'formaPagamentoId',
+  );
+  @override
+  late final GeneratedColumn<String> formaPagamentoId = GeneratedColumn<String>(
+    'forma_pagamento_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES formas_pagamento (id)',
+    ),
+  );
+  static const VerificationMeta _contaIdMeta = const VerificationMeta(
+    'contaId',
+  );
+  @override
+  late final GeneratedColumn<String> contaId = GeneratedColumn<String>(
+    'conta_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES contas_financeiras (id)',
+    ),
+  );
+  static const VerificationMeta _clienteIdMeta = const VerificationMeta(
+    'clienteId',
+  );
+  @override
+  late final GeneratedColumn<String> clienteId = GeneratedColumn<String>(
+    'cliente_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES clientes (id)',
+    ),
+  );
+  static const VerificationMeta _fornecedorIdMeta = const VerificationMeta(
+    'fornecedorId',
+  );
+  @override
+  late final GeneratedColumn<String> fornecedorId = GeneratedColumn<String>(
+    'fornecedor_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES fornecedores (id)',
+    ),
+  );
+  static const VerificationMeta _servicoIdMeta = const VerificationMeta(
+    'servicoId',
+  );
+  @override
+  late final GeneratedColumn<String> servicoId = GeneratedColumn<String>(
+    'servico_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES servicos (id)',
+    ),
+  );
+  static const VerificationMeta _finalidadeMeta = const VerificationMeta(
+    'finalidade',
+  );
+  @override
+  late final GeneratedColumn<String> finalidade = GeneratedColumn<String>(
+    'finalidade',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _observacoesMeta = const VerificationMeta(
+    'observacoes',
+  );
+  @override
+  late final GeneratedColumn<String> observacoes = GeneratedColumn<String>(
+    'observacoes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _recorrenciaIdMeta = const VerificationMeta(
+    'recorrenciaId',
+  );
+  @override
+  late final GeneratedColumn<String> recorrenciaId = GeneratedColumn<String>(
+    'recorrencia_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _aprovacaoMeta = const VerificationMeta(
+    'aprovacao',
+  );
+  @override
+  late final GeneratedColumn<String> aprovacao = GeneratedColumn<String>(
+    'aprovacao',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('APROVADO'),
+  );
+  static const VerificationMeta _aprovadoPorMeta = const VerificationMeta(
+    'aprovadoPor',
+  );
+  @override
+  late final GeneratedColumn<String> aprovadoPor = GeneratedColumn<String>(
+    'aprovado_por',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _aprovadoEmMeta = const VerificationMeta(
+    'aprovadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> aprovadoEm = GeneratedColumn<DateTime>(
+    'aprovado_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _canceladoEmMeta = const VerificationMeta(
+    'canceladoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> canceladoEm = GeneratedColumn<DateTime>(
+    'cancelado_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _canceladoPorMeta = const VerificationMeta(
+    'canceladoPor',
+  );
+  @override
+  late final GeneratedColumn<String> canceladoPor = GeneratedColumn<String>(
+    'cancelado_por',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _motivoCancelamentoMeta =
+      const VerificationMeta('motivoCancelamento');
+  @override
+  late final GeneratedColumn<String> motivoCancelamento =
+      GeneratedColumn<String>(
+        'motivo_cancelamento',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    criadoEm,
+    criadoPor,
+    atualizadoEm,
+    atualizadoPor,
+    arquivadoEm,
+    excluidoEm,
+    versao,
+    dispositivoOrigem,
+    seqServidor,
+    numero,
+    tipo,
+    descricao,
+    categoriaId,
+    subcategoriaId,
+    classificacao,
+    origem,
+    origemId,
+    chaveOrigem,
+    responsavelId,
+    dataOperacao,
+    competencia,
+    valorTotal,
+    formaPagamentoId,
+    contaId,
+    clienteId,
+    fornecedorId,
+    servicoId,
+    finalidade,
+    observacoes,
+    recorrenciaId,
+    aprovacao,
+    aprovadoPor,
+    aprovadoEm,
+    canceladoEm,
+    canceladoPor,
+    motivoCancelamento,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'lancamentos';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LancamentoRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('criado_em')) {
+      context.handle(
+        _criadoEmMeta,
+        criadoEm.isAcceptableOrUnknown(data['criado_em']!, _criadoEmMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_criadoEmMeta);
+    }
+    if (data.containsKey('criado_por')) {
+      context.handle(
+        _criadoPorMeta,
+        criadoPor.isAcceptableOrUnknown(data['criado_por']!, _criadoPorMeta),
+      );
+    }
+    if (data.containsKey('atualizado_em')) {
+      context.handle(
+        _atualizadoEmMeta,
+        atualizadoEm.isAcceptableOrUnknown(
+          data['atualizado_em']!,
+          _atualizadoEmMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_atualizadoEmMeta);
+    }
+    if (data.containsKey('atualizado_por')) {
+      context.handle(
+        _atualizadoPorMeta,
+        atualizadoPor.isAcceptableOrUnknown(
+          data['atualizado_por']!,
+          _atualizadoPorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('arquivado_em')) {
+      context.handle(
+        _arquivadoEmMeta,
+        arquivadoEm.isAcceptableOrUnknown(
+          data['arquivado_em']!,
+          _arquivadoEmMeta,
+        ),
+      );
+    }
+    if (data.containsKey('excluido_em')) {
+      context.handle(
+        _excluidoEmMeta,
+        excluidoEm.isAcceptableOrUnknown(data['excluido_em']!, _excluidoEmMeta),
+      );
+    }
+    if (data.containsKey('versao')) {
+      context.handle(
+        _versaoMeta,
+        versao.isAcceptableOrUnknown(data['versao']!, _versaoMeta),
+      );
+    }
+    if (data.containsKey('dispositivo_origem')) {
+      context.handle(
+        _dispositivoOrigemMeta,
+        dispositivoOrigem.isAcceptableOrUnknown(
+          data['dispositivo_origem']!,
+          _dispositivoOrigemMeta,
+        ),
+      );
+    }
+    if (data.containsKey('seq_servidor')) {
+      context.handle(
+        _seqServidorMeta,
+        seqServidor.isAcceptableOrUnknown(
+          data['seq_servidor']!,
+          _seqServidorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('numero')) {
+      context.handle(
+        _numeroMeta,
+        numero.isAcceptableOrUnknown(data['numero']!, _numeroMeta),
+      );
+    }
+    if (data.containsKey('tipo')) {
+      context.handle(
+        _tipoMeta,
+        tipo.isAcceptableOrUnknown(data['tipo']!, _tipoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tipoMeta);
+    }
+    if (data.containsKey('descricao')) {
+      context.handle(
+        _descricaoMeta,
+        descricao.isAcceptableOrUnknown(data['descricao']!, _descricaoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_descricaoMeta);
+    }
+    if (data.containsKey('categoria_id')) {
+      context.handle(
+        _categoriaIdMeta,
+        categoriaId.isAcceptableOrUnknown(
+          data['categoria_id']!,
+          _categoriaIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_categoriaIdMeta);
+    }
+    if (data.containsKey('subcategoria_id')) {
+      context.handle(
+        _subcategoriaIdMeta,
+        subcategoriaId.isAcceptableOrUnknown(
+          data['subcategoria_id']!,
+          _subcategoriaIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('classificacao')) {
+      context.handle(
+        _classificacaoMeta,
+        classificacao.isAcceptableOrUnknown(
+          data['classificacao']!,
+          _classificacaoMeta,
+        ),
+      );
+    }
+    if (data.containsKey('origem')) {
+      context.handle(
+        _origemMeta,
+        origem.isAcceptableOrUnknown(data['origem']!, _origemMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_origemMeta);
+    }
+    if (data.containsKey('origem_id')) {
+      context.handle(
+        _origemIdMeta,
+        origemId.isAcceptableOrUnknown(data['origem_id']!, _origemIdMeta),
+      );
+    }
+    if (data.containsKey('chave_origem')) {
+      context.handle(
+        _chaveOrigemMeta,
+        chaveOrigem.isAcceptableOrUnknown(
+          data['chave_origem']!,
+          _chaveOrigemMeta,
+        ),
+      );
+    }
+    if (data.containsKey('responsavel_id')) {
+      context.handle(
+        _responsavelIdMeta,
+        responsavelId.isAcceptableOrUnknown(
+          data['responsavel_id']!,
+          _responsavelIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('data_operacao')) {
+      context.handle(
+        _dataOperacaoMeta,
+        dataOperacao.isAcceptableOrUnknown(
+          data['data_operacao']!,
+          _dataOperacaoMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dataOperacaoMeta);
+    }
+    if (data.containsKey('competencia')) {
+      context.handle(
+        _competenciaMeta,
+        competencia.isAcceptableOrUnknown(
+          data['competencia']!,
+          _competenciaMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_competenciaMeta);
+    }
+    if (data.containsKey('valor_total')) {
+      context.handle(
+        _valorTotalMeta,
+        valorTotal.isAcceptableOrUnknown(data['valor_total']!, _valorTotalMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valorTotalMeta);
+    }
+    if (data.containsKey('forma_pagamento_id')) {
+      context.handle(
+        _formaPagamentoIdMeta,
+        formaPagamentoId.isAcceptableOrUnknown(
+          data['forma_pagamento_id']!,
+          _formaPagamentoIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('conta_id')) {
+      context.handle(
+        _contaIdMeta,
+        contaId.isAcceptableOrUnknown(data['conta_id']!, _contaIdMeta),
+      );
+    }
+    if (data.containsKey('cliente_id')) {
+      context.handle(
+        _clienteIdMeta,
+        clienteId.isAcceptableOrUnknown(data['cliente_id']!, _clienteIdMeta),
+      );
+    }
+    if (data.containsKey('fornecedor_id')) {
+      context.handle(
+        _fornecedorIdMeta,
+        fornecedorId.isAcceptableOrUnknown(
+          data['fornecedor_id']!,
+          _fornecedorIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('servico_id')) {
+      context.handle(
+        _servicoIdMeta,
+        servicoId.isAcceptableOrUnknown(data['servico_id']!, _servicoIdMeta),
+      );
+    }
+    if (data.containsKey('finalidade')) {
+      context.handle(
+        _finalidadeMeta,
+        finalidade.isAcceptableOrUnknown(data['finalidade']!, _finalidadeMeta),
+      );
+    }
+    if (data.containsKey('observacoes')) {
+      context.handle(
+        _observacoesMeta,
+        observacoes.isAcceptableOrUnknown(
+          data['observacoes']!,
+          _observacoesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('recorrencia_id')) {
+      context.handle(
+        _recorrenciaIdMeta,
+        recorrenciaId.isAcceptableOrUnknown(
+          data['recorrencia_id']!,
+          _recorrenciaIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('aprovacao')) {
+      context.handle(
+        _aprovacaoMeta,
+        aprovacao.isAcceptableOrUnknown(data['aprovacao']!, _aprovacaoMeta),
+      );
+    }
+    if (data.containsKey('aprovado_por')) {
+      context.handle(
+        _aprovadoPorMeta,
+        aprovadoPor.isAcceptableOrUnknown(
+          data['aprovado_por']!,
+          _aprovadoPorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('aprovado_em')) {
+      context.handle(
+        _aprovadoEmMeta,
+        aprovadoEm.isAcceptableOrUnknown(data['aprovado_em']!, _aprovadoEmMeta),
+      );
+    }
+    if (data.containsKey('cancelado_em')) {
+      context.handle(
+        _canceladoEmMeta,
+        canceladoEm.isAcceptableOrUnknown(
+          data['cancelado_em']!,
+          _canceladoEmMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cancelado_por')) {
+      context.handle(
+        _canceladoPorMeta,
+        canceladoPor.isAcceptableOrUnknown(
+          data['cancelado_por']!,
+          _canceladoPorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('motivo_cancelamento')) {
+      context.handle(
+        _motivoCancelamentoMeta,
+        motivoCancelamento.isAcceptableOrUnknown(
+          data['motivo_cancelamento']!,
+          _motivoCancelamentoMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LancamentoRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LancamentoRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      criadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}criado_em'],
+      )!,
+      criadoPor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}criado_por'],
+      ),
+      atualizadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}atualizado_em'],
+      )!,
+      atualizadoPor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}atualizado_por'],
+      ),
+      arquivadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}arquivado_em'],
+      ),
+      excluidoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}excluido_em'],
+      ),
+      versao: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}versao'],
+      )!,
+      dispositivoOrigem: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dispositivo_origem'],
+      ),
+      seqServidor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seq_servidor'],
+      ),
+      numero: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}numero'],
+      ),
+      tipo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tipo'],
+      )!,
+      descricao: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}descricao'],
+      )!,
+      categoriaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}categoria_id'],
+      )!,
+      subcategoriaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}subcategoria_id'],
+      ),
+      classificacao: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}classificacao'],
+      ),
+      origem: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}origem'],
+      )!,
+      origemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}origem_id'],
+      ),
+      chaveOrigem: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}chave_origem'],
+      ),
+      responsavelId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}responsavel_id'],
+      ),
+      dataOperacao: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}data_operacao'],
+      )!,
+      competencia: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}competencia'],
+      )!,
+      valorTotal: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}valor_total'],
+      )!,
+      formaPagamentoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}forma_pagamento_id'],
+      ),
+      contaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}conta_id'],
+      ),
+      clienteId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cliente_id'],
+      ),
+      fornecedorId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fornecedor_id'],
+      ),
+      servicoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}servico_id'],
+      ),
+      finalidade: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}finalidade'],
+      ),
+      observacoes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}observacoes'],
+      ),
+      recorrenciaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}recorrencia_id'],
+      ),
+      aprovacao: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}aprovacao'],
+      )!,
+      aprovadoPor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}aprovado_por'],
+      ),
+      aprovadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}aprovado_em'],
+      ),
+      canceladoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}cancelado_em'],
+      ),
+      canceladoPor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cancelado_por'],
+      ),
+      motivoCancelamento: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}motivo_cancelamento'],
+      ),
+    );
+  }
+
+  @override
+  $LancamentosTable createAlias(String alias) {
+    return $LancamentosTable(attachedDatabase, alias);
+  }
+}
+
+class LancamentoRow extends DataClass implements Insertable<LancamentoRow> {
+  /// Identificador universal (UUID v7) gerado onde o registro nasce.
+  final String id;
+  final DateTime criadoEm;
+  final String? criadoPor;
+  final DateTime atualizadoEm;
+  final String? atualizadoPor;
+
+  /// Registro arquivado continua existindo e pode ser restaurado.
+  final DateTime? arquivadoEm;
+
+  /// Exclusão lógica (lápide) — usada pela sincronização e auditoria.
+  final DateTime? excluidoEm;
+
+  /// Incrementada a cada alteração; base da detecção de conflitos.
+  final int versao;
+
+  /// Dispositivo onde o registro foi criado.
+  final String? dispositivoOrigem;
+
+  /// Ordem de gravação no banco central (preenchida pelo PC).
+  final int? seqServidor;
+
+  /// Número legível (LAN-000001). Gerado no PC.
+  final int? numero;
+
+  /// `RECEITA` ou `DESPESA`.
+  final String tipo;
+  final String descricao;
+  final String categoriaId;
+  final String? subcategoriaId;
+
+  /// Despesas: `DIRETO`, `INDIRETO` ou `INVESTIMENTO` (obrigatório).
+  final String? classificacao;
+
+  /// `MANUAL`, `TECNICO`, `OS`, `COMPRA`, `FORNECEDOR`, `MENSALIDADE`,
+  /// `ORCAMENTO`, `EXTRATO` ou `OUTROS`.
+  final String origem;
+
+  /// Registro que originou o lançamento (ex.: a mensalidade do cliente).
+  final String? origemId;
+
+  /// Chave que impede gerar duas vezes o mesmo lançamento automático
+  /// (ex.: `MENSALIDADE/<cliente>/2026-12`).
+  final String? chaveOrigem;
+
+  /// Quem realizou o gasto ou é responsável pela receita.
+  final String? responsavelId;
+
+  /// Data da compra, da emissão ou do fato.
+  final DateTime dataOperacao;
+
+  /// Mês de competência do lançamento (dia 1). Cada parcela tem o seu.
+  final DateTime competencia;
+
+  /// Valor total em centavos (soma das parcelas).
+  final int valorTotal;
+  final String? formaPagamentoId;
+  final String? contaId;
+  final String? clienteId;
+  final String? fornecedorId;
+
+  /// Ordem de Serviço relacionada (serviço do cliente).
+  final String? servicoId;
+  final String? finalidade;
+  final String? observacoes;
+
+  /// Grupo de lançamentos recorrentes (ex.: aluguel de 12 meses).
+  final String? recorrenciaId;
+
+  /// `APROVADO`, `AGUARDANDO` (despesa do técnico) ou `RECUSADO`.
+  final String aprovacao;
+  final String? aprovadoPor;
+  final DateTime? aprovadoEm;
+
+  /// Cancelamento (o lançamento continua guardado, fora dos totais).
+  final DateTime? canceladoEm;
+  final String? canceladoPor;
+  final String? motivoCancelamento;
+  const LancamentoRow({
+    required this.id,
+    required this.criadoEm,
+    this.criadoPor,
+    required this.atualizadoEm,
+    this.atualizadoPor,
+    this.arquivadoEm,
+    this.excluidoEm,
+    required this.versao,
+    this.dispositivoOrigem,
+    this.seqServidor,
+    this.numero,
+    required this.tipo,
+    required this.descricao,
+    required this.categoriaId,
+    this.subcategoriaId,
+    this.classificacao,
+    required this.origem,
+    this.origemId,
+    this.chaveOrigem,
+    this.responsavelId,
+    required this.dataOperacao,
+    required this.competencia,
+    required this.valorTotal,
+    this.formaPagamentoId,
+    this.contaId,
+    this.clienteId,
+    this.fornecedorId,
+    this.servicoId,
+    this.finalidade,
+    this.observacoes,
+    this.recorrenciaId,
+    required this.aprovacao,
+    this.aprovadoPor,
+    this.aprovadoEm,
+    this.canceladoEm,
+    this.canceladoPor,
+    this.motivoCancelamento,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['criado_em'] = Variable<DateTime>(criadoEm);
+    if (!nullToAbsent || criadoPor != null) {
+      map['criado_por'] = Variable<String>(criadoPor);
+    }
+    map['atualizado_em'] = Variable<DateTime>(atualizadoEm);
+    if (!nullToAbsent || atualizadoPor != null) {
+      map['atualizado_por'] = Variable<String>(atualizadoPor);
+    }
+    if (!nullToAbsent || arquivadoEm != null) {
+      map['arquivado_em'] = Variable<DateTime>(arquivadoEm);
+    }
+    if (!nullToAbsent || excluidoEm != null) {
+      map['excluido_em'] = Variable<DateTime>(excluidoEm);
+    }
+    map['versao'] = Variable<int>(versao);
+    if (!nullToAbsent || dispositivoOrigem != null) {
+      map['dispositivo_origem'] = Variable<String>(dispositivoOrigem);
+    }
+    if (!nullToAbsent || seqServidor != null) {
+      map['seq_servidor'] = Variable<int>(seqServidor);
+    }
+    if (!nullToAbsent || numero != null) {
+      map['numero'] = Variable<int>(numero);
+    }
+    map['tipo'] = Variable<String>(tipo);
+    map['descricao'] = Variable<String>(descricao);
+    map['categoria_id'] = Variable<String>(categoriaId);
+    if (!nullToAbsent || subcategoriaId != null) {
+      map['subcategoria_id'] = Variable<String>(subcategoriaId);
+    }
+    if (!nullToAbsent || classificacao != null) {
+      map['classificacao'] = Variable<String>(classificacao);
+    }
+    map['origem'] = Variable<String>(origem);
+    if (!nullToAbsent || origemId != null) {
+      map['origem_id'] = Variable<String>(origemId);
+    }
+    if (!nullToAbsent || chaveOrigem != null) {
+      map['chave_origem'] = Variable<String>(chaveOrigem);
+    }
+    if (!nullToAbsent || responsavelId != null) {
+      map['responsavel_id'] = Variable<String>(responsavelId);
+    }
+    map['data_operacao'] = Variable<DateTime>(dataOperacao);
+    map['competencia'] = Variable<DateTime>(competencia);
+    map['valor_total'] = Variable<int>(valorTotal);
+    if (!nullToAbsent || formaPagamentoId != null) {
+      map['forma_pagamento_id'] = Variable<String>(formaPagamentoId);
+    }
+    if (!nullToAbsent || contaId != null) {
+      map['conta_id'] = Variable<String>(contaId);
+    }
+    if (!nullToAbsent || clienteId != null) {
+      map['cliente_id'] = Variable<String>(clienteId);
+    }
+    if (!nullToAbsent || fornecedorId != null) {
+      map['fornecedor_id'] = Variable<String>(fornecedorId);
+    }
+    if (!nullToAbsent || servicoId != null) {
+      map['servico_id'] = Variable<String>(servicoId);
+    }
+    if (!nullToAbsent || finalidade != null) {
+      map['finalidade'] = Variable<String>(finalidade);
+    }
+    if (!nullToAbsent || observacoes != null) {
+      map['observacoes'] = Variable<String>(observacoes);
+    }
+    if (!nullToAbsent || recorrenciaId != null) {
+      map['recorrencia_id'] = Variable<String>(recorrenciaId);
+    }
+    map['aprovacao'] = Variable<String>(aprovacao);
+    if (!nullToAbsent || aprovadoPor != null) {
+      map['aprovado_por'] = Variable<String>(aprovadoPor);
+    }
+    if (!nullToAbsent || aprovadoEm != null) {
+      map['aprovado_em'] = Variable<DateTime>(aprovadoEm);
+    }
+    if (!nullToAbsent || canceladoEm != null) {
+      map['cancelado_em'] = Variable<DateTime>(canceladoEm);
+    }
+    if (!nullToAbsent || canceladoPor != null) {
+      map['cancelado_por'] = Variable<String>(canceladoPor);
+    }
+    if (!nullToAbsent || motivoCancelamento != null) {
+      map['motivo_cancelamento'] = Variable<String>(motivoCancelamento);
+    }
+    return map;
+  }
+
+  LancamentosCompanion toCompanion(bool nullToAbsent) {
+    return LancamentosCompanion(
+      id: Value(id),
+      criadoEm: Value(criadoEm),
+      criadoPor: criadoPor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(criadoPor),
+      atualizadoEm: Value(atualizadoEm),
+      atualizadoPor: atualizadoPor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(atualizadoPor),
+      arquivadoEm: arquivadoEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(arquivadoEm),
+      excluidoEm: excluidoEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(excluidoEm),
+      versao: Value(versao),
+      dispositivoOrigem: dispositivoOrigem == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dispositivoOrigem),
+      seqServidor: seqServidor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(seqServidor),
+      numero: numero == null && nullToAbsent
+          ? const Value.absent()
+          : Value(numero),
+      tipo: Value(tipo),
+      descricao: Value(descricao),
+      categoriaId: Value(categoriaId),
+      subcategoriaId: subcategoriaId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(subcategoriaId),
+      classificacao: classificacao == null && nullToAbsent
+          ? const Value.absent()
+          : Value(classificacao),
+      origem: Value(origem),
+      origemId: origemId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(origemId),
+      chaveOrigem: chaveOrigem == null && nullToAbsent
+          ? const Value.absent()
+          : Value(chaveOrigem),
+      responsavelId: responsavelId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(responsavelId),
+      dataOperacao: Value(dataOperacao),
+      competencia: Value(competencia),
+      valorTotal: Value(valorTotal),
+      formaPagamentoId: formaPagamentoId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(formaPagamentoId),
+      contaId: contaId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(contaId),
+      clienteId: clienteId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(clienteId),
+      fornecedorId: fornecedorId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fornecedorId),
+      servicoId: servicoId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(servicoId),
+      finalidade: finalidade == null && nullToAbsent
+          ? const Value.absent()
+          : Value(finalidade),
+      observacoes: observacoes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(observacoes),
+      recorrenciaId: recorrenciaId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(recorrenciaId),
+      aprovacao: Value(aprovacao),
+      aprovadoPor: aprovadoPor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(aprovadoPor),
+      aprovadoEm: aprovadoEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(aprovadoEm),
+      canceladoEm: canceladoEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(canceladoEm),
+      canceladoPor: canceladoPor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(canceladoPor),
+      motivoCancelamento: motivoCancelamento == null && nullToAbsent
+          ? const Value.absent()
+          : Value(motivoCancelamento),
+    );
+  }
+
+  factory LancamentoRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LancamentoRow(
+      id: serializer.fromJson<String>(json['id']),
+      criadoEm: serializer.fromJson<DateTime>(json['criadoEm']),
+      criadoPor: serializer.fromJson<String?>(json['criadoPor']),
+      atualizadoEm: serializer.fromJson<DateTime>(json['atualizadoEm']),
+      atualizadoPor: serializer.fromJson<String?>(json['atualizadoPor']),
+      arquivadoEm: serializer.fromJson<DateTime?>(json['arquivadoEm']),
+      excluidoEm: serializer.fromJson<DateTime?>(json['excluidoEm']),
+      versao: serializer.fromJson<int>(json['versao']),
+      dispositivoOrigem: serializer.fromJson<String?>(
+        json['dispositivoOrigem'],
+      ),
+      seqServidor: serializer.fromJson<int?>(json['seqServidor']),
+      numero: serializer.fromJson<int?>(json['numero']),
+      tipo: serializer.fromJson<String>(json['tipo']),
+      descricao: serializer.fromJson<String>(json['descricao']),
+      categoriaId: serializer.fromJson<String>(json['categoriaId']),
+      subcategoriaId: serializer.fromJson<String?>(json['subcategoriaId']),
+      classificacao: serializer.fromJson<String?>(json['classificacao']),
+      origem: serializer.fromJson<String>(json['origem']),
+      origemId: serializer.fromJson<String?>(json['origemId']),
+      chaveOrigem: serializer.fromJson<String?>(json['chaveOrigem']),
+      responsavelId: serializer.fromJson<String?>(json['responsavelId']),
+      dataOperacao: serializer.fromJson<DateTime>(json['dataOperacao']),
+      competencia: serializer.fromJson<DateTime>(json['competencia']),
+      valorTotal: serializer.fromJson<int>(json['valorTotal']),
+      formaPagamentoId: serializer.fromJson<String?>(json['formaPagamentoId']),
+      contaId: serializer.fromJson<String?>(json['contaId']),
+      clienteId: serializer.fromJson<String?>(json['clienteId']),
+      fornecedorId: serializer.fromJson<String?>(json['fornecedorId']),
+      servicoId: serializer.fromJson<String?>(json['servicoId']),
+      finalidade: serializer.fromJson<String?>(json['finalidade']),
+      observacoes: serializer.fromJson<String?>(json['observacoes']),
+      recorrenciaId: serializer.fromJson<String?>(json['recorrenciaId']),
+      aprovacao: serializer.fromJson<String>(json['aprovacao']),
+      aprovadoPor: serializer.fromJson<String?>(json['aprovadoPor']),
+      aprovadoEm: serializer.fromJson<DateTime?>(json['aprovadoEm']),
+      canceladoEm: serializer.fromJson<DateTime?>(json['canceladoEm']),
+      canceladoPor: serializer.fromJson<String?>(json['canceladoPor']),
+      motivoCancelamento: serializer.fromJson<String?>(
+        json['motivoCancelamento'],
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'criadoEm': serializer.toJson<DateTime>(criadoEm),
+      'criadoPor': serializer.toJson<String?>(criadoPor),
+      'atualizadoEm': serializer.toJson<DateTime>(atualizadoEm),
+      'atualizadoPor': serializer.toJson<String?>(atualizadoPor),
+      'arquivadoEm': serializer.toJson<DateTime?>(arquivadoEm),
+      'excluidoEm': serializer.toJson<DateTime?>(excluidoEm),
+      'versao': serializer.toJson<int>(versao),
+      'dispositivoOrigem': serializer.toJson<String?>(dispositivoOrigem),
+      'seqServidor': serializer.toJson<int?>(seqServidor),
+      'numero': serializer.toJson<int?>(numero),
+      'tipo': serializer.toJson<String>(tipo),
+      'descricao': serializer.toJson<String>(descricao),
+      'categoriaId': serializer.toJson<String>(categoriaId),
+      'subcategoriaId': serializer.toJson<String?>(subcategoriaId),
+      'classificacao': serializer.toJson<String?>(classificacao),
+      'origem': serializer.toJson<String>(origem),
+      'origemId': serializer.toJson<String?>(origemId),
+      'chaveOrigem': serializer.toJson<String?>(chaveOrigem),
+      'responsavelId': serializer.toJson<String?>(responsavelId),
+      'dataOperacao': serializer.toJson<DateTime>(dataOperacao),
+      'competencia': serializer.toJson<DateTime>(competencia),
+      'valorTotal': serializer.toJson<int>(valorTotal),
+      'formaPagamentoId': serializer.toJson<String?>(formaPagamentoId),
+      'contaId': serializer.toJson<String?>(contaId),
+      'clienteId': serializer.toJson<String?>(clienteId),
+      'fornecedorId': serializer.toJson<String?>(fornecedorId),
+      'servicoId': serializer.toJson<String?>(servicoId),
+      'finalidade': serializer.toJson<String?>(finalidade),
+      'observacoes': serializer.toJson<String?>(observacoes),
+      'recorrenciaId': serializer.toJson<String?>(recorrenciaId),
+      'aprovacao': serializer.toJson<String>(aprovacao),
+      'aprovadoPor': serializer.toJson<String?>(aprovadoPor),
+      'aprovadoEm': serializer.toJson<DateTime?>(aprovadoEm),
+      'canceladoEm': serializer.toJson<DateTime?>(canceladoEm),
+      'canceladoPor': serializer.toJson<String?>(canceladoPor),
+      'motivoCancelamento': serializer.toJson<String?>(motivoCancelamento),
+    };
+  }
+
+  LancamentoRow copyWith({
+    String? id,
+    DateTime? criadoEm,
+    Value<String?> criadoPor = const Value.absent(),
+    DateTime? atualizadoEm,
+    Value<String?> atualizadoPor = const Value.absent(),
+    Value<DateTime?> arquivadoEm = const Value.absent(),
+    Value<DateTime?> excluidoEm = const Value.absent(),
+    int? versao,
+    Value<String?> dispositivoOrigem = const Value.absent(),
+    Value<int?> seqServidor = const Value.absent(),
+    Value<int?> numero = const Value.absent(),
+    String? tipo,
+    String? descricao,
+    String? categoriaId,
+    Value<String?> subcategoriaId = const Value.absent(),
+    Value<String?> classificacao = const Value.absent(),
+    String? origem,
+    Value<String?> origemId = const Value.absent(),
+    Value<String?> chaveOrigem = const Value.absent(),
+    Value<String?> responsavelId = const Value.absent(),
+    DateTime? dataOperacao,
+    DateTime? competencia,
+    int? valorTotal,
+    Value<String?> formaPagamentoId = const Value.absent(),
+    Value<String?> contaId = const Value.absent(),
+    Value<String?> clienteId = const Value.absent(),
+    Value<String?> fornecedorId = const Value.absent(),
+    Value<String?> servicoId = const Value.absent(),
+    Value<String?> finalidade = const Value.absent(),
+    Value<String?> observacoes = const Value.absent(),
+    Value<String?> recorrenciaId = const Value.absent(),
+    String? aprovacao,
+    Value<String?> aprovadoPor = const Value.absent(),
+    Value<DateTime?> aprovadoEm = const Value.absent(),
+    Value<DateTime?> canceladoEm = const Value.absent(),
+    Value<String?> canceladoPor = const Value.absent(),
+    Value<String?> motivoCancelamento = const Value.absent(),
+  }) => LancamentoRow(
+    id: id ?? this.id,
+    criadoEm: criadoEm ?? this.criadoEm,
+    criadoPor: criadoPor.present ? criadoPor.value : this.criadoPor,
+    atualizadoEm: atualizadoEm ?? this.atualizadoEm,
+    atualizadoPor: atualizadoPor.present
+        ? atualizadoPor.value
+        : this.atualizadoPor,
+    arquivadoEm: arquivadoEm.present ? arquivadoEm.value : this.arquivadoEm,
+    excluidoEm: excluidoEm.present ? excluidoEm.value : this.excluidoEm,
+    versao: versao ?? this.versao,
+    dispositivoOrigem: dispositivoOrigem.present
+        ? dispositivoOrigem.value
+        : this.dispositivoOrigem,
+    seqServidor: seqServidor.present ? seqServidor.value : this.seqServidor,
+    numero: numero.present ? numero.value : this.numero,
+    tipo: tipo ?? this.tipo,
+    descricao: descricao ?? this.descricao,
+    categoriaId: categoriaId ?? this.categoriaId,
+    subcategoriaId: subcategoriaId.present
+        ? subcategoriaId.value
+        : this.subcategoriaId,
+    classificacao: classificacao.present
+        ? classificacao.value
+        : this.classificacao,
+    origem: origem ?? this.origem,
+    origemId: origemId.present ? origemId.value : this.origemId,
+    chaveOrigem: chaveOrigem.present ? chaveOrigem.value : this.chaveOrigem,
+    responsavelId: responsavelId.present
+        ? responsavelId.value
+        : this.responsavelId,
+    dataOperacao: dataOperacao ?? this.dataOperacao,
+    competencia: competencia ?? this.competencia,
+    valorTotal: valorTotal ?? this.valorTotal,
+    formaPagamentoId: formaPagamentoId.present
+        ? formaPagamentoId.value
+        : this.formaPagamentoId,
+    contaId: contaId.present ? contaId.value : this.contaId,
+    clienteId: clienteId.present ? clienteId.value : this.clienteId,
+    fornecedorId: fornecedorId.present ? fornecedorId.value : this.fornecedorId,
+    servicoId: servicoId.present ? servicoId.value : this.servicoId,
+    finalidade: finalidade.present ? finalidade.value : this.finalidade,
+    observacoes: observacoes.present ? observacoes.value : this.observacoes,
+    recorrenciaId: recorrenciaId.present
+        ? recorrenciaId.value
+        : this.recorrenciaId,
+    aprovacao: aprovacao ?? this.aprovacao,
+    aprovadoPor: aprovadoPor.present ? aprovadoPor.value : this.aprovadoPor,
+    aprovadoEm: aprovadoEm.present ? aprovadoEm.value : this.aprovadoEm,
+    canceladoEm: canceladoEm.present ? canceladoEm.value : this.canceladoEm,
+    canceladoPor: canceladoPor.present ? canceladoPor.value : this.canceladoPor,
+    motivoCancelamento: motivoCancelamento.present
+        ? motivoCancelamento.value
+        : this.motivoCancelamento,
+  );
+  LancamentoRow copyWithCompanion(LancamentosCompanion data) {
+    return LancamentoRow(
+      id: data.id.present ? data.id.value : this.id,
+      criadoEm: data.criadoEm.present ? data.criadoEm.value : this.criadoEm,
+      criadoPor: data.criadoPor.present ? data.criadoPor.value : this.criadoPor,
+      atualizadoEm: data.atualizadoEm.present
+          ? data.atualizadoEm.value
+          : this.atualizadoEm,
+      atualizadoPor: data.atualizadoPor.present
+          ? data.atualizadoPor.value
+          : this.atualizadoPor,
+      arquivadoEm: data.arquivadoEm.present
+          ? data.arquivadoEm.value
+          : this.arquivadoEm,
+      excluidoEm: data.excluidoEm.present
+          ? data.excluidoEm.value
+          : this.excluidoEm,
+      versao: data.versao.present ? data.versao.value : this.versao,
+      dispositivoOrigem: data.dispositivoOrigem.present
+          ? data.dispositivoOrigem.value
+          : this.dispositivoOrigem,
+      seqServidor: data.seqServidor.present
+          ? data.seqServidor.value
+          : this.seqServidor,
+      numero: data.numero.present ? data.numero.value : this.numero,
+      tipo: data.tipo.present ? data.tipo.value : this.tipo,
+      descricao: data.descricao.present ? data.descricao.value : this.descricao,
+      categoriaId: data.categoriaId.present
+          ? data.categoriaId.value
+          : this.categoriaId,
+      subcategoriaId: data.subcategoriaId.present
+          ? data.subcategoriaId.value
+          : this.subcategoriaId,
+      classificacao: data.classificacao.present
+          ? data.classificacao.value
+          : this.classificacao,
+      origem: data.origem.present ? data.origem.value : this.origem,
+      origemId: data.origemId.present ? data.origemId.value : this.origemId,
+      chaveOrigem: data.chaveOrigem.present
+          ? data.chaveOrigem.value
+          : this.chaveOrigem,
+      responsavelId: data.responsavelId.present
+          ? data.responsavelId.value
+          : this.responsavelId,
+      dataOperacao: data.dataOperacao.present
+          ? data.dataOperacao.value
+          : this.dataOperacao,
+      competencia: data.competencia.present
+          ? data.competencia.value
+          : this.competencia,
+      valorTotal: data.valorTotal.present
+          ? data.valorTotal.value
+          : this.valorTotal,
+      formaPagamentoId: data.formaPagamentoId.present
+          ? data.formaPagamentoId.value
+          : this.formaPagamentoId,
+      contaId: data.contaId.present ? data.contaId.value : this.contaId,
+      clienteId: data.clienteId.present ? data.clienteId.value : this.clienteId,
+      fornecedorId: data.fornecedorId.present
+          ? data.fornecedorId.value
+          : this.fornecedorId,
+      servicoId: data.servicoId.present ? data.servicoId.value : this.servicoId,
+      finalidade: data.finalidade.present
+          ? data.finalidade.value
+          : this.finalidade,
+      observacoes: data.observacoes.present
+          ? data.observacoes.value
+          : this.observacoes,
+      recorrenciaId: data.recorrenciaId.present
+          ? data.recorrenciaId.value
+          : this.recorrenciaId,
+      aprovacao: data.aprovacao.present ? data.aprovacao.value : this.aprovacao,
+      aprovadoPor: data.aprovadoPor.present
+          ? data.aprovadoPor.value
+          : this.aprovadoPor,
+      aprovadoEm: data.aprovadoEm.present
+          ? data.aprovadoEm.value
+          : this.aprovadoEm,
+      canceladoEm: data.canceladoEm.present
+          ? data.canceladoEm.value
+          : this.canceladoEm,
+      canceladoPor: data.canceladoPor.present
+          ? data.canceladoPor.value
+          : this.canceladoPor,
+      motivoCancelamento: data.motivoCancelamento.present
+          ? data.motivoCancelamento.value
+          : this.motivoCancelamento,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LancamentoRow(')
+          ..write('id: $id, ')
+          ..write('criadoEm: $criadoEm, ')
+          ..write('criadoPor: $criadoPor, ')
+          ..write('atualizadoEm: $atualizadoEm, ')
+          ..write('atualizadoPor: $atualizadoPor, ')
+          ..write('arquivadoEm: $arquivadoEm, ')
+          ..write('excluidoEm: $excluidoEm, ')
+          ..write('versao: $versao, ')
+          ..write('dispositivoOrigem: $dispositivoOrigem, ')
+          ..write('seqServidor: $seqServidor, ')
+          ..write('numero: $numero, ')
+          ..write('tipo: $tipo, ')
+          ..write('descricao: $descricao, ')
+          ..write('categoriaId: $categoriaId, ')
+          ..write('subcategoriaId: $subcategoriaId, ')
+          ..write('classificacao: $classificacao, ')
+          ..write('origem: $origem, ')
+          ..write('origemId: $origemId, ')
+          ..write('chaveOrigem: $chaveOrigem, ')
+          ..write('responsavelId: $responsavelId, ')
+          ..write('dataOperacao: $dataOperacao, ')
+          ..write('competencia: $competencia, ')
+          ..write('valorTotal: $valorTotal, ')
+          ..write('formaPagamentoId: $formaPagamentoId, ')
+          ..write('contaId: $contaId, ')
+          ..write('clienteId: $clienteId, ')
+          ..write('fornecedorId: $fornecedorId, ')
+          ..write('servicoId: $servicoId, ')
+          ..write('finalidade: $finalidade, ')
+          ..write('observacoes: $observacoes, ')
+          ..write('recorrenciaId: $recorrenciaId, ')
+          ..write('aprovacao: $aprovacao, ')
+          ..write('aprovadoPor: $aprovadoPor, ')
+          ..write('aprovadoEm: $aprovadoEm, ')
+          ..write('canceladoEm: $canceladoEm, ')
+          ..write('canceladoPor: $canceladoPor, ')
+          ..write('motivoCancelamento: $motivoCancelamento')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    id,
+    criadoEm,
+    criadoPor,
+    atualizadoEm,
+    atualizadoPor,
+    arquivadoEm,
+    excluidoEm,
+    versao,
+    dispositivoOrigem,
+    seqServidor,
+    numero,
+    tipo,
+    descricao,
+    categoriaId,
+    subcategoriaId,
+    classificacao,
+    origem,
+    origemId,
+    chaveOrigem,
+    responsavelId,
+    dataOperacao,
+    competencia,
+    valorTotal,
+    formaPagamentoId,
+    contaId,
+    clienteId,
+    fornecedorId,
+    servicoId,
+    finalidade,
+    observacoes,
+    recorrenciaId,
+    aprovacao,
+    aprovadoPor,
+    aprovadoEm,
+    canceladoEm,
+    canceladoPor,
+    motivoCancelamento,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LancamentoRow &&
+          other.id == this.id &&
+          other.criadoEm == this.criadoEm &&
+          other.criadoPor == this.criadoPor &&
+          other.atualizadoEm == this.atualizadoEm &&
+          other.atualizadoPor == this.atualizadoPor &&
+          other.arquivadoEm == this.arquivadoEm &&
+          other.excluidoEm == this.excluidoEm &&
+          other.versao == this.versao &&
+          other.dispositivoOrigem == this.dispositivoOrigem &&
+          other.seqServidor == this.seqServidor &&
+          other.numero == this.numero &&
+          other.tipo == this.tipo &&
+          other.descricao == this.descricao &&
+          other.categoriaId == this.categoriaId &&
+          other.subcategoriaId == this.subcategoriaId &&
+          other.classificacao == this.classificacao &&
+          other.origem == this.origem &&
+          other.origemId == this.origemId &&
+          other.chaveOrigem == this.chaveOrigem &&
+          other.responsavelId == this.responsavelId &&
+          other.dataOperacao == this.dataOperacao &&
+          other.competencia == this.competencia &&
+          other.valorTotal == this.valorTotal &&
+          other.formaPagamentoId == this.formaPagamentoId &&
+          other.contaId == this.contaId &&
+          other.clienteId == this.clienteId &&
+          other.fornecedorId == this.fornecedorId &&
+          other.servicoId == this.servicoId &&
+          other.finalidade == this.finalidade &&
+          other.observacoes == this.observacoes &&
+          other.recorrenciaId == this.recorrenciaId &&
+          other.aprovacao == this.aprovacao &&
+          other.aprovadoPor == this.aprovadoPor &&
+          other.aprovadoEm == this.aprovadoEm &&
+          other.canceladoEm == this.canceladoEm &&
+          other.canceladoPor == this.canceladoPor &&
+          other.motivoCancelamento == this.motivoCancelamento);
+}
+
+class LancamentosCompanion extends UpdateCompanion<LancamentoRow> {
+  final Value<String> id;
+  final Value<DateTime> criadoEm;
+  final Value<String?> criadoPor;
+  final Value<DateTime> atualizadoEm;
+  final Value<String?> atualizadoPor;
+  final Value<DateTime?> arquivadoEm;
+  final Value<DateTime?> excluidoEm;
+  final Value<int> versao;
+  final Value<String?> dispositivoOrigem;
+  final Value<int?> seqServidor;
+  final Value<int?> numero;
+  final Value<String> tipo;
+  final Value<String> descricao;
+  final Value<String> categoriaId;
+  final Value<String?> subcategoriaId;
+  final Value<String?> classificacao;
+  final Value<String> origem;
+  final Value<String?> origemId;
+  final Value<String?> chaveOrigem;
+  final Value<String?> responsavelId;
+  final Value<DateTime> dataOperacao;
+  final Value<DateTime> competencia;
+  final Value<int> valorTotal;
+  final Value<String?> formaPagamentoId;
+  final Value<String?> contaId;
+  final Value<String?> clienteId;
+  final Value<String?> fornecedorId;
+  final Value<String?> servicoId;
+  final Value<String?> finalidade;
+  final Value<String?> observacoes;
+  final Value<String?> recorrenciaId;
+  final Value<String> aprovacao;
+  final Value<String?> aprovadoPor;
+  final Value<DateTime?> aprovadoEm;
+  final Value<DateTime?> canceladoEm;
+  final Value<String?> canceladoPor;
+  final Value<String?> motivoCancelamento;
+  final Value<int> rowid;
+  const LancamentosCompanion({
+    this.id = const Value.absent(),
+    this.criadoEm = const Value.absent(),
+    this.criadoPor = const Value.absent(),
+    this.atualizadoEm = const Value.absent(),
+    this.atualizadoPor = const Value.absent(),
+    this.arquivadoEm = const Value.absent(),
+    this.excluidoEm = const Value.absent(),
+    this.versao = const Value.absent(),
+    this.dispositivoOrigem = const Value.absent(),
+    this.seqServidor = const Value.absent(),
+    this.numero = const Value.absent(),
+    this.tipo = const Value.absent(),
+    this.descricao = const Value.absent(),
+    this.categoriaId = const Value.absent(),
+    this.subcategoriaId = const Value.absent(),
+    this.classificacao = const Value.absent(),
+    this.origem = const Value.absent(),
+    this.origemId = const Value.absent(),
+    this.chaveOrigem = const Value.absent(),
+    this.responsavelId = const Value.absent(),
+    this.dataOperacao = const Value.absent(),
+    this.competencia = const Value.absent(),
+    this.valorTotal = const Value.absent(),
+    this.formaPagamentoId = const Value.absent(),
+    this.contaId = const Value.absent(),
+    this.clienteId = const Value.absent(),
+    this.fornecedorId = const Value.absent(),
+    this.servicoId = const Value.absent(),
+    this.finalidade = const Value.absent(),
+    this.observacoes = const Value.absent(),
+    this.recorrenciaId = const Value.absent(),
+    this.aprovacao = const Value.absent(),
+    this.aprovadoPor = const Value.absent(),
+    this.aprovadoEm = const Value.absent(),
+    this.canceladoEm = const Value.absent(),
+    this.canceladoPor = const Value.absent(),
+    this.motivoCancelamento = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LancamentosCompanion.insert({
+    required String id,
+    required DateTime criadoEm,
+    this.criadoPor = const Value.absent(),
+    required DateTime atualizadoEm,
+    this.atualizadoPor = const Value.absent(),
+    this.arquivadoEm = const Value.absent(),
+    this.excluidoEm = const Value.absent(),
+    this.versao = const Value.absent(),
+    this.dispositivoOrigem = const Value.absent(),
+    this.seqServidor = const Value.absent(),
+    this.numero = const Value.absent(),
+    required String tipo,
+    required String descricao,
+    required String categoriaId,
+    this.subcategoriaId = const Value.absent(),
+    this.classificacao = const Value.absent(),
+    required String origem,
+    this.origemId = const Value.absent(),
+    this.chaveOrigem = const Value.absent(),
+    this.responsavelId = const Value.absent(),
+    required DateTime dataOperacao,
+    required DateTime competencia,
+    required int valorTotal,
+    this.formaPagamentoId = const Value.absent(),
+    this.contaId = const Value.absent(),
+    this.clienteId = const Value.absent(),
+    this.fornecedorId = const Value.absent(),
+    this.servicoId = const Value.absent(),
+    this.finalidade = const Value.absent(),
+    this.observacoes = const Value.absent(),
+    this.recorrenciaId = const Value.absent(),
+    this.aprovacao = const Value.absent(),
+    this.aprovadoPor = const Value.absent(),
+    this.aprovadoEm = const Value.absent(),
+    this.canceladoEm = const Value.absent(),
+    this.canceladoPor = const Value.absent(),
+    this.motivoCancelamento = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       criadoEm = Value(criadoEm),
+       atualizadoEm = Value(atualizadoEm),
+       tipo = Value(tipo),
+       descricao = Value(descricao),
+       categoriaId = Value(categoriaId),
+       origem = Value(origem),
+       dataOperacao = Value(dataOperacao),
+       competencia = Value(competencia),
+       valorTotal = Value(valorTotal);
+  static Insertable<LancamentoRow> custom({
+    Expression<String>? id,
+    Expression<DateTime>? criadoEm,
+    Expression<String>? criadoPor,
+    Expression<DateTime>? atualizadoEm,
+    Expression<String>? atualizadoPor,
+    Expression<DateTime>? arquivadoEm,
+    Expression<DateTime>? excluidoEm,
+    Expression<int>? versao,
+    Expression<String>? dispositivoOrigem,
+    Expression<int>? seqServidor,
+    Expression<int>? numero,
+    Expression<String>? tipo,
+    Expression<String>? descricao,
+    Expression<String>? categoriaId,
+    Expression<String>? subcategoriaId,
+    Expression<String>? classificacao,
+    Expression<String>? origem,
+    Expression<String>? origemId,
+    Expression<String>? chaveOrigem,
+    Expression<String>? responsavelId,
+    Expression<DateTime>? dataOperacao,
+    Expression<DateTime>? competencia,
+    Expression<int>? valorTotal,
+    Expression<String>? formaPagamentoId,
+    Expression<String>? contaId,
+    Expression<String>? clienteId,
+    Expression<String>? fornecedorId,
+    Expression<String>? servicoId,
+    Expression<String>? finalidade,
+    Expression<String>? observacoes,
+    Expression<String>? recorrenciaId,
+    Expression<String>? aprovacao,
+    Expression<String>? aprovadoPor,
+    Expression<DateTime>? aprovadoEm,
+    Expression<DateTime>? canceladoEm,
+    Expression<String>? canceladoPor,
+    Expression<String>? motivoCancelamento,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (criadoEm != null) 'criado_em': criadoEm,
+      if (criadoPor != null) 'criado_por': criadoPor,
+      if (atualizadoEm != null) 'atualizado_em': atualizadoEm,
+      if (atualizadoPor != null) 'atualizado_por': atualizadoPor,
+      if (arquivadoEm != null) 'arquivado_em': arquivadoEm,
+      if (excluidoEm != null) 'excluido_em': excluidoEm,
+      if (versao != null) 'versao': versao,
+      if (dispositivoOrigem != null) 'dispositivo_origem': dispositivoOrigem,
+      if (seqServidor != null) 'seq_servidor': seqServidor,
+      if (numero != null) 'numero': numero,
+      if (tipo != null) 'tipo': tipo,
+      if (descricao != null) 'descricao': descricao,
+      if (categoriaId != null) 'categoria_id': categoriaId,
+      if (subcategoriaId != null) 'subcategoria_id': subcategoriaId,
+      if (classificacao != null) 'classificacao': classificacao,
+      if (origem != null) 'origem': origem,
+      if (origemId != null) 'origem_id': origemId,
+      if (chaveOrigem != null) 'chave_origem': chaveOrigem,
+      if (responsavelId != null) 'responsavel_id': responsavelId,
+      if (dataOperacao != null) 'data_operacao': dataOperacao,
+      if (competencia != null) 'competencia': competencia,
+      if (valorTotal != null) 'valor_total': valorTotal,
+      if (formaPagamentoId != null) 'forma_pagamento_id': formaPagamentoId,
+      if (contaId != null) 'conta_id': contaId,
+      if (clienteId != null) 'cliente_id': clienteId,
+      if (fornecedorId != null) 'fornecedor_id': fornecedorId,
+      if (servicoId != null) 'servico_id': servicoId,
+      if (finalidade != null) 'finalidade': finalidade,
+      if (observacoes != null) 'observacoes': observacoes,
+      if (recorrenciaId != null) 'recorrencia_id': recorrenciaId,
+      if (aprovacao != null) 'aprovacao': aprovacao,
+      if (aprovadoPor != null) 'aprovado_por': aprovadoPor,
+      if (aprovadoEm != null) 'aprovado_em': aprovadoEm,
+      if (canceladoEm != null) 'cancelado_em': canceladoEm,
+      if (canceladoPor != null) 'cancelado_por': canceladoPor,
+      if (motivoCancelamento != null) 'motivo_cancelamento': motivoCancelamento,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LancamentosCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? criadoEm,
+    Value<String?>? criadoPor,
+    Value<DateTime>? atualizadoEm,
+    Value<String?>? atualizadoPor,
+    Value<DateTime?>? arquivadoEm,
+    Value<DateTime?>? excluidoEm,
+    Value<int>? versao,
+    Value<String?>? dispositivoOrigem,
+    Value<int?>? seqServidor,
+    Value<int?>? numero,
+    Value<String>? tipo,
+    Value<String>? descricao,
+    Value<String>? categoriaId,
+    Value<String?>? subcategoriaId,
+    Value<String?>? classificacao,
+    Value<String>? origem,
+    Value<String?>? origemId,
+    Value<String?>? chaveOrigem,
+    Value<String?>? responsavelId,
+    Value<DateTime>? dataOperacao,
+    Value<DateTime>? competencia,
+    Value<int>? valorTotal,
+    Value<String?>? formaPagamentoId,
+    Value<String?>? contaId,
+    Value<String?>? clienteId,
+    Value<String?>? fornecedorId,
+    Value<String?>? servicoId,
+    Value<String?>? finalidade,
+    Value<String?>? observacoes,
+    Value<String?>? recorrenciaId,
+    Value<String>? aprovacao,
+    Value<String?>? aprovadoPor,
+    Value<DateTime?>? aprovadoEm,
+    Value<DateTime?>? canceladoEm,
+    Value<String?>? canceladoPor,
+    Value<String?>? motivoCancelamento,
+    Value<int>? rowid,
+  }) {
+    return LancamentosCompanion(
+      id: id ?? this.id,
+      criadoEm: criadoEm ?? this.criadoEm,
+      criadoPor: criadoPor ?? this.criadoPor,
+      atualizadoEm: atualizadoEm ?? this.atualizadoEm,
+      atualizadoPor: atualizadoPor ?? this.atualizadoPor,
+      arquivadoEm: arquivadoEm ?? this.arquivadoEm,
+      excluidoEm: excluidoEm ?? this.excluidoEm,
+      versao: versao ?? this.versao,
+      dispositivoOrigem: dispositivoOrigem ?? this.dispositivoOrigem,
+      seqServidor: seqServidor ?? this.seqServidor,
+      numero: numero ?? this.numero,
+      tipo: tipo ?? this.tipo,
+      descricao: descricao ?? this.descricao,
+      categoriaId: categoriaId ?? this.categoriaId,
+      subcategoriaId: subcategoriaId ?? this.subcategoriaId,
+      classificacao: classificacao ?? this.classificacao,
+      origem: origem ?? this.origem,
+      origemId: origemId ?? this.origemId,
+      chaveOrigem: chaveOrigem ?? this.chaveOrigem,
+      responsavelId: responsavelId ?? this.responsavelId,
+      dataOperacao: dataOperacao ?? this.dataOperacao,
+      competencia: competencia ?? this.competencia,
+      valorTotal: valorTotal ?? this.valorTotal,
+      formaPagamentoId: formaPagamentoId ?? this.formaPagamentoId,
+      contaId: contaId ?? this.contaId,
+      clienteId: clienteId ?? this.clienteId,
+      fornecedorId: fornecedorId ?? this.fornecedorId,
+      servicoId: servicoId ?? this.servicoId,
+      finalidade: finalidade ?? this.finalidade,
+      observacoes: observacoes ?? this.observacoes,
+      recorrenciaId: recorrenciaId ?? this.recorrenciaId,
+      aprovacao: aprovacao ?? this.aprovacao,
+      aprovadoPor: aprovadoPor ?? this.aprovadoPor,
+      aprovadoEm: aprovadoEm ?? this.aprovadoEm,
+      canceladoEm: canceladoEm ?? this.canceladoEm,
+      canceladoPor: canceladoPor ?? this.canceladoPor,
+      motivoCancelamento: motivoCancelamento ?? this.motivoCancelamento,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (criadoEm.present) {
+      map['criado_em'] = Variable<DateTime>(criadoEm.value);
+    }
+    if (criadoPor.present) {
+      map['criado_por'] = Variable<String>(criadoPor.value);
+    }
+    if (atualizadoEm.present) {
+      map['atualizado_em'] = Variable<DateTime>(atualizadoEm.value);
+    }
+    if (atualizadoPor.present) {
+      map['atualizado_por'] = Variable<String>(atualizadoPor.value);
+    }
+    if (arquivadoEm.present) {
+      map['arquivado_em'] = Variable<DateTime>(arquivadoEm.value);
+    }
+    if (excluidoEm.present) {
+      map['excluido_em'] = Variable<DateTime>(excluidoEm.value);
+    }
+    if (versao.present) {
+      map['versao'] = Variable<int>(versao.value);
+    }
+    if (dispositivoOrigem.present) {
+      map['dispositivo_origem'] = Variable<String>(dispositivoOrigem.value);
+    }
+    if (seqServidor.present) {
+      map['seq_servidor'] = Variable<int>(seqServidor.value);
+    }
+    if (numero.present) {
+      map['numero'] = Variable<int>(numero.value);
+    }
+    if (tipo.present) {
+      map['tipo'] = Variable<String>(tipo.value);
+    }
+    if (descricao.present) {
+      map['descricao'] = Variable<String>(descricao.value);
+    }
+    if (categoriaId.present) {
+      map['categoria_id'] = Variable<String>(categoriaId.value);
+    }
+    if (subcategoriaId.present) {
+      map['subcategoria_id'] = Variable<String>(subcategoriaId.value);
+    }
+    if (classificacao.present) {
+      map['classificacao'] = Variable<String>(classificacao.value);
+    }
+    if (origem.present) {
+      map['origem'] = Variable<String>(origem.value);
+    }
+    if (origemId.present) {
+      map['origem_id'] = Variable<String>(origemId.value);
+    }
+    if (chaveOrigem.present) {
+      map['chave_origem'] = Variable<String>(chaveOrigem.value);
+    }
+    if (responsavelId.present) {
+      map['responsavel_id'] = Variable<String>(responsavelId.value);
+    }
+    if (dataOperacao.present) {
+      map['data_operacao'] = Variable<DateTime>(dataOperacao.value);
+    }
+    if (competencia.present) {
+      map['competencia'] = Variable<DateTime>(competencia.value);
+    }
+    if (valorTotal.present) {
+      map['valor_total'] = Variable<int>(valorTotal.value);
+    }
+    if (formaPagamentoId.present) {
+      map['forma_pagamento_id'] = Variable<String>(formaPagamentoId.value);
+    }
+    if (contaId.present) {
+      map['conta_id'] = Variable<String>(contaId.value);
+    }
+    if (clienteId.present) {
+      map['cliente_id'] = Variable<String>(clienteId.value);
+    }
+    if (fornecedorId.present) {
+      map['fornecedor_id'] = Variable<String>(fornecedorId.value);
+    }
+    if (servicoId.present) {
+      map['servico_id'] = Variable<String>(servicoId.value);
+    }
+    if (finalidade.present) {
+      map['finalidade'] = Variable<String>(finalidade.value);
+    }
+    if (observacoes.present) {
+      map['observacoes'] = Variable<String>(observacoes.value);
+    }
+    if (recorrenciaId.present) {
+      map['recorrencia_id'] = Variable<String>(recorrenciaId.value);
+    }
+    if (aprovacao.present) {
+      map['aprovacao'] = Variable<String>(aprovacao.value);
+    }
+    if (aprovadoPor.present) {
+      map['aprovado_por'] = Variable<String>(aprovadoPor.value);
+    }
+    if (aprovadoEm.present) {
+      map['aprovado_em'] = Variable<DateTime>(aprovadoEm.value);
+    }
+    if (canceladoEm.present) {
+      map['cancelado_em'] = Variable<DateTime>(canceladoEm.value);
+    }
+    if (canceladoPor.present) {
+      map['cancelado_por'] = Variable<String>(canceladoPor.value);
+    }
+    if (motivoCancelamento.present) {
+      map['motivo_cancelamento'] = Variable<String>(motivoCancelamento.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LancamentosCompanion(')
+          ..write('id: $id, ')
+          ..write('criadoEm: $criadoEm, ')
+          ..write('criadoPor: $criadoPor, ')
+          ..write('atualizadoEm: $atualizadoEm, ')
+          ..write('atualizadoPor: $atualizadoPor, ')
+          ..write('arquivadoEm: $arquivadoEm, ')
+          ..write('excluidoEm: $excluidoEm, ')
+          ..write('versao: $versao, ')
+          ..write('dispositivoOrigem: $dispositivoOrigem, ')
+          ..write('seqServidor: $seqServidor, ')
+          ..write('numero: $numero, ')
+          ..write('tipo: $tipo, ')
+          ..write('descricao: $descricao, ')
+          ..write('categoriaId: $categoriaId, ')
+          ..write('subcategoriaId: $subcategoriaId, ')
+          ..write('classificacao: $classificacao, ')
+          ..write('origem: $origem, ')
+          ..write('origemId: $origemId, ')
+          ..write('chaveOrigem: $chaveOrigem, ')
+          ..write('responsavelId: $responsavelId, ')
+          ..write('dataOperacao: $dataOperacao, ')
+          ..write('competencia: $competencia, ')
+          ..write('valorTotal: $valorTotal, ')
+          ..write('formaPagamentoId: $formaPagamentoId, ')
+          ..write('contaId: $contaId, ')
+          ..write('clienteId: $clienteId, ')
+          ..write('fornecedorId: $fornecedorId, ')
+          ..write('servicoId: $servicoId, ')
+          ..write('finalidade: $finalidade, ')
+          ..write('observacoes: $observacoes, ')
+          ..write('recorrenciaId: $recorrenciaId, ')
+          ..write('aprovacao: $aprovacao, ')
+          ..write('aprovadoPor: $aprovadoPor, ')
+          ..write('aprovadoEm: $aprovadoEm, ')
+          ..write('canceladoEm: $canceladoEm, ')
+          ..write('canceladoPor: $canceladoPor, ')
+          ..write('motivoCancelamento: $motivoCancelamento, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LancamentoParcelasTable extends LancamentoParcelas
+    with TableInfo<$LancamentoParcelasTable, ParcelaRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LancamentoParcelasTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 36,
+      maxTextLength: 36,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _criadoEmMeta = const VerificationMeta(
+    'criadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> criadoEm = GeneratedColumn<DateTime>(
+    'criado_em',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _criadoPorMeta = const VerificationMeta(
+    'criadoPor',
+  );
+  @override
+  late final GeneratedColumn<String> criadoPor = GeneratedColumn<String>(
+    'criado_por',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _atualizadoEmMeta = const VerificationMeta(
+    'atualizadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> atualizadoEm = GeneratedColumn<DateTime>(
+    'atualizado_em',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _atualizadoPorMeta = const VerificationMeta(
+    'atualizadoPor',
+  );
+  @override
+  late final GeneratedColumn<String> atualizadoPor = GeneratedColumn<String>(
+    'atualizado_por',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _arquivadoEmMeta = const VerificationMeta(
+    'arquivadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> arquivadoEm = GeneratedColumn<DateTime>(
+    'arquivado_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _excluidoEmMeta = const VerificationMeta(
+    'excluidoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> excluidoEm = GeneratedColumn<DateTime>(
+    'excluido_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _versaoMeta = const VerificationMeta('versao');
+  @override
+  late final GeneratedColumn<int> versao = GeneratedColumn<int>(
+    'versao',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _dispositivoOrigemMeta = const VerificationMeta(
+    'dispositivoOrigem',
+  );
+  @override
+  late final GeneratedColumn<String> dispositivoOrigem =
+      GeneratedColumn<String>(
+        'dispositivo_origem',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _seqServidorMeta = const VerificationMeta(
+    'seqServidor',
+  );
+  @override
+  late final GeneratedColumn<int> seqServidor = GeneratedColumn<int>(
+    'seq_servidor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lancamentoIdMeta = const VerificationMeta(
+    'lancamentoId',
+  );
+  @override
+  late final GeneratedColumn<String> lancamentoId = GeneratedColumn<String>(
+    'lancamento_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES lancamentos (id)',
+    ),
+  );
+  static const VerificationMeta _numeroMeta = const VerificationMeta('numero');
+  @override
+  late final GeneratedColumn<int> numero = GeneratedColumn<int>(
+    'numero',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _totalParcelasMeta = const VerificationMeta(
+    'totalParcelas',
+  );
+  @override
+  late final GeneratedColumn<int> totalParcelas = GeneratedColumn<int>(
+    'total_parcelas',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valorMeta = const VerificationMeta('valor');
+  @override
+  late final GeneratedColumn<int> valor = GeneratedColumn<int>(
+    'valor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _competenciaMeta = const VerificationMeta(
+    'competencia',
+  );
+  @override
+  late final GeneratedColumn<DateTime> competencia = GeneratedColumn<DateTime>(
+    'competencia',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _vencimentoMeta = const VerificationMeta(
+    'vencimento',
+  );
+  @override
+  late final GeneratedColumn<DateTime> vencimento = GeneratedColumn<DateTime>(
+    'vencimento',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valorPagoMeta = const VerificationMeta(
+    'valorPago',
+  );
+  @override
+  late final GeneratedColumn<int> valorPago = GeneratedColumn<int>(
+    'valor_pago',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _situacaoMeta = const VerificationMeta(
+    'situacao',
+  );
+  @override
+  late final GeneratedColumn<String> situacao = GeneratedColumn<String>(
+    'situacao',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('PENDENTE'),
+  );
+  static const VerificationMeta _quitadaEmMeta = const VerificationMeta(
+    'quitadaEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> quitadaEm = GeneratedColumn<DateTime>(
+    'quitada_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    criadoEm,
+    criadoPor,
+    atualizadoEm,
+    atualizadoPor,
+    arquivadoEm,
+    excluidoEm,
+    versao,
+    dispositivoOrigem,
+    seqServidor,
+    lancamentoId,
+    numero,
+    totalParcelas,
+    valor,
+    competencia,
+    vencimento,
+    valorPago,
+    situacao,
+    quitadaEm,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'lancamento_parcelas';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ParcelaRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('criado_em')) {
+      context.handle(
+        _criadoEmMeta,
+        criadoEm.isAcceptableOrUnknown(data['criado_em']!, _criadoEmMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_criadoEmMeta);
+    }
+    if (data.containsKey('criado_por')) {
+      context.handle(
+        _criadoPorMeta,
+        criadoPor.isAcceptableOrUnknown(data['criado_por']!, _criadoPorMeta),
+      );
+    }
+    if (data.containsKey('atualizado_em')) {
+      context.handle(
+        _atualizadoEmMeta,
+        atualizadoEm.isAcceptableOrUnknown(
+          data['atualizado_em']!,
+          _atualizadoEmMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_atualizadoEmMeta);
+    }
+    if (data.containsKey('atualizado_por')) {
+      context.handle(
+        _atualizadoPorMeta,
+        atualizadoPor.isAcceptableOrUnknown(
+          data['atualizado_por']!,
+          _atualizadoPorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('arquivado_em')) {
+      context.handle(
+        _arquivadoEmMeta,
+        arquivadoEm.isAcceptableOrUnknown(
+          data['arquivado_em']!,
+          _arquivadoEmMeta,
+        ),
+      );
+    }
+    if (data.containsKey('excluido_em')) {
+      context.handle(
+        _excluidoEmMeta,
+        excluidoEm.isAcceptableOrUnknown(data['excluido_em']!, _excluidoEmMeta),
+      );
+    }
+    if (data.containsKey('versao')) {
+      context.handle(
+        _versaoMeta,
+        versao.isAcceptableOrUnknown(data['versao']!, _versaoMeta),
+      );
+    }
+    if (data.containsKey('dispositivo_origem')) {
+      context.handle(
+        _dispositivoOrigemMeta,
+        dispositivoOrigem.isAcceptableOrUnknown(
+          data['dispositivo_origem']!,
+          _dispositivoOrigemMeta,
+        ),
+      );
+    }
+    if (data.containsKey('seq_servidor')) {
+      context.handle(
+        _seqServidorMeta,
+        seqServidor.isAcceptableOrUnknown(
+          data['seq_servidor']!,
+          _seqServidorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('lancamento_id')) {
+      context.handle(
+        _lancamentoIdMeta,
+        lancamentoId.isAcceptableOrUnknown(
+          data['lancamento_id']!,
+          _lancamentoIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_lancamentoIdMeta);
+    }
+    if (data.containsKey('numero')) {
+      context.handle(
+        _numeroMeta,
+        numero.isAcceptableOrUnknown(data['numero']!, _numeroMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_numeroMeta);
+    }
+    if (data.containsKey('total_parcelas')) {
+      context.handle(
+        _totalParcelasMeta,
+        totalParcelas.isAcceptableOrUnknown(
+          data['total_parcelas']!,
+          _totalParcelasMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_totalParcelasMeta);
+    }
+    if (data.containsKey('valor')) {
+      context.handle(
+        _valorMeta,
+        valor.isAcceptableOrUnknown(data['valor']!, _valorMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valorMeta);
+    }
+    if (data.containsKey('competencia')) {
+      context.handle(
+        _competenciaMeta,
+        competencia.isAcceptableOrUnknown(
+          data['competencia']!,
+          _competenciaMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_competenciaMeta);
+    }
+    if (data.containsKey('vencimento')) {
+      context.handle(
+        _vencimentoMeta,
+        vencimento.isAcceptableOrUnknown(data['vencimento']!, _vencimentoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_vencimentoMeta);
+    }
+    if (data.containsKey('valor_pago')) {
+      context.handle(
+        _valorPagoMeta,
+        valorPago.isAcceptableOrUnknown(data['valor_pago']!, _valorPagoMeta),
+      );
+    }
+    if (data.containsKey('situacao')) {
+      context.handle(
+        _situacaoMeta,
+        situacao.isAcceptableOrUnknown(data['situacao']!, _situacaoMeta),
+      );
+    }
+    if (data.containsKey('quitada_em')) {
+      context.handle(
+        _quitadaEmMeta,
+        quitadaEm.isAcceptableOrUnknown(data['quitada_em']!, _quitadaEmMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ParcelaRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ParcelaRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      criadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}criado_em'],
+      )!,
+      criadoPor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}criado_por'],
+      ),
+      atualizadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}atualizado_em'],
+      )!,
+      atualizadoPor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}atualizado_por'],
+      ),
+      arquivadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}arquivado_em'],
+      ),
+      excluidoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}excluido_em'],
+      ),
+      versao: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}versao'],
+      )!,
+      dispositivoOrigem: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dispositivo_origem'],
+      ),
+      seqServidor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seq_servidor'],
+      ),
+      lancamentoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lancamento_id'],
+      )!,
+      numero: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}numero'],
+      )!,
+      totalParcelas: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_parcelas'],
+      )!,
+      valor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}valor'],
+      )!,
+      competencia: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}competencia'],
+      )!,
+      vencimento: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}vencimento'],
+      )!,
+      valorPago: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}valor_pago'],
+      )!,
+      situacao: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}situacao'],
+      )!,
+      quitadaEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}quitada_em'],
+      ),
+    );
+  }
+
+  @override
+  $LancamentoParcelasTable createAlias(String alias) {
+    return $LancamentoParcelasTable(attachedDatabase, alias);
+  }
+}
+
+class ParcelaRow extends DataClass implements Insertable<ParcelaRow> {
+  /// Identificador universal (UUID v7) gerado onde o registro nasce.
+  final String id;
+  final DateTime criadoEm;
+  final String? criadoPor;
+  final DateTime atualizadoEm;
+  final String? atualizadoPor;
+
+  /// Registro arquivado continua existindo e pode ser restaurado.
+  final DateTime? arquivadoEm;
+
+  /// Exclusão lógica (lápide) — usada pela sincronização e auditoria.
+  final DateTime? excluidoEm;
+
+  /// Incrementada a cada alteração; base da detecção de conflitos.
+  final int versao;
+
+  /// Dispositivo onde o registro foi criado.
+  final String? dispositivoOrigem;
+
+  /// Ordem de gravação no banco central (preenchida pelo PC).
+  final int? seqServidor;
+  final String lancamentoId;
+  final int numero;
+  final int totalParcelas;
+
+  /// Valor da parcela em centavos.
+  final int valor;
+
+  /// Mês de competência da parcela (dia 1).
+  final DateTime competencia;
+  final DateTime vencimento;
+
+  /// Soma das baixas válidas (centavos), atualizada a cada baixa/estorno.
+  final int valorPago;
+
+  /// `PENDENTE`, `PARCIAL` ou `PAGO` (recebido, nas receitas).
+  final String situacao;
+
+  /// Data do último pagamento/recebimento (quando quitada).
+  final DateTime? quitadaEm;
+  const ParcelaRow({
+    required this.id,
+    required this.criadoEm,
+    this.criadoPor,
+    required this.atualizadoEm,
+    this.atualizadoPor,
+    this.arquivadoEm,
+    this.excluidoEm,
+    required this.versao,
+    this.dispositivoOrigem,
+    this.seqServidor,
+    required this.lancamentoId,
+    required this.numero,
+    required this.totalParcelas,
+    required this.valor,
+    required this.competencia,
+    required this.vencimento,
+    required this.valorPago,
+    required this.situacao,
+    this.quitadaEm,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['criado_em'] = Variable<DateTime>(criadoEm);
+    if (!nullToAbsent || criadoPor != null) {
+      map['criado_por'] = Variable<String>(criadoPor);
+    }
+    map['atualizado_em'] = Variable<DateTime>(atualizadoEm);
+    if (!nullToAbsent || atualizadoPor != null) {
+      map['atualizado_por'] = Variable<String>(atualizadoPor);
+    }
+    if (!nullToAbsent || arquivadoEm != null) {
+      map['arquivado_em'] = Variable<DateTime>(arquivadoEm);
+    }
+    if (!nullToAbsent || excluidoEm != null) {
+      map['excluido_em'] = Variable<DateTime>(excluidoEm);
+    }
+    map['versao'] = Variable<int>(versao);
+    if (!nullToAbsent || dispositivoOrigem != null) {
+      map['dispositivo_origem'] = Variable<String>(dispositivoOrigem);
+    }
+    if (!nullToAbsent || seqServidor != null) {
+      map['seq_servidor'] = Variable<int>(seqServidor);
+    }
+    map['lancamento_id'] = Variable<String>(lancamentoId);
+    map['numero'] = Variable<int>(numero);
+    map['total_parcelas'] = Variable<int>(totalParcelas);
+    map['valor'] = Variable<int>(valor);
+    map['competencia'] = Variable<DateTime>(competencia);
+    map['vencimento'] = Variable<DateTime>(vencimento);
+    map['valor_pago'] = Variable<int>(valorPago);
+    map['situacao'] = Variable<String>(situacao);
+    if (!nullToAbsent || quitadaEm != null) {
+      map['quitada_em'] = Variable<DateTime>(quitadaEm);
+    }
+    return map;
+  }
+
+  LancamentoParcelasCompanion toCompanion(bool nullToAbsent) {
+    return LancamentoParcelasCompanion(
+      id: Value(id),
+      criadoEm: Value(criadoEm),
+      criadoPor: criadoPor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(criadoPor),
+      atualizadoEm: Value(atualizadoEm),
+      atualizadoPor: atualizadoPor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(atualizadoPor),
+      arquivadoEm: arquivadoEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(arquivadoEm),
+      excluidoEm: excluidoEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(excluidoEm),
+      versao: Value(versao),
+      dispositivoOrigem: dispositivoOrigem == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dispositivoOrigem),
+      seqServidor: seqServidor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(seqServidor),
+      lancamentoId: Value(lancamentoId),
+      numero: Value(numero),
+      totalParcelas: Value(totalParcelas),
+      valor: Value(valor),
+      competencia: Value(competencia),
+      vencimento: Value(vencimento),
+      valorPago: Value(valorPago),
+      situacao: Value(situacao),
+      quitadaEm: quitadaEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(quitadaEm),
+    );
+  }
+
+  factory ParcelaRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ParcelaRow(
+      id: serializer.fromJson<String>(json['id']),
+      criadoEm: serializer.fromJson<DateTime>(json['criadoEm']),
+      criadoPor: serializer.fromJson<String?>(json['criadoPor']),
+      atualizadoEm: serializer.fromJson<DateTime>(json['atualizadoEm']),
+      atualizadoPor: serializer.fromJson<String?>(json['atualizadoPor']),
+      arquivadoEm: serializer.fromJson<DateTime?>(json['arquivadoEm']),
+      excluidoEm: serializer.fromJson<DateTime?>(json['excluidoEm']),
+      versao: serializer.fromJson<int>(json['versao']),
+      dispositivoOrigem: serializer.fromJson<String?>(
+        json['dispositivoOrigem'],
+      ),
+      seqServidor: serializer.fromJson<int?>(json['seqServidor']),
+      lancamentoId: serializer.fromJson<String>(json['lancamentoId']),
+      numero: serializer.fromJson<int>(json['numero']),
+      totalParcelas: serializer.fromJson<int>(json['totalParcelas']),
+      valor: serializer.fromJson<int>(json['valor']),
+      competencia: serializer.fromJson<DateTime>(json['competencia']),
+      vencimento: serializer.fromJson<DateTime>(json['vencimento']),
+      valorPago: serializer.fromJson<int>(json['valorPago']),
+      situacao: serializer.fromJson<String>(json['situacao']),
+      quitadaEm: serializer.fromJson<DateTime?>(json['quitadaEm']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'criadoEm': serializer.toJson<DateTime>(criadoEm),
+      'criadoPor': serializer.toJson<String?>(criadoPor),
+      'atualizadoEm': serializer.toJson<DateTime>(atualizadoEm),
+      'atualizadoPor': serializer.toJson<String?>(atualizadoPor),
+      'arquivadoEm': serializer.toJson<DateTime?>(arquivadoEm),
+      'excluidoEm': serializer.toJson<DateTime?>(excluidoEm),
+      'versao': serializer.toJson<int>(versao),
+      'dispositivoOrigem': serializer.toJson<String?>(dispositivoOrigem),
+      'seqServidor': serializer.toJson<int?>(seqServidor),
+      'lancamentoId': serializer.toJson<String>(lancamentoId),
+      'numero': serializer.toJson<int>(numero),
+      'totalParcelas': serializer.toJson<int>(totalParcelas),
+      'valor': serializer.toJson<int>(valor),
+      'competencia': serializer.toJson<DateTime>(competencia),
+      'vencimento': serializer.toJson<DateTime>(vencimento),
+      'valorPago': serializer.toJson<int>(valorPago),
+      'situacao': serializer.toJson<String>(situacao),
+      'quitadaEm': serializer.toJson<DateTime?>(quitadaEm),
+    };
+  }
+
+  ParcelaRow copyWith({
+    String? id,
+    DateTime? criadoEm,
+    Value<String?> criadoPor = const Value.absent(),
+    DateTime? atualizadoEm,
+    Value<String?> atualizadoPor = const Value.absent(),
+    Value<DateTime?> arquivadoEm = const Value.absent(),
+    Value<DateTime?> excluidoEm = const Value.absent(),
+    int? versao,
+    Value<String?> dispositivoOrigem = const Value.absent(),
+    Value<int?> seqServidor = const Value.absent(),
+    String? lancamentoId,
+    int? numero,
+    int? totalParcelas,
+    int? valor,
+    DateTime? competencia,
+    DateTime? vencimento,
+    int? valorPago,
+    String? situacao,
+    Value<DateTime?> quitadaEm = const Value.absent(),
+  }) => ParcelaRow(
+    id: id ?? this.id,
+    criadoEm: criadoEm ?? this.criadoEm,
+    criadoPor: criadoPor.present ? criadoPor.value : this.criadoPor,
+    atualizadoEm: atualizadoEm ?? this.atualizadoEm,
+    atualizadoPor: atualizadoPor.present
+        ? atualizadoPor.value
+        : this.atualizadoPor,
+    arquivadoEm: arquivadoEm.present ? arquivadoEm.value : this.arquivadoEm,
+    excluidoEm: excluidoEm.present ? excluidoEm.value : this.excluidoEm,
+    versao: versao ?? this.versao,
+    dispositivoOrigem: dispositivoOrigem.present
+        ? dispositivoOrigem.value
+        : this.dispositivoOrigem,
+    seqServidor: seqServidor.present ? seqServidor.value : this.seqServidor,
+    lancamentoId: lancamentoId ?? this.lancamentoId,
+    numero: numero ?? this.numero,
+    totalParcelas: totalParcelas ?? this.totalParcelas,
+    valor: valor ?? this.valor,
+    competencia: competencia ?? this.competencia,
+    vencimento: vencimento ?? this.vencimento,
+    valorPago: valorPago ?? this.valorPago,
+    situacao: situacao ?? this.situacao,
+    quitadaEm: quitadaEm.present ? quitadaEm.value : this.quitadaEm,
+  );
+  ParcelaRow copyWithCompanion(LancamentoParcelasCompanion data) {
+    return ParcelaRow(
+      id: data.id.present ? data.id.value : this.id,
+      criadoEm: data.criadoEm.present ? data.criadoEm.value : this.criadoEm,
+      criadoPor: data.criadoPor.present ? data.criadoPor.value : this.criadoPor,
+      atualizadoEm: data.atualizadoEm.present
+          ? data.atualizadoEm.value
+          : this.atualizadoEm,
+      atualizadoPor: data.atualizadoPor.present
+          ? data.atualizadoPor.value
+          : this.atualizadoPor,
+      arquivadoEm: data.arquivadoEm.present
+          ? data.arquivadoEm.value
+          : this.arquivadoEm,
+      excluidoEm: data.excluidoEm.present
+          ? data.excluidoEm.value
+          : this.excluidoEm,
+      versao: data.versao.present ? data.versao.value : this.versao,
+      dispositivoOrigem: data.dispositivoOrigem.present
+          ? data.dispositivoOrigem.value
+          : this.dispositivoOrigem,
+      seqServidor: data.seqServidor.present
+          ? data.seqServidor.value
+          : this.seqServidor,
+      lancamentoId: data.lancamentoId.present
+          ? data.lancamentoId.value
+          : this.lancamentoId,
+      numero: data.numero.present ? data.numero.value : this.numero,
+      totalParcelas: data.totalParcelas.present
+          ? data.totalParcelas.value
+          : this.totalParcelas,
+      valor: data.valor.present ? data.valor.value : this.valor,
+      competencia: data.competencia.present
+          ? data.competencia.value
+          : this.competencia,
+      vencimento: data.vencimento.present
+          ? data.vencimento.value
+          : this.vencimento,
+      valorPago: data.valorPago.present ? data.valorPago.value : this.valorPago,
+      situacao: data.situacao.present ? data.situacao.value : this.situacao,
+      quitadaEm: data.quitadaEm.present ? data.quitadaEm.value : this.quitadaEm,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ParcelaRow(')
+          ..write('id: $id, ')
+          ..write('criadoEm: $criadoEm, ')
+          ..write('criadoPor: $criadoPor, ')
+          ..write('atualizadoEm: $atualizadoEm, ')
+          ..write('atualizadoPor: $atualizadoPor, ')
+          ..write('arquivadoEm: $arquivadoEm, ')
+          ..write('excluidoEm: $excluidoEm, ')
+          ..write('versao: $versao, ')
+          ..write('dispositivoOrigem: $dispositivoOrigem, ')
+          ..write('seqServidor: $seqServidor, ')
+          ..write('lancamentoId: $lancamentoId, ')
+          ..write('numero: $numero, ')
+          ..write('totalParcelas: $totalParcelas, ')
+          ..write('valor: $valor, ')
+          ..write('competencia: $competencia, ')
+          ..write('vencimento: $vencimento, ')
+          ..write('valorPago: $valorPago, ')
+          ..write('situacao: $situacao, ')
+          ..write('quitadaEm: $quitadaEm')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    criadoEm,
+    criadoPor,
+    atualizadoEm,
+    atualizadoPor,
+    arquivadoEm,
+    excluidoEm,
+    versao,
+    dispositivoOrigem,
+    seqServidor,
+    lancamentoId,
+    numero,
+    totalParcelas,
+    valor,
+    competencia,
+    vencimento,
+    valorPago,
+    situacao,
+    quitadaEm,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ParcelaRow &&
+          other.id == this.id &&
+          other.criadoEm == this.criadoEm &&
+          other.criadoPor == this.criadoPor &&
+          other.atualizadoEm == this.atualizadoEm &&
+          other.atualizadoPor == this.atualizadoPor &&
+          other.arquivadoEm == this.arquivadoEm &&
+          other.excluidoEm == this.excluidoEm &&
+          other.versao == this.versao &&
+          other.dispositivoOrigem == this.dispositivoOrigem &&
+          other.seqServidor == this.seqServidor &&
+          other.lancamentoId == this.lancamentoId &&
+          other.numero == this.numero &&
+          other.totalParcelas == this.totalParcelas &&
+          other.valor == this.valor &&
+          other.competencia == this.competencia &&
+          other.vencimento == this.vencimento &&
+          other.valorPago == this.valorPago &&
+          other.situacao == this.situacao &&
+          other.quitadaEm == this.quitadaEm);
+}
+
+class LancamentoParcelasCompanion extends UpdateCompanion<ParcelaRow> {
+  final Value<String> id;
+  final Value<DateTime> criadoEm;
+  final Value<String?> criadoPor;
+  final Value<DateTime> atualizadoEm;
+  final Value<String?> atualizadoPor;
+  final Value<DateTime?> arquivadoEm;
+  final Value<DateTime?> excluidoEm;
+  final Value<int> versao;
+  final Value<String?> dispositivoOrigem;
+  final Value<int?> seqServidor;
+  final Value<String> lancamentoId;
+  final Value<int> numero;
+  final Value<int> totalParcelas;
+  final Value<int> valor;
+  final Value<DateTime> competencia;
+  final Value<DateTime> vencimento;
+  final Value<int> valorPago;
+  final Value<String> situacao;
+  final Value<DateTime?> quitadaEm;
+  final Value<int> rowid;
+  const LancamentoParcelasCompanion({
+    this.id = const Value.absent(),
+    this.criadoEm = const Value.absent(),
+    this.criadoPor = const Value.absent(),
+    this.atualizadoEm = const Value.absent(),
+    this.atualizadoPor = const Value.absent(),
+    this.arquivadoEm = const Value.absent(),
+    this.excluidoEm = const Value.absent(),
+    this.versao = const Value.absent(),
+    this.dispositivoOrigem = const Value.absent(),
+    this.seqServidor = const Value.absent(),
+    this.lancamentoId = const Value.absent(),
+    this.numero = const Value.absent(),
+    this.totalParcelas = const Value.absent(),
+    this.valor = const Value.absent(),
+    this.competencia = const Value.absent(),
+    this.vencimento = const Value.absent(),
+    this.valorPago = const Value.absent(),
+    this.situacao = const Value.absent(),
+    this.quitadaEm = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LancamentoParcelasCompanion.insert({
+    required String id,
+    required DateTime criadoEm,
+    this.criadoPor = const Value.absent(),
+    required DateTime atualizadoEm,
+    this.atualizadoPor = const Value.absent(),
+    this.arquivadoEm = const Value.absent(),
+    this.excluidoEm = const Value.absent(),
+    this.versao = const Value.absent(),
+    this.dispositivoOrigem = const Value.absent(),
+    this.seqServidor = const Value.absent(),
+    required String lancamentoId,
+    required int numero,
+    required int totalParcelas,
+    required int valor,
+    required DateTime competencia,
+    required DateTime vencimento,
+    this.valorPago = const Value.absent(),
+    this.situacao = const Value.absent(),
+    this.quitadaEm = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       criadoEm = Value(criadoEm),
+       atualizadoEm = Value(atualizadoEm),
+       lancamentoId = Value(lancamentoId),
+       numero = Value(numero),
+       totalParcelas = Value(totalParcelas),
+       valor = Value(valor),
+       competencia = Value(competencia),
+       vencimento = Value(vencimento);
+  static Insertable<ParcelaRow> custom({
+    Expression<String>? id,
+    Expression<DateTime>? criadoEm,
+    Expression<String>? criadoPor,
+    Expression<DateTime>? atualizadoEm,
+    Expression<String>? atualizadoPor,
+    Expression<DateTime>? arquivadoEm,
+    Expression<DateTime>? excluidoEm,
+    Expression<int>? versao,
+    Expression<String>? dispositivoOrigem,
+    Expression<int>? seqServidor,
+    Expression<String>? lancamentoId,
+    Expression<int>? numero,
+    Expression<int>? totalParcelas,
+    Expression<int>? valor,
+    Expression<DateTime>? competencia,
+    Expression<DateTime>? vencimento,
+    Expression<int>? valorPago,
+    Expression<String>? situacao,
+    Expression<DateTime>? quitadaEm,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (criadoEm != null) 'criado_em': criadoEm,
+      if (criadoPor != null) 'criado_por': criadoPor,
+      if (atualizadoEm != null) 'atualizado_em': atualizadoEm,
+      if (atualizadoPor != null) 'atualizado_por': atualizadoPor,
+      if (arquivadoEm != null) 'arquivado_em': arquivadoEm,
+      if (excluidoEm != null) 'excluido_em': excluidoEm,
+      if (versao != null) 'versao': versao,
+      if (dispositivoOrigem != null) 'dispositivo_origem': dispositivoOrigem,
+      if (seqServidor != null) 'seq_servidor': seqServidor,
+      if (lancamentoId != null) 'lancamento_id': lancamentoId,
+      if (numero != null) 'numero': numero,
+      if (totalParcelas != null) 'total_parcelas': totalParcelas,
+      if (valor != null) 'valor': valor,
+      if (competencia != null) 'competencia': competencia,
+      if (vencimento != null) 'vencimento': vencimento,
+      if (valorPago != null) 'valor_pago': valorPago,
+      if (situacao != null) 'situacao': situacao,
+      if (quitadaEm != null) 'quitada_em': quitadaEm,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LancamentoParcelasCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? criadoEm,
+    Value<String?>? criadoPor,
+    Value<DateTime>? atualizadoEm,
+    Value<String?>? atualizadoPor,
+    Value<DateTime?>? arquivadoEm,
+    Value<DateTime?>? excluidoEm,
+    Value<int>? versao,
+    Value<String?>? dispositivoOrigem,
+    Value<int?>? seqServidor,
+    Value<String>? lancamentoId,
+    Value<int>? numero,
+    Value<int>? totalParcelas,
+    Value<int>? valor,
+    Value<DateTime>? competencia,
+    Value<DateTime>? vencimento,
+    Value<int>? valorPago,
+    Value<String>? situacao,
+    Value<DateTime?>? quitadaEm,
+    Value<int>? rowid,
+  }) {
+    return LancamentoParcelasCompanion(
+      id: id ?? this.id,
+      criadoEm: criadoEm ?? this.criadoEm,
+      criadoPor: criadoPor ?? this.criadoPor,
+      atualizadoEm: atualizadoEm ?? this.atualizadoEm,
+      atualizadoPor: atualizadoPor ?? this.atualizadoPor,
+      arquivadoEm: arquivadoEm ?? this.arquivadoEm,
+      excluidoEm: excluidoEm ?? this.excluidoEm,
+      versao: versao ?? this.versao,
+      dispositivoOrigem: dispositivoOrigem ?? this.dispositivoOrigem,
+      seqServidor: seqServidor ?? this.seqServidor,
+      lancamentoId: lancamentoId ?? this.lancamentoId,
+      numero: numero ?? this.numero,
+      totalParcelas: totalParcelas ?? this.totalParcelas,
+      valor: valor ?? this.valor,
+      competencia: competencia ?? this.competencia,
+      vencimento: vencimento ?? this.vencimento,
+      valorPago: valorPago ?? this.valorPago,
+      situacao: situacao ?? this.situacao,
+      quitadaEm: quitadaEm ?? this.quitadaEm,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (criadoEm.present) {
+      map['criado_em'] = Variable<DateTime>(criadoEm.value);
+    }
+    if (criadoPor.present) {
+      map['criado_por'] = Variable<String>(criadoPor.value);
+    }
+    if (atualizadoEm.present) {
+      map['atualizado_em'] = Variable<DateTime>(atualizadoEm.value);
+    }
+    if (atualizadoPor.present) {
+      map['atualizado_por'] = Variable<String>(atualizadoPor.value);
+    }
+    if (arquivadoEm.present) {
+      map['arquivado_em'] = Variable<DateTime>(arquivadoEm.value);
+    }
+    if (excluidoEm.present) {
+      map['excluido_em'] = Variable<DateTime>(excluidoEm.value);
+    }
+    if (versao.present) {
+      map['versao'] = Variable<int>(versao.value);
+    }
+    if (dispositivoOrigem.present) {
+      map['dispositivo_origem'] = Variable<String>(dispositivoOrigem.value);
+    }
+    if (seqServidor.present) {
+      map['seq_servidor'] = Variable<int>(seqServidor.value);
+    }
+    if (lancamentoId.present) {
+      map['lancamento_id'] = Variable<String>(lancamentoId.value);
+    }
+    if (numero.present) {
+      map['numero'] = Variable<int>(numero.value);
+    }
+    if (totalParcelas.present) {
+      map['total_parcelas'] = Variable<int>(totalParcelas.value);
+    }
+    if (valor.present) {
+      map['valor'] = Variable<int>(valor.value);
+    }
+    if (competencia.present) {
+      map['competencia'] = Variable<DateTime>(competencia.value);
+    }
+    if (vencimento.present) {
+      map['vencimento'] = Variable<DateTime>(vencimento.value);
+    }
+    if (valorPago.present) {
+      map['valor_pago'] = Variable<int>(valorPago.value);
+    }
+    if (situacao.present) {
+      map['situacao'] = Variable<String>(situacao.value);
+    }
+    if (quitadaEm.present) {
+      map['quitada_em'] = Variable<DateTime>(quitadaEm.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LancamentoParcelasCompanion(')
+          ..write('id: $id, ')
+          ..write('criadoEm: $criadoEm, ')
+          ..write('criadoPor: $criadoPor, ')
+          ..write('atualizadoEm: $atualizadoEm, ')
+          ..write('atualizadoPor: $atualizadoPor, ')
+          ..write('arquivadoEm: $arquivadoEm, ')
+          ..write('excluidoEm: $excluidoEm, ')
+          ..write('versao: $versao, ')
+          ..write('dispositivoOrigem: $dispositivoOrigem, ')
+          ..write('seqServidor: $seqServidor, ')
+          ..write('lancamentoId: $lancamentoId, ')
+          ..write('numero: $numero, ')
+          ..write('totalParcelas: $totalParcelas, ')
+          ..write('valor: $valor, ')
+          ..write('competencia: $competencia, ')
+          ..write('vencimento: $vencimento, ')
+          ..write('valorPago: $valorPago, ')
+          ..write('situacao: $situacao, ')
+          ..write('quitadaEm: $quitadaEm, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BaixasTable extends Baixas with TableInfo<$BaixasTable, BaixaRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BaixasTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 36,
+      maxTextLength: 36,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _criadoEmMeta = const VerificationMeta(
+    'criadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> criadoEm = GeneratedColumn<DateTime>(
+    'criado_em',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _criadoPorMeta = const VerificationMeta(
+    'criadoPor',
+  );
+  @override
+  late final GeneratedColumn<String> criadoPor = GeneratedColumn<String>(
+    'criado_por',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _atualizadoEmMeta = const VerificationMeta(
+    'atualizadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> atualizadoEm = GeneratedColumn<DateTime>(
+    'atualizado_em',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _atualizadoPorMeta = const VerificationMeta(
+    'atualizadoPor',
+  );
+  @override
+  late final GeneratedColumn<String> atualizadoPor = GeneratedColumn<String>(
+    'atualizado_por',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _arquivadoEmMeta = const VerificationMeta(
+    'arquivadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> arquivadoEm = GeneratedColumn<DateTime>(
+    'arquivado_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _excluidoEmMeta = const VerificationMeta(
+    'excluidoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> excluidoEm = GeneratedColumn<DateTime>(
+    'excluido_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _versaoMeta = const VerificationMeta('versao');
+  @override
+  late final GeneratedColumn<int> versao = GeneratedColumn<int>(
+    'versao',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _dispositivoOrigemMeta = const VerificationMeta(
+    'dispositivoOrigem',
+  );
+  @override
+  late final GeneratedColumn<String> dispositivoOrigem =
+      GeneratedColumn<String>(
+        'dispositivo_origem',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _seqServidorMeta = const VerificationMeta(
+    'seqServidor',
+  );
+  @override
+  late final GeneratedColumn<int> seqServidor = GeneratedColumn<int>(
+    'seq_servidor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _parcelaIdMeta = const VerificationMeta(
+    'parcelaId',
+  );
+  @override
+  late final GeneratedColumn<String> parcelaId = GeneratedColumn<String>(
+    'parcela_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES lancamento_parcelas (id)',
+    ),
+  );
+  static const VerificationMeta _dataMeta = const VerificationMeta('data');
+  @override
+  late final GeneratedColumn<DateTime> data = GeneratedColumn<DateTime>(
+    'data',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valorMeta = const VerificationMeta('valor');
+  @override
+  late final GeneratedColumn<int> valor = GeneratedColumn<int>(
+    'valor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _contaIdMeta = const VerificationMeta(
+    'contaId',
+  );
+  @override
+  late final GeneratedColumn<String> contaId = GeneratedColumn<String>(
+    'conta_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES contas_financeiras (id)',
+    ),
+  );
+  static const VerificationMeta _formaPagamentoIdMeta = const VerificationMeta(
+    'formaPagamentoId',
+  );
+  @override
+  late final GeneratedColumn<String> formaPagamentoId = GeneratedColumn<String>(
+    'forma_pagamento_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES formas_pagamento (id)',
+    ),
+  );
+  static const VerificationMeta _observacoesMeta = const VerificationMeta(
+    'observacoes',
+  );
+  @override
+  late final GeneratedColumn<String> observacoes = GeneratedColumn<String>(
+    'observacoes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _estornadaEmMeta = const VerificationMeta(
+    'estornadaEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> estornadaEm = GeneratedColumn<DateTime>(
+    'estornada_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _estornadaPorMeta = const VerificationMeta(
+    'estornadaPor',
+  );
+  @override
+  late final GeneratedColumn<String> estornadaPor = GeneratedColumn<String>(
+    'estornada_por',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _motivoEstornoMeta = const VerificationMeta(
+    'motivoEstorno',
+  );
+  @override
+  late final GeneratedColumn<String> motivoEstorno = GeneratedColumn<String>(
+    'motivo_estorno',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    criadoEm,
+    criadoPor,
+    atualizadoEm,
+    atualizadoPor,
+    arquivadoEm,
+    excluidoEm,
+    versao,
+    dispositivoOrigem,
+    seqServidor,
+    parcelaId,
+    data,
+    valor,
+    contaId,
+    formaPagamentoId,
+    observacoes,
+    estornadaEm,
+    estornadaPor,
+    motivoEstorno,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'baixas';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BaixaRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('criado_em')) {
+      context.handle(
+        _criadoEmMeta,
+        criadoEm.isAcceptableOrUnknown(data['criado_em']!, _criadoEmMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_criadoEmMeta);
+    }
+    if (data.containsKey('criado_por')) {
+      context.handle(
+        _criadoPorMeta,
+        criadoPor.isAcceptableOrUnknown(data['criado_por']!, _criadoPorMeta),
+      );
+    }
+    if (data.containsKey('atualizado_em')) {
+      context.handle(
+        _atualizadoEmMeta,
+        atualizadoEm.isAcceptableOrUnknown(
+          data['atualizado_em']!,
+          _atualizadoEmMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_atualizadoEmMeta);
+    }
+    if (data.containsKey('atualizado_por')) {
+      context.handle(
+        _atualizadoPorMeta,
+        atualizadoPor.isAcceptableOrUnknown(
+          data['atualizado_por']!,
+          _atualizadoPorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('arquivado_em')) {
+      context.handle(
+        _arquivadoEmMeta,
+        arquivadoEm.isAcceptableOrUnknown(
+          data['arquivado_em']!,
+          _arquivadoEmMeta,
+        ),
+      );
+    }
+    if (data.containsKey('excluido_em')) {
+      context.handle(
+        _excluidoEmMeta,
+        excluidoEm.isAcceptableOrUnknown(data['excluido_em']!, _excluidoEmMeta),
+      );
+    }
+    if (data.containsKey('versao')) {
+      context.handle(
+        _versaoMeta,
+        versao.isAcceptableOrUnknown(data['versao']!, _versaoMeta),
+      );
+    }
+    if (data.containsKey('dispositivo_origem')) {
+      context.handle(
+        _dispositivoOrigemMeta,
+        dispositivoOrigem.isAcceptableOrUnknown(
+          data['dispositivo_origem']!,
+          _dispositivoOrigemMeta,
+        ),
+      );
+    }
+    if (data.containsKey('seq_servidor')) {
+      context.handle(
+        _seqServidorMeta,
+        seqServidor.isAcceptableOrUnknown(
+          data['seq_servidor']!,
+          _seqServidorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('parcela_id')) {
+      context.handle(
+        _parcelaIdMeta,
+        parcelaId.isAcceptableOrUnknown(data['parcela_id']!, _parcelaIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_parcelaIdMeta);
+    }
+    if (data.containsKey('data')) {
+      context.handle(
+        _dataMeta,
+        this.data.isAcceptableOrUnknown(data['data']!, _dataMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dataMeta);
+    }
+    if (data.containsKey('valor')) {
+      context.handle(
+        _valorMeta,
+        valor.isAcceptableOrUnknown(data['valor']!, _valorMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valorMeta);
+    }
+    if (data.containsKey('conta_id')) {
+      context.handle(
+        _contaIdMeta,
+        contaId.isAcceptableOrUnknown(data['conta_id']!, _contaIdMeta),
+      );
+    }
+    if (data.containsKey('forma_pagamento_id')) {
+      context.handle(
+        _formaPagamentoIdMeta,
+        formaPagamentoId.isAcceptableOrUnknown(
+          data['forma_pagamento_id']!,
+          _formaPagamentoIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('observacoes')) {
+      context.handle(
+        _observacoesMeta,
+        observacoes.isAcceptableOrUnknown(
+          data['observacoes']!,
+          _observacoesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('estornada_em')) {
+      context.handle(
+        _estornadaEmMeta,
+        estornadaEm.isAcceptableOrUnknown(
+          data['estornada_em']!,
+          _estornadaEmMeta,
+        ),
+      );
+    }
+    if (data.containsKey('estornada_por')) {
+      context.handle(
+        _estornadaPorMeta,
+        estornadaPor.isAcceptableOrUnknown(
+          data['estornada_por']!,
+          _estornadaPorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('motivo_estorno')) {
+      context.handle(
+        _motivoEstornoMeta,
+        motivoEstorno.isAcceptableOrUnknown(
+          data['motivo_estorno']!,
+          _motivoEstornoMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BaixaRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BaixaRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      criadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}criado_em'],
+      )!,
+      criadoPor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}criado_por'],
+      ),
+      atualizadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}atualizado_em'],
+      )!,
+      atualizadoPor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}atualizado_por'],
+      ),
+      arquivadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}arquivado_em'],
+      ),
+      excluidoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}excluido_em'],
+      ),
+      versao: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}versao'],
+      )!,
+      dispositivoOrigem: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dispositivo_origem'],
+      ),
+      seqServidor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seq_servidor'],
+      ),
+      parcelaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}parcela_id'],
+      )!,
+      data: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}data'],
+      )!,
+      valor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}valor'],
+      )!,
+      contaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}conta_id'],
+      ),
+      formaPagamentoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}forma_pagamento_id'],
+      ),
+      observacoes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}observacoes'],
+      ),
+      estornadaEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}estornada_em'],
+      ),
+      estornadaPor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}estornada_por'],
+      ),
+      motivoEstorno: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}motivo_estorno'],
+      ),
+    );
+  }
+
+  @override
+  $BaixasTable createAlias(String alias) {
+    return $BaixasTable(attachedDatabase, alias);
+  }
+}
+
+class BaixaRow extends DataClass implements Insertable<BaixaRow> {
+  /// Identificador universal (UUID v7) gerado onde o registro nasce.
+  final String id;
+  final DateTime criadoEm;
+  final String? criadoPor;
+  final DateTime atualizadoEm;
+  final String? atualizadoPor;
+
+  /// Registro arquivado continua existindo e pode ser restaurado.
+  final DateTime? arquivadoEm;
+
+  /// Exclusão lógica (lápide) — usada pela sincronização e auditoria.
+  final DateTime? excluidoEm;
+
+  /// Incrementada a cada alteração; base da detecção de conflitos.
+  final int versao;
+
+  /// Dispositivo onde o registro foi criado.
+  final String? dispositivoOrigem;
+
+  /// Ordem de gravação no banco central (preenchida pelo PC).
+  final int? seqServidor;
+  final String parcelaId;
+  final DateTime data;
+  final int valor;
+  final String? contaId;
+  final String? formaPagamentoId;
+  final String? observacoes;
+
+  /// Estorno (a baixa continua guardada, mas deixa de valer).
+  final DateTime? estornadaEm;
+  final String? estornadaPor;
+  final String? motivoEstorno;
+  const BaixaRow({
+    required this.id,
+    required this.criadoEm,
+    this.criadoPor,
+    required this.atualizadoEm,
+    this.atualizadoPor,
+    this.arquivadoEm,
+    this.excluidoEm,
+    required this.versao,
+    this.dispositivoOrigem,
+    this.seqServidor,
+    required this.parcelaId,
+    required this.data,
+    required this.valor,
+    this.contaId,
+    this.formaPagamentoId,
+    this.observacoes,
+    this.estornadaEm,
+    this.estornadaPor,
+    this.motivoEstorno,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['criado_em'] = Variable<DateTime>(criadoEm);
+    if (!nullToAbsent || criadoPor != null) {
+      map['criado_por'] = Variable<String>(criadoPor);
+    }
+    map['atualizado_em'] = Variable<DateTime>(atualizadoEm);
+    if (!nullToAbsent || atualizadoPor != null) {
+      map['atualizado_por'] = Variable<String>(atualizadoPor);
+    }
+    if (!nullToAbsent || arquivadoEm != null) {
+      map['arquivado_em'] = Variable<DateTime>(arquivadoEm);
+    }
+    if (!nullToAbsent || excluidoEm != null) {
+      map['excluido_em'] = Variable<DateTime>(excluidoEm);
+    }
+    map['versao'] = Variable<int>(versao);
+    if (!nullToAbsent || dispositivoOrigem != null) {
+      map['dispositivo_origem'] = Variable<String>(dispositivoOrigem);
+    }
+    if (!nullToAbsent || seqServidor != null) {
+      map['seq_servidor'] = Variable<int>(seqServidor);
+    }
+    map['parcela_id'] = Variable<String>(parcelaId);
+    map['data'] = Variable<DateTime>(data);
+    map['valor'] = Variable<int>(valor);
+    if (!nullToAbsent || contaId != null) {
+      map['conta_id'] = Variable<String>(contaId);
+    }
+    if (!nullToAbsent || formaPagamentoId != null) {
+      map['forma_pagamento_id'] = Variable<String>(formaPagamentoId);
+    }
+    if (!nullToAbsent || observacoes != null) {
+      map['observacoes'] = Variable<String>(observacoes);
+    }
+    if (!nullToAbsent || estornadaEm != null) {
+      map['estornada_em'] = Variable<DateTime>(estornadaEm);
+    }
+    if (!nullToAbsent || estornadaPor != null) {
+      map['estornada_por'] = Variable<String>(estornadaPor);
+    }
+    if (!nullToAbsent || motivoEstorno != null) {
+      map['motivo_estorno'] = Variable<String>(motivoEstorno);
+    }
+    return map;
+  }
+
+  BaixasCompanion toCompanion(bool nullToAbsent) {
+    return BaixasCompanion(
+      id: Value(id),
+      criadoEm: Value(criadoEm),
+      criadoPor: criadoPor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(criadoPor),
+      atualizadoEm: Value(atualizadoEm),
+      atualizadoPor: atualizadoPor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(atualizadoPor),
+      arquivadoEm: arquivadoEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(arquivadoEm),
+      excluidoEm: excluidoEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(excluidoEm),
+      versao: Value(versao),
+      dispositivoOrigem: dispositivoOrigem == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dispositivoOrigem),
+      seqServidor: seqServidor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(seqServidor),
+      parcelaId: Value(parcelaId),
+      data: Value(data),
+      valor: Value(valor),
+      contaId: contaId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(contaId),
+      formaPagamentoId: formaPagamentoId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(formaPagamentoId),
+      observacoes: observacoes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(observacoes),
+      estornadaEm: estornadaEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(estornadaEm),
+      estornadaPor: estornadaPor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(estornadaPor),
+      motivoEstorno: motivoEstorno == null && nullToAbsent
+          ? const Value.absent()
+          : Value(motivoEstorno),
+    );
+  }
+
+  factory BaixaRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BaixaRow(
+      id: serializer.fromJson<String>(json['id']),
+      criadoEm: serializer.fromJson<DateTime>(json['criadoEm']),
+      criadoPor: serializer.fromJson<String?>(json['criadoPor']),
+      atualizadoEm: serializer.fromJson<DateTime>(json['atualizadoEm']),
+      atualizadoPor: serializer.fromJson<String?>(json['atualizadoPor']),
+      arquivadoEm: serializer.fromJson<DateTime?>(json['arquivadoEm']),
+      excluidoEm: serializer.fromJson<DateTime?>(json['excluidoEm']),
+      versao: serializer.fromJson<int>(json['versao']),
+      dispositivoOrigem: serializer.fromJson<String?>(
+        json['dispositivoOrigem'],
+      ),
+      seqServidor: serializer.fromJson<int?>(json['seqServidor']),
+      parcelaId: serializer.fromJson<String>(json['parcelaId']),
+      data: serializer.fromJson<DateTime>(json['data']),
+      valor: serializer.fromJson<int>(json['valor']),
+      contaId: serializer.fromJson<String?>(json['contaId']),
+      formaPagamentoId: serializer.fromJson<String?>(json['formaPagamentoId']),
+      observacoes: serializer.fromJson<String?>(json['observacoes']),
+      estornadaEm: serializer.fromJson<DateTime?>(json['estornadaEm']),
+      estornadaPor: serializer.fromJson<String?>(json['estornadaPor']),
+      motivoEstorno: serializer.fromJson<String?>(json['motivoEstorno']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'criadoEm': serializer.toJson<DateTime>(criadoEm),
+      'criadoPor': serializer.toJson<String?>(criadoPor),
+      'atualizadoEm': serializer.toJson<DateTime>(atualizadoEm),
+      'atualizadoPor': serializer.toJson<String?>(atualizadoPor),
+      'arquivadoEm': serializer.toJson<DateTime?>(arquivadoEm),
+      'excluidoEm': serializer.toJson<DateTime?>(excluidoEm),
+      'versao': serializer.toJson<int>(versao),
+      'dispositivoOrigem': serializer.toJson<String?>(dispositivoOrigem),
+      'seqServidor': serializer.toJson<int?>(seqServidor),
+      'parcelaId': serializer.toJson<String>(parcelaId),
+      'data': serializer.toJson<DateTime>(data),
+      'valor': serializer.toJson<int>(valor),
+      'contaId': serializer.toJson<String?>(contaId),
+      'formaPagamentoId': serializer.toJson<String?>(formaPagamentoId),
+      'observacoes': serializer.toJson<String?>(observacoes),
+      'estornadaEm': serializer.toJson<DateTime?>(estornadaEm),
+      'estornadaPor': serializer.toJson<String?>(estornadaPor),
+      'motivoEstorno': serializer.toJson<String?>(motivoEstorno),
+    };
+  }
+
+  BaixaRow copyWith({
+    String? id,
+    DateTime? criadoEm,
+    Value<String?> criadoPor = const Value.absent(),
+    DateTime? atualizadoEm,
+    Value<String?> atualizadoPor = const Value.absent(),
+    Value<DateTime?> arquivadoEm = const Value.absent(),
+    Value<DateTime?> excluidoEm = const Value.absent(),
+    int? versao,
+    Value<String?> dispositivoOrigem = const Value.absent(),
+    Value<int?> seqServidor = const Value.absent(),
+    String? parcelaId,
+    DateTime? data,
+    int? valor,
+    Value<String?> contaId = const Value.absent(),
+    Value<String?> formaPagamentoId = const Value.absent(),
+    Value<String?> observacoes = const Value.absent(),
+    Value<DateTime?> estornadaEm = const Value.absent(),
+    Value<String?> estornadaPor = const Value.absent(),
+    Value<String?> motivoEstorno = const Value.absent(),
+  }) => BaixaRow(
+    id: id ?? this.id,
+    criadoEm: criadoEm ?? this.criadoEm,
+    criadoPor: criadoPor.present ? criadoPor.value : this.criadoPor,
+    atualizadoEm: atualizadoEm ?? this.atualizadoEm,
+    atualizadoPor: atualizadoPor.present
+        ? atualizadoPor.value
+        : this.atualizadoPor,
+    arquivadoEm: arquivadoEm.present ? arquivadoEm.value : this.arquivadoEm,
+    excluidoEm: excluidoEm.present ? excluidoEm.value : this.excluidoEm,
+    versao: versao ?? this.versao,
+    dispositivoOrigem: dispositivoOrigem.present
+        ? dispositivoOrigem.value
+        : this.dispositivoOrigem,
+    seqServidor: seqServidor.present ? seqServidor.value : this.seqServidor,
+    parcelaId: parcelaId ?? this.parcelaId,
+    data: data ?? this.data,
+    valor: valor ?? this.valor,
+    contaId: contaId.present ? contaId.value : this.contaId,
+    formaPagamentoId: formaPagamentoId.present
+        ? formaPagamentoId.value
+        : this.formaPagamentoId,
+    observacoes: observacoes.present ? observacoes.value : this.observacoes,
+    estornadaEm: estornadaEm.present ? estornadaEm.value : this.estornadaEm,
+    estornadaPor: estornadaPor.present ? estornadaPor.value : this.estornadaPor,
+    motivoEstorno: motivoEstorno.present
+        ? motivoEstorno.value
+        : this.motivoEstorno,
+  );
+  BaixaRow copyWithCompanion(BaixasCompanion data) {
+    return BaixaRow(
+      id: data.id.present ? data.id.value : this.id,
+      criadoEm: data.criadoEm.present ? data.criadoEm.value : this.criadoEm,
+      criadoPor: data.criadoPor.present ? data.criadoPor.value : this.criadoPor,
+      atualizadoEm: data.atualizadoEm.present
+          ? data.atualizadoEm.value
+          : this.atualizadoEm,
+      atualizadoPor: data.atualizadoPor.present
+          ? data.atualizadoPor.value
+          : this.atualizadoPor,
+      arquivadoEm: data.arquivadoEm.present
+          ? data.arquivadoEm.value
+          : this.arquivadoEm,
+      excluidoEm: data.excluidoEm.present
+          ? data.excluidoEm.value
+          : this.excluidoEm,
+      versao: data.versao.present ? data.versao.value : this.versao,
+      dispositivoOrigem: data.dispositivoOrigem.present
+          ? data.dispositivoOrigem.value
+          : this.dispositivoOrigem,
+      seqServidor: data.seqServidor.present
+          ? data.seqServidor.value
+          : this.seqServidor,
+      parcelaId: data.parcelaId.present ? data.parcelaId.value : this.parcelaId,
+      data: data.data.present ? data.data.value : this.data,
+      valor: data.valor.present ? data.valor.value : this.valor,
+      contaId: data.contaId.present ? data.contaId.value : this.contaId,
+      formaPagamentoId: data.formaPagamentoId.present
+          ? data.formaPagamentoId.value
+          : this.formaPagamentoId,
+      observacoes: data.observacoes.present
+          ? data.observacoes.value
+          : this.observacoes,
+      estornadaEm: data.estornadaEm.present
+          ? data.estornadaEm.value
+          : this.estornadaEm,
+      estornadaPor: data.estornadaPor.present
+          ? data.estornadaPor.value
+          : this.estornadaPor,
+      motivoEstorno: data.motivoEstorno.present
+          ? data.motivoEstorno.value
+          : this.motivoEstorno,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BaixaRow(')
+          ..write('id: $id, ')
+          ..write('criadoEm: $criadoEm, ')
+          ..write('criadoPor: $criadoPor, ')
+          ..write('atualizadoEm: $atualizadoEm, ')
+          ..write('atualizadoPor: $atualizadoPor, ')
+          ..write('arquivadoEm: $arquivadoEm, ')
+          ..write('excluidoEm: $excluidoEm, ')
+          ..write('versao: $versao, ')
+          ..write('dispositivoOrigem: $dispositivoOrigem, ')
+          ..write('seqServidor: $seqServidor, ')
+          ..write('parcelaId: $parcelaId, ')
+          ..write('data: $data, ')
+          ..write('valor: $valor, ')
+          ..write('contaId: $contaId, ')
+          ..write('formaPagamentoId: $formaPagamentoId, ')
+          ..write('observacoes: $observacoes, ')
+          ..write('estornadaEm: $estornadaEm, ')
+          ..write('estornadaPor: $estornadaPor, ')
+          ..write('motivoEstorno: $motivoEstorno')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    criadoEm,
+    criadoPor,
+    atualizadoEm,
+    atualizadoPor,
+    arquivadoEm,
+    excluidoEm,
+    versao,
+    dispositivoOrigem,
+    seqServidor,
+    parcelaId,
+    data,
+    valor,
+    contaId,
+    formaPagamentoId,
+    observacoes,
+    estornadaEm,
+    estornadaPor,
+    motivoEstorno,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BaixaRow &&
+          other.id == this.id &&
+          other.criadoEm == this.criadoEm &&
+          other.criadoPor == this.criadoPor &&
+          other.atualizadoEm == this.atualizadoEm &&
+          other.atualizadoPor == this.atualizadoPor &&
+          other.arquivadoEm == this.arquivadoEm &&
+          other.excluidoEm == this.excluidoEm &&
+          other.versao == this.versao &&
+          other.dispositivoOrigem == this.dispositivoOrigem &&
+          other.seqServidor == this.seqServidor &&
+          other.parcelaId == this.parcelaId &&
+          other.data == this.data &&
+          other.valor == this.valor &&
+          other.contaId == this.contaId &&
+          other.formaPagamentoId == this.formaPagamentoId &&
+          other.observacoes == this.observacoes &&
+          other.estornadaEm == this.estornadaEm &&
+          other.estornadaPor == this.estornadaPor &&
+          other.motivoEstorno == this.motivoEstorno);
+}
+
+class BaixasCompanion extends UpdateCompanion<BaixaRow> {
+  final Value<String> id;
+  final Value<DateTime> criadoEm;
+  final Value<String?> criadoPor;
+  final Value<DateTime> atualizadoEm;
+  final Value<String?> atualizadoPor;
+  final Value<DateTime?> arquivadoEm;
+  final Value<DateTime?> excluidoEm;
+  final Value<int> versao;
+  final Value<String?> dispositivoOrigem;
+  final Value<int?> seqServidor;
+  final Value<String> parcelaId;
+  final Value<DateTime> data;
+  final Value<int> valor;
+  final Value<String?> contaId;
+  final Value<String?> formaPagamentoId;
+  final Value<String?> observacoes;
+  final Value<DateTime?> estornadaEm;
+  final Value<String?> estornadaPor;
+  final Value<String?> motivoEstorno;
+  final Value<int> rowid;
+  const BaixasCompanion({
+    this.id = const Value.absent(),
+    this.criadoEm = const Value.absent(),
+    this.criadoPor = const Value.absent(),
+    this.atualizadoEm = const Value.absent(),
+    this.atualizadoPor = const Value.absent(),
+    this.arquivadoEm = const Value.absent(),
+    this.excluidoEm = const Value.absent(),
+    this.versao = const Value.absent(),
+    this.dispositivoOrigem = const Value.absent(),
+    this.seqServidor = const Value.absent(),
+    this.parcelaId = const Value.absent(),
+    this.data = const Value.absent(),
+    this.valor = const Value.absent(),
+    this.contaId = const Value.absent(),
+    this.formaPagamentoId = const Value.absent(),
+    this.observacoes = const Value.absent(),
+    this.estornadaEm = const Value.absent(),
+    this.estornadaPor = const Value.absent(),
+    this.motivoEstorno = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BaixasCompanion.insert({
+    required String id,
+    required DateTime criadoEm,
+    this.criadoPor = const Value.absent(),
+    required DateTime atualizadoEm,
+    this.atualizadoPor = const Value.absent(),
+    this.arquivadoEm = const Value.absent(),
+    this.excluidoEm = const Value.absent(),
+    this.versao = const Value.absent(),
+    this.dispositivoOrigem = const Value.absent(),
+    this.seqServidor = const Value.absent(),
+    required String parcelaId,
+    required DateTime data,
+    required int valor,
+    this.contaId = const Value.absent(),
+    this.formaPagamentoId = const Value.absent(),
+    this.observacoes = const Value.absent(),
+    this.estornadaEm = const Value.absent(),
+    this.estornadaPor = const Value.absent(),
+    this.motivoEstorno = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       criadoEm = Value(criadoEm),
+       atualizadoEm = Value(atualizadoEm),
+       parcelaId = Value(parcelaId),
+       data = Value(data),
+       valor = Value(valor);
+  static Insertable<BaixaRow> custom({
+    Expression<String>? id,
+    Expression<DateTime>? criadoEm,
+    Expression<String>? criadoPor,
+    Expression<DateTime>? atualizadoEm,
+    Expression<String>? atualizadoPor,
+    Expression<DateTime>? arquivadoEm,
+    Expression<DateTime>? excluidoEm,
+    Expression<int>? versao,
+    Expression<String>? dispositivoOrigem,
+    Expression<int>? seqServidor,
+    Expression<String>? parcelaId,
+    Expression<DateTime>? data,
+    Expression<int>? valor,
+    Expression<String>? contaId,
+    Expression<String>? formaPagamentoId,
+    Expression<String>? observacoes,
+    Expression<DateTime>? estornadaEm,
+    Expression<String>? estornadaPor,
+    Expression<String>? motivoEstorno,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (criadoEm != null) 'criado_em': criadoEm,
+      if (criadoPor != null) 'criado_por': criadoPor,
+      if (atualizadoEm != null) 'atualizado_em': atualizadoEm,
+      if (atualizadoPor != null) 'atualizado_por': atualizadoPor,
+      if (arquivadoEm != null) 'arquivado_em': arquivadoEm,
+      if (excluidoEm != null) 'excluido_em': excluidoEm,
+      if (versao != null) 'versao': versao,
+      if (dispositivoOrigem != null) 'dispositivo_origem': dispositivoOrigem,
+      if (seqServidor != null) 'seq_servidor': seqServidor,
+      if (parcelaId != null) 'parcela_id': parcelaId,
+      if (data != null) 'data': data,
+      if (valor != null) 'valor': valor,
+      if (contaId != null) 'conta_id': contaId,
+      if (formaPagamentoId != null) 'forma_pagamento_id': formaPagamentoId,
+      if (observacoes != null) 'observacoes': observacoes,
+      if (estornadaEm != null) 'estornada_em': estornadaEm,
+      if (estornadaPor != null) 'estornada_por': estornadaPor,
+      if (motivoEstorno != null) 'motivo_estorno': motivoEstorno,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BaixasCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? criadoEm,
+    Value<String?>? criadoPor,
+    Value<DateTime>? atualizadoEm,
+    Value<String?>? atualizadoPor,
+    Value<DateTime?>? arquivadoEm,
+    Value<DateTime?>? excluidoEm,
+    Value<int>? versao,
+    Value<String?>? dispositivoOrigem,
+    Value<int?>? seqServidor,
+    Value<String>? parcelaId,
+    Value<DateTime>? data,
+    Value<int>? valor,
+    Value<String?>? contaId,
+    Value<String?>? formaPagamentoId,
+    Value<String?>? observacoes,
+    Value<DateTime?>? estornadaEm,
+    Value<String?>? estornadaPor,
+    Value<String?>? motivoEstorno,
+    Value<int>? rowid,
+  }) {
+    return BaixasCompanion(
+      id: id ?? this.id,
+      criadoEm: criadoEm ?? this.criadoEm,
+      criadoPor: criadoPor ?? this.criadoPor,
+      atualizadoEm: atualizadoEm ?? this.atualizadoEm,
+      atualizadoPor: atualizadoPor ?? this.atualizadoPor,
+      arquivadoEm: arquivadoEm ?? this.arquivadoEm,
+      excluidoEm: excluidoEm ?? this.excluidoEm,
+      versao: versao ?? this.versao,
+      dispositivoOrigem: dispositivoOrigem ?? this.dispositivoOrigem,
+      seqServidor: seqServidor ?? this.seqServidor,
+      parcelaId: parcelaId ?? this.parcelaId,
+      data: data ?? this.data,
+      valor: valor ?? this.valor,
+      contaId: contaId ?? this.contaId,
+      formaPagamentoId: formaPagamentoId ?? this.formaPagamentoId,
+      observacoes: observacoes ?? this.observacoes,
+      estornadaEm: estornadaEm ?? this.estornadaEm,
+      estornadaPor: estornadaPor ?? this.estornadaPor,
+      motivoEstorno: motivoEstorno ?? this.motivoEstorno,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (criadoEm.present) {
+      map['criado_em'] = Variable<DateTime>(criadoEm.value);
+    }
+    if (criadoPor.present) {
+      map['criado_por'] = Variable<String>(criadoPor.value);
+    }
+    if (atualizadoEm.present) {
+      map['atualizado_em'] = Variable<DateTime>(atualizadoEm.value);
+    }
+    if (atualizadoPor.present) {
+      map['atualizado_por'] = Variable<String>(atualizadoPor.value);
+    }
+    if (arquivadoEm.present) {
+      map['arquivado_em'] = Variable<DateTime>(arquivadoEm.value);
+    }
+    if (excluidoEm.present) {
+      map['excluido_em'] = Variable<DateTime>(excluidoEm.value);
+    }
+    if (versao.present) {
+      map['versao'] = Variable<int>(versao.value);
+    }
+    if (dispositivoOrigem.present) {
+      map['dispositivo_origem'] = Variable<String>(dispositivoOrigem.value);
+    }
+    if (seqServidor.present) {
+      map['seq_servidor'] = Variable<int>(seqServidor.value);
+    }
+    if (parcelaId.present) {
+      map['parcela_id'] = Variable<String>(parcelaId.value);
+    }
+    if (data.present) {
+      map['data'] = Variable<DateTime>(data.value);
+    }
+    if (valor.present) {
+      map['valor'] = Variable<int>(valor.value);
+    }
+    if (contaId.present) {
+      map['conta_id'] = Variable<String>(contaId.value);
+    }
+    if (formaPagamentoId.present) {
+      map['forma_pagamento_id'] = Variable<String>(formaPagamentoId.value);
+    }
+    if (observacoes.present) {
+      map['observacoes'] = Variable<String>(observacoes.value);
+    }
+    if (estornadaEm.present) {
+      map['estornada_em'] = Variable<DateTime>(estornadaEm.value);
+    }
+    if (estornadaPor.present) {
+      map['estornada_por'] = Variable<String>(estornadaPor.value);
+    }
+    if (motivoEstorno.present) {
+      map['motivo_estorno'] = Variable<String>(motivoEstorno.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BaixasCompanion(')
+          ..write('id: $id, ')
+          ..write('criadoEm: $criadoEm, ')
+          ..write('criadoPor: $criadoPor, ')
+          ..write('atualizadoEm: $atualizadoEm, ')
+          ..write('atualizadoPor: $atualizadoPor, ')
+          ..write('arquivadoEm: $arquivadoEm, ')
+          ..write('excluidoEm: $excluidoEm, ')
+          ..write('versao: $versao, ')
+          ..write('dispositivoOrigem: $dispositivoOrigem, ')
+          ..write('seqServidor: $seqServidor, ')
+          ..write('parcelaId: $parcelaId, ')
+          ..write('data: $data, ')
+          ..write('valor: $valor, ')
+          ..write('contaId: $contaId, ')
+          ..write('formaPagamentoId: $formaPagamentoId, ')
+          ..write('observacoes: $observacoes, ')
+          ..write('estornadaEm: $estornadaEm, ')
+          ..write('estornadaPor: $estornadaPor, ')
+          ..write('motivoEstorno: $motivoEstorno, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ComprovantesFinanceirosTable extends ComprovantesFinanceiros
+    with TableInfo<$ComprovantesFinanceirosTable, ComprovanteRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ComprovantesFinanceirosTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 36,
+      maxTextLength: 36,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _criadoEmMeta = const VerificationMeta(
+    'criadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> criadoEm = GeneratedColumn<DateTime>(
+    'criado_em',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _criadoPorMeta = const VerificationMeta(
+    'criadoPor',
+  );
+  @override
+  late final GeneratedColumn<String> criadoPor = GeneratedColumn<String>(
+    'criado_por',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _atualizadoEmMeta = const VerificationMeta(
+    'atualizadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> atualizadoEm = GeneratedColumn<DateTime>(
+    'atualizado_em',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _atualizadoPorMeta = const VerificationMeta(
+    'atualizadoPor',
+  );
+  @override
+  late final GeneratedColumn<String> atualizadoPor = GeneratedColumn<String>(
+    'atualizado_por',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _arquivadoEmMeta = const VerificationMeta(
+    'arquivadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> arquivadoEm = GeneratedColumn<DateTime>(
+    'arquivado_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _excluidoEmMeta = const VerificationMeta(
+    'excluidoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> excluidoEm = GeneratedColumn<DateTime>(
+    'excluido_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _versaoMeta = const VerificationMeta('versao');
+  @override
+  late final GeneratedColumn<int> versao = GeneratedColumn<int>(
+    'versao',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _dispositivoOrigemMeta = const VerificationMeta(
+    'dispositivoOrigem',
+  );
+  @override
+  late final GeneratedColumn<String> dispositivoOrigem =
+      GeneratedColumn<String>(
+        'dispositivo_origem',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _seqServidorMeta = const VerificationMeta(
+    'seqServidor',
+  );
+  @override
+  late final GeneratedColumn<int> seqServidor = GeneratedColumn<int>(
+    'seq_servidor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lancamentoIdMeta = const VerificationMeta(
+    'lancamentoId',
+  );
+  @override
+  late final GeneratedColumn<String> lancamentoId = GeneratedColumn<String>(
+    'lancamento_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES lancamentos (id)',
+    ),
+  );
+  static const VerificationMeta _tipoMeta = const VerificationMeta('tipo');
+  @override
+  late final GeneratedColumn<String> tipo = GeneratedColumn<String>(
+    'tipo',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nomeOriginalMeta = const VerificationMeta(
+    'nomeOriginal',
+  );
+  @override
+  late final GeneratedColumn<String> nomeOriginal = GeneratedColumn<String>(
+    'nome_original',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hashMeta = const VerificationMeta('hash');
+  @override
+  late final GeneratedColumn<String> hash = GeneratedColumn<String>(
+    'hash',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _extensaoMeta = const VerificationMeta(
+    'extensao',
+  );
+  @override
+  late final GeneratedColumn<String> extensao = GeneratedColumn<String>(
+    'extensao',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _tamanhoMeta = const VerificationMeta(
+    'tamanho',
+  );
+  @override
+  late final GeneratedColumn<int> tamanho = GeneratedColumn<int>(
+    'tamanho',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _legendaMeta = const VerificationMeta(
+    'legenda',
+  );
+  @override
+  late final GeneratedColumn<String> legenda = GeneratedColumn<String>(
+    'legenda',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    criadoEm,
+    criadoPor,
+    atualizadoEm,
+    atualizadoPor,
+    arquivadoEm,
+    excluidoEm,
+    versao,
+    dispositivoOrigem,
+    seqServidor,
+    lancamentoId,
+    tipo,
+    nomeOriginal,
+    hash,
+    extensao,
+    tamanho,
+    legenda,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'comprovantes_financeiros';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ComprovanteRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('criado_em')) {
+      context.handle(
+        _criadoEmMeta,
+        criadoEm.isAcceptableOrUnknown(data['criado_em']!, _criadoEmMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_criadoEmMeta);
+    }
+    if (data.containsKey('criado_por')) {
+      context.handle(
+        _criadoPorMeta,
+        criadoPor.isAcceptableOrUnknown(data['criado_por']!, _criadoPorMeta),
+      );
+    }
+    if (data.containsKey('atualizado_em')) {
+      context.handle(
+        _atualizadoEmMeta,
+        atualizadoEm.isAcceptableOrUnknown(
+          data['atualizado_em']!,
+          _atualizadoEmMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_atualizadoEmMeta);
+    }
+    if (data.containsKey('atualizado_por')) {
+      context.handle(
+        _atualizadoPorMeta,
+        atualizadoPor.isAcceptableOrUnknown(
+          data['atualizado_por']!,
+          _atualizadoPorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('arquivado_em')) {
+      context.handle(
+        _arquivadoEmMeta,
+        arquivadoEm.isAcceptableOrUnknown(
+          data['arquivado_em']!,
+          _arquivadoEmMeta,
+        ),
+      );
+    }
+    if (data.containsKey('excluido_em')) {
+      context.handle(
+        _excluidoEmMeta,
+        excluidoEm.isAcceptableOrUnknown(data['excluido_em']!, _excluidoEmMeta),
+      );
+    }
+    if (data.containsKey('versao')) {
+      context.handle(
+        _versaoMeta,
+        versao.isAcceptableOrUnknown(data['versao']!, _versaoMeta),
+      );
+    }
+    if (data.containsKey('dispositivo_origem')) {
+      context.handle(
+        _dispositivoOrigemMeta,
+        dispositivoOrigem.isAcceptableOrUnknown(
+          data['dispositivo_origem']!,
+          _dispositivoOrigemMeta,
+        ),
+      );
+    }
+    if (data.containsKey('seq_servidor')) {
+      context.handle(
+        _seqServidorMeta,
+        seqServidor.isAcceptableOrUnknown(
+          data['seq_servidor']!,
+          _seqServidorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('lancamento_id')) {
+      context.handle(
+        _lancamentoIdMeta,
+        lancamentoId.isAcceptableOrUnknown(
+          data['lancamento_id']!,
+          _lancamentoIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_lancamentoIdMeta);
+    }
+    if (data.containsKey('tipo')) {
+      context.handle(
+        _tipoMeta,
+        tipo.isAcceptableOrUnknown(data['tipo']!, _tipoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tipoMeta);
+    }
+    if (data.containsKey('nome_original')) {
+      context.handle(
+        _nomeOriginalMeta,
+        nomeOriginal.isAcceptableOrUnknown(
+          data['nome_original']!,
+          _nomeOriginalMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_nomeOriginalMeta);
+    }
+    if (data.containsKey('hash')) {
+      context.handle(
+        _hashMeta,
+        hash.isAcceptableOrUnknown(data['hash']!, _hashMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hashMeta);
+    }
+    if (data.containsKey('extensao')) {
+      context.handle(
+        _extensaoMeta,
+        extensao.isAcceptableOrUnknown(data['extensao']!, _extensaoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_extensaoMeta);
+    }
+    if (data.containsKey('tamanho')) {
+      context.handle(
+        _tamanhoMeta,
+        tamanho.isAcceptableOrUnknown(data['tamanho']!, _tamanhoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tamanhoMeta);
+    }
+    if (data.containsKey('legenda')) {
+      context.handle(
+        _legendaMeta,
+        legenda.isAcceptableOrUnknown(data['legenda']!, _legendaMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ComprovanteRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ComprovanteRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      criadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}criado_em'],
+      )!,
+      criadoPor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}criado_por'],
+      ),
+      atualizadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}atualizado_em'],
+      )!,
+      atualizadoPor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}atualizado_por'],
+      ),
+      arquivadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}arquivado_em'],
+      ),
+      excluidoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}excluido_em'],
+      ),
+      versao: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}versao'],
+      )!,
+      dispositivoOrigem: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dispositivo_origem'],
+      ),
+      seqServidor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seq_servidor'],
+      ),
+      lancamentoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lancamento_id'],
+      )!,
+      tipo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tipo'],
+      )!,
+      nomeOriginal: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nome_original'],
+      )!,
+      hash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hash'],
+      )!,
+      extensao: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}extensao'],
+      )!,
+      tamanho: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}tamanho'],
+      )!,
+      legenda: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}legenda'],
+      ),
+    );
+  }
+
+  @override
+  $ComprovantesFinanceirosTable createAlias(String alias) {
+    return $ComprovantesFinanceirosTable(attachedDatabase, alias);
+  }
+}
+
+class ComprovanteRow extends DataClass implements Insertable<ComprovanteRow> {
+  /// Identificador universal (UUID v7) gerado onde o registro nasce.
+  final String id;
+  final DateTime criadoEm;
+  final String? criadoPor;
+  final DateTime atualizadoEm;
+  final String? atualizadoPor;
+
+  /// Registro arquivado continua existindo e pode ser restaurado.
+  final DateTime? arquivadoEm;
+
+  /// Exclusão lógica (lápide) — usada pela sincronização e auditoria.
+  final DateTime? excluidoEm;
+
+  /// Incrementada a cada alteração; base da detecção de conflitos.
+  final int versao;
+
+  /// Dispositivo onde o registro foi criado.
+  final String? dispositivoOrigem;
+
+  /// Ordem de gravação no banco central (preenchida pelo PC).
+  final int? seqServidor;
+  final String lancamentoId;
+
+  /// `NOTA_FISCAL`, `CUPOM`, `PIX`, `CARTAO`, `RECIBO` ou `OUTRO`.
+  final String tipo;
+  final String nomeOriginal;
+  final String hash;
+  final String extensao;
+  final int tamanho;
+  final String? legenda;
+  const ComprovanteRow({
+    required this.id,
+    required this.criadoEm,
+    this.criadoPor,
+    required this.atualizadoEm,
+    this.atualizadoPor,
+    this.arquivadoEm,
+    this.excluidoEm,
+    required this.versao,
+    this.dispositivoOrigem,
+    this.seqServidor,
+    required this.lancamentoId,
+    required this.tipo,
+    required this.nomeOriginal,
+    required this.hash,
+    required this.extensao,
+    required this.tamanho,
+    this.legenda,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['criado_em'] = Variable<DateTime>(criadoEm);
+    if (!nullToAbsent || criadoPor != null) {
+      map['criado_por'] = Variable<String>(criadoPor);
+    }
+    map['atualizado_em'] = Variable<DateTime>(atualizadoEm);
+    if (!nullToAbsent || atualizadoPor != null) {
+      map['atualizado_por'] = Variable<String>(atualizadoPor);
+    }
+    if (!nullToAbsent || arquivadoEm != null) {
+      map['arquivado_em'] = Variable<DateTime>(arquivadoEm);
+    }
+    if (!nullToAbsent || excluidoEm != null) {
+      map['excluido_em'] = Variable<DateTime>(excluidoEm);
+    }
+    map['versao'] = Variable<int>(versao);
+    if (!nullToAbsent || dispositivoOrigem != null) {
+      map['dispositivo_origem'] = Variable<String>(dispositivoOrigem);
+    }
+    if (!nullToAbsent || seqServidor != null) {
+      map['seq_servidor'] = Variable<int>(seqServidor);
+    }
+    map['lancamento_id'] = Variable<String>(lancamentoId);
+    map['tipo'] = Variable<String>(tipo);
+    map['nome_original'] = Variable<String>(nomeOriginal);
+    map['hash'] = Variable<String>(hash);
+    map['extensao'] = Variable<String>(extensao);
+    map['tamanho'] = Variable<int>(tamanho);
+    if (!nullToAbsent || legenda != null) {
+      map['legenda'] = Variable<String>(legenda);
+    }
+    return map;
+  }
+
+  ComprovantesFinanceirosCompanion toCompanion(bool nullToAbsent) {
+    return ComprovantesFinanceirosCompanion(
+      id: Value(id),
+      criadoEm: Value(criadoEm),
+      criadoPor: criadoPor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(criadoPor),
+      atualizadoEm: Value(atualizadoEm),
+      atualizadoPor: atualizadoPor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(atualizadoPor),
+      arquivadoEm: arquivadoEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(arquivadoEm),
+      excluidoEm: excluidoEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(excluidoEm),
+      versao: Value(versao),
+      dispositivoOrigem: dispositivoOrigem == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dispositivoOrigem),
+      seqServidor: seqServidor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(seqServidor),
+      lancamentoId: Value(lancamentoId),
+      tipo: Value(tipo),
+      nomeOriginal: Value(nomeOriginal),
+      hash: Value(hash),
+      extensao: Value(extensao),
+      tamanho: Value(tamanho),
+      legenda: legenda == null && nullToAbsent
+          ? const Value.absent()
+          : Value(legenda),
+    );
+  }
+
+  factory ComprovanteRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ComprovanteRow(
+      id: serializer.fromJson<String>(json['id']),
+      criadoEm: serializer.fromJson<DateTime>(json['criadoEm']),
+      criadoPor: serializer.fromJson<String?>(json['criadoPor']),
+      atualizadoEm: serializer.fromJson<DateTime>(json['atualizadoEm']),
+      atualizadoPor: serializer.fromJson<String?>(json['atualizadoPor']),
+      arquivadoEm: serializer.fromJson<DateTime?>(json['arquivadoEm']),
+      excluidoEm: serializer.fromJson<DateTime?>(json['excluidoEm']),
+      versao: serializer.fromJson<int>(json['versao']),
+      dispositivoOrigem: serializer.fromJson<String?>(
+        json['dispositivoOrigem'],
+      ),
+      seqServidor: serializer.fromJson<int?>(json['seqServidor']),
+      lancamentoId: serializer.fromJson<String>(json['lancamentoId']),
+      tipo: serializer.fromJson<String>(json['tipo']),
+      nomeOriginal: serializer.fromJson<String>(json['nomeOriginal']),
+      hash: serializer.fromJson<String>(json['hash']),
+      extensao: serializer.fromJson<String>(json['extensao']),
+      tamanho: serializer.fromJson<int>(json['tamanho']),
+      legenda: serializer.fromJson<String?>(json['legenda']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'criadoEm': serializer.toJson<DateTime>(criadoEm),
+      'criadoPor': serializer.toJson<String?>(criadoPor),
+      'atualizadoEm': serializer.toJson<DateTime>(atualizadoEm),
+      'atualizadoPor': serializer.toJson<String?>(atualizadoPor),
+      'arquivadoEm': serializer.toJson<DateTime?>(arquivadoEm),
+      'excluidoEm': serializer.toJson<DateTime?>(excluidoEm),
+      'versao': serializer.toJson<int>(versao),
+      'dispositivoOrigem': serializer.toJson<String?>(dispositivoOrigem),
+      'seqServidor': serializer.toJson<int?>(seqServidor),
+      'lancamentoId': serializer.toJson<String>(lancamentoId),
+      'tipo': serializer.toJson<String>(tipo),
+      'nomeOriginal': serializer.toJson<String>(nomeOriginal),
+      'hash': serializer.toJson<String>(hash),
+      'extensao': serializer.toJson<String>(extensao),
+      'tamanho': serializer.toJson<int>(tamanho),
+      'legenda': serializer.toJson<String?>(legenda),
+    };
+  }
+
+  ComprovanteRow copyWith({
+    String? id,
+    DateTime? criadoEm,
+    Value<String?> criadoPor = const Value.absent(),
+    DateTime? atualizadoEm,
+    Value<String?> atualizadoPor = const Value.absent(),
+    Value<DateTime?> arquivadoEm = const Value.absent(),
+    Value<DateTime?> excluidoEm = const Value.absent(),
+    int? versao,
+    Value<String?> dispositivoOrigem = const Value.absent(),
+    Value<int?> seqServidor = const Value.absent(),
+    String? lancamentoId,
+    String? tipo,
+    String? nomeOriginal,
+    String? hash,
+    String? extensao,
+    int? tamanho,
+    Value<String?> legenda = const Value.absent(),
+  }) => ComprovanteRow(
+    id: id ?? this.id,
+    criadoEm: criadoEm ?? this.criadoEm,
+    criadoPor: criadoPor.present ? criadoPor.value : this.criadoPor,
+    atualizadoEm: atualizadoEm ?? this.atualizadoEm,
+    atualizadoPor: atualizadoPor.present
+        ? atualizadoPor.value
+        : this.atualizadoPor,
+    arquivadoEm: arquivadoEm.present ? arquivadoEm.value : this.arquivadoEm,
+    excluidoEm: excluidoEm.present ? excluidoEm.value : this.excluidoEm,
+    versao: versao ?? this.versao,
+    dispositivoOrigem: dispositivoOrigem.present
+        ? dispositivoOrigem.value
+        : this.dispositivoOrigem,
+    seqServidor: seqServidor.present ? seqServidor.value : this.seqServidor,
+    lancamentoId: lancamentoId ?? this.lancamentoId,
+    tipo: tipo ?? this.tipo,
+    nomeOriginal: nomeOriginal ?? this.nomeOriginal,
+    hash: hash ?? this.hash,
+    extensao: extensao ?? this.extensao,
+    tamanho: tamanho ?? this.tamanho,
+    legenda: legenda.present ? legenda.value : this.legenda,
+  );
+  ComprovanteRow copyWithCompanion(ComprovantesFinanceirosCompanion data) {
+    return ComprovanteRow(
+      id: data.id.present ? data.id.value : this.id,
+      criadoEm: data.criadoEm.present ? data.criadoEm.value : this.criadoEm,
+      criadoPor: data.criadoPor.present ? data.criadoPor.value : this.criadoPor,
+      atualizadoEm: data.atualizadoEm.present
+          ? data.atualizadoEm.value
+          : this.atualizadoEm,
+      atualizadoPor: data.atualizadoPor.present
+          ? data.atualizadoPor.value
+          : this.atualizadoPor,
+      arquivadoEm: data.arquivadoEm.present
+          ? data.arquivadoEm.value
+          : this.arquivadoEm,
+      excluidoEm: data.excluidoEm.present
+          ? data.excluidoEm.value
+          : this.excluidoEm,
+      versao: data.versao.present ? data.versao.value : this.versao,
+      dispositivoOrigem: data.dispositivoOrigem.present
+          ? data.dispositivoOrigem.value
+          : this.dispositivoOrigem,
+      seqServidor: data.seqServidor.present
+          ? data.seqServidor.value
+          : this.seqServidor,
+      lancamentoId: data.lancamentoId.present
+          ? data.lancamentoId.value
+          : this.lancamentoId,
+      tipo: data.tipo.present ? data.tipo.value : this.tipo,
+      nomeOriginal: data.nomeOriginal.present
+          ? data.nomeOriginal.value
+          : this.nomeOriginal,
+      hash: data.hash.present ? data.hash.value : this.hash,
+      extensao: data.extensao.present ? data.extensao.value : this.extensao,
+      tamanho: data.tamanho.present ? data.tamanho.value : this.tamanho,
+      legenda: data.legenda.present ? data.legenda.value : this.legenda,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ComprovanteRow(')
+          ..write('id: $id, ')
+          ..write('criadoEm: $criadoEm, ')
+          ..write('criadoPor: $criadoPor, ')
+          ..write('atualizadoEm: $atualizadoEm, ')
+          ..write('atualizadoPor: $atualizadoPor, ')
+          ..write('arquivadoEm: $arquivadoEm, ')
+          ..write('excluidoEm: $excluidoEm, ')
+          ..write('versao: $versao, ')
+          ..write('dispositivoOrigem: $dispositivoOrigem, ')
+          ..write('seqServidor: $seqServidor, ')
+          ..write('lancamentoId: $lancamentoId, ')
+          ..write('tipo: $tipo, ')
+          ..write('nomeOriginal: $nomeOriginal, ')
+          ..write('hash: $hash, ')
+          ..write('extensao: $extensao, ')
+          ..write('tamanho: $tamanho, ')
+          ..write('legenda: $legenda')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    criadoEm,
+    criadoPor,
+    atualizadoEm,
+    atualizadoPor,
+    arquivadoEm,
+    excluidoEm,
+    versao,
+    dispositivoOrigem,
+    seqServidor,
+    lancamentoId,
+    tipo,
+    nomeOriginal,
+    hash,
+    extensao,
+    tamanho,
+    legenda,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ComprovanteRow &&
+          other.id == this.id &&
+          other.criadoEm == this.criadoEm &&
+          other.criadoPor == this.criadoPor &&
+          other.atualizadoEm == this.atualizadoEm &&
+          other.atualizadoPor == this.atualizadoPor &&
+          other.arquivadoEm == this.arquivadoEm &&
+          other.excluidoEm == this.excluidoEm &&
+          other.versao == this.versao &&
+          other.dispositivoOrigem == this.dispositivoOrigem &&
+          other.seqServidor == this.seqServidor &&
+          other.lancamentoId == this.lancamentoId &&
+          other.tipo == this.tipo &&
+          other.nomeOriginal == this.nomeOriginal &&
+          other.hash == this.hash &&
+          other.extensao == this.extensao &&
+          other.tamanho == this.tamanho &&
+          other.legenda == this.legenda);
+}
+
+class ComprovantesFinanceirosCompanion extends UpdateCompanion<ComprovanteRow> {
+  final Value<String> id;
+  final Value<DateTime> criadoEm;
+  final Value<String?> criadoPor;
+  final Value<DateTime> atualizadoEm;
+  final Value<String?> atualizadoPor;
+  final Value<DateTime?> arquivadoEm;
+  final Value<DateTime?> excluidoEm;
+  final Value<int> versao;
+  final Value<String?> dispositivoOrigem;
+  final Value<int?> seqServidor;
+  final Value<String> lancamentoId;
+  final Value<String> tipo;
+  final Value<String> nomeOriginal;
+  final Value<String> hash;
+  final Value<String> extensao;
+  final Value<int> tamanho;
+  final Value<String?> legenda;
+  final Value<int> rowid;
+  const ComprovantesFinanceirosCompanion({
+    this.id = const Value.absent(),
+    this.criadoEm = const Value.absent(),
+    this.criadoPor = const Value.absent(),
+    this.atualizadoEm = const Value.absent(),
+    this.atualizadoPor = const Value.absent(),
+    this.arquivadoEm = const Value.absent(),
+    this.excluidoEm = const Value.absent(),
+    this.versao = const Value.absent(),
+    this.dispositivoOrigem = const Value.absent(),
+    this.seqServidor = const Value.absent(),
+    this.lancamentoId = const Value.absent(),
+    this.tipo = const Value.absent(),
+    this.nomeOriginal = const Value.absent(),
+    this.hash = const Value.absent(),
+    this.extensao = const Value.absent(),
+    this.tamanho = const Value.absent(),
+    this.legenda = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ComprovantesFinanceirosCompanion.insert({
+    required String id,
+    required DateTime criadoEm,
+    this.criadoPor = const Value.absent(),
+    required DateTime atualizadoEm,
+    this.atualizadoPor = const Value.absent(),
+    this.arquivadoEm = const Value.absent(),
+    this.excluidoEm = const Value.absent(),
+    this.versao = const Value.absent(),
+    this.dispositivoOrigem = const Value.absent(),
+    this.seqServidor = const Value.absent(),
+    required String lancamentoId,
+    required String tipo,
+    required String nomeOriginal,
+    required String hash,
+    required String extensao,
+    required int tamanho,
+    this.legenda = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       criadoEm = Value(criadoEm),
+       atualizadoEm = Value(atualizadoEm),
+       lancamentoId = Value(lancamentoId),
+       tipo = Value(tipo),
+       nomeOriginal = Value(nomeOriginal),
+       hash = Value(hash),
+       extensao = Value(extensao),
+       tamanho = Value(tamanho);
+  static Insertable<ComprovanteRow> custom({
+    Expression<String>? id,
+    Expression<DateTime>? criadoEm,
+    Expression<String>? criadoPor,
+    Expression<DateTime>? atualizadoEm,
+    Expression<String>? atualizadoPor,
+    Expression<DateTime>? arquivadoEm,
+    Expression<DateTime>? excluidoEm,
+    Expression<int>? versao,
+    Expression<String>? dispositivoOrigem,
+    Expression<int>? seqServidor,
+    Expression<String>? lancamentoId,
+    Expression<String>? tipo,
+    Expression<String>? nomeOriginal,
+    Expression<String>? hash,
+    Expression<String>? extensao,
+    Expression<int>? tamanho,
+    Expression<String>? legenda,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (criadoEm != null) 'criado_em': criadoEm,
+      if (criadoPor != null) 'criado_por': criadoPor,
+      if (atualizadoEm != null) 'atualizado_em': atualizadoEm,
+      if (atualizadoPor != null) 'atualizado_por': atualizadoPor,
+      if (arquivadoEm != null) 'arquivado_em': arquivadoEm,
+      if (excluidoEm != null) 'excluido_em': excluidoEm,
+      if (versao != null) 'versao': versao,
+      if (dispositivoOrigem != null) 'dispositivo_origem': dispositivoOrigem,
+      if (seqServidor != null) 'seq_servidor': seqServidor,
+      if (lancamentoId != null) 'lancamento_id': lancamentoId,
+      if (tipo != null) 'tipo': tipo,
+      if (nomeOriginal != null) 'nome_original': nomeOriginal,
+      if (hash != null) 'hash': hash,
+      if (extensao != null) 'extensao': extensao,
+      if (tamanho != null) 'tamanho': tamanho,
+      if (legenda != null) 'legenda': legenda,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ComprovantesFinanceirosCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? criadoEm,
+    Value<String?>? criadoPor,
+    Value<DateTime>? atualizadoEm,
+    Value<String?>? atualizadoPor,
+    Value<DateTime?>? arquivadoEm,
+    Value<DateTime?>? excluidoEm,
+    Value<int>? versao,
+    Value<String?>? dispositivoOrigem,
+    Value<int?>? seqServidor,
+    Value<String>? lancamentoId,
+    Value<String>? tipo,
+    Value<String>? nomeOriginal,
+    Value<String>? hash,
+    Value<String>? extensao,
+    Value<int>? tamanho,
+    Value<String?>? legenda,
+    Value<int>? rowid,
+  }) {
+    return ComprovantesFinanceirosCompanion(
+      id: id ?? this.id,
+      criadoEm: criadoEm ?? this.criadoEm,
+      criadoPor: criadoPor ?? this.criadoPor,
+      atualizadoEm: atualizadoEm ?? this.atualizadoEm,
+      atualizadoPor: atualizadoPor ?? this.atualizadoPor,
+      arquivadoEm: arquivadoEm ?? this.arquivadoEm,
+      excluidoEm: excluidoEm ?? this.excluidoEm,
+      versao: versao ?? this.versao,
+      dispositivoOrigem: dispositivoOrigem ?? this.dispositivoOrigem,
+      seqServidor: seqServidor ?? this.seqServidor,
+      lancamentoId: lancamentoId ?? this.lancamentoId,
+      tipo: tipo ?? this.tipo,
+      nomeOriginal: nomeOriginal ?? this.nomeOriginal,
+      hash: hash ?? this.hash,
+      extensao: extensao ?? this.extensao,
+      tamanho: tamanho ?? this.tamanho,
+      legenda: legenda ?? this.legenda,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (criadoEm.present) {
+      map['criado_em'] = Variable<DateTime>(criadoEm.value);
+    }
+    if (criadoPor.present) {
+      map['criado_por'] = Variable<String>(criadoPor.value);
+    }
+    if (atualizadoEm.present) {
+      map['atualizado_em'] = Variable<DateTime>(atualizadoEm.value);
+    }
+    if (atualizadoPor.present) {
+      map['atualizado_por'] = Variable<String>(atualizadoPor.value);
+    }
+    if (arquivadoEm.present) {
+      map['arquivado_em'] = Variable<DateTime>(arquivadoEm.value);
+    }
+    if (excluidoEm.present) {
+      map['excluido_em'] = Variable<DateTime>(excluidoEm.value);
+    }
+    if (versao.present) {
+      map['versao'] = Variable<int>(versao.value);
+    }
+    if (dispositivoOrigem.present) {
+      map['dispositivo_origem'] = Variable<String>(dispositivoOrigem.value);
+    }
+    if (seqServidor.present) {
+      map['seq_servidor'] = Variable<int>(seqServidor.value);
+    }
+    if (lancamentoId.present) {
+      map['lancamento_id'] = Variable<String>(lancamentoId.value);
+    }
+    if (tipo.present) {
+      map['tipo'] = Variable<String>(tipo.value);
+    }
+    if (nomeOriginal.present) {
+      map['nome_original'] = Variable<String>(nomeOriginal.value);
+    }
+    if (hash.present) {
+      map['hash'] = Variable<String>(hash.value);
+    }
+    if (extensao.present) {
+      map['extensao'] = Variable<String>(extensao.value);
+    }
+    if (tamanho.present) {
+      map['tamanho'] = Variable<int>(tamanho.value);
+    }
+    if (legenda.present) {
+      map['legenda'] = Variable<String>(legenda.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ComprovantesFinanceirosCompanion(')
+          ..write('id: $id, ')
+          ..write('criadoEm: $criadoEm, ')
+          ..write('criadoPor: $criadoPor, ')
+          ..write('atualizadoEm: $atualizadoEm, ')
+          ..write('atualizadoPor: $atualizadoPor, ')
+          ..write('arquivadoEm: $arquivadoEm, ')
+          ..write('excluidoEm: $excluidoEm, ')
+          ..write('versao: $versao, ')
+          ..write('dispositivoOrigem: $dispositivoOrigem, ')
+          ..write('seqServidor: $seqServidor, ')
+          ..write('lancamentoId: $lancamentoId, ')
+          ..write('tipo: $tipo, ')
+          ..write('nomeOriginal: $nomeOriginal, ')
+          ..write('hash: $hash, ')
+          ..write('extensao: $extensao, ')
+          ..write('tamanho: $tamanho, ')
+          ..write('legenda: $legenda, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AquaplinDb extends GeneratedDatabase {
   _$AquaplinDb(QueryExecutor e) : super(e);
   $AquaplinDbManager get managers => $AquaplinDbManager(this);
@@ -34430,6 +43804,20 @@ abstract class _$AquaplinDb extends GeneratedDatabase {
       $FilaSincronizacaoTable(this);
   late final $OperacoesRecebidasTable operacoesRecebidas =
       $OperacoesRecebidasTable(this);
+  late final $ContasFinanceirasTable contasFinanceiras =
+      $ContasFinanceirasTable(this);
+  late final $CategoriasFinanceirasTable categoriasFinanceiras =
+      $CategoriasFinanceirasTable(this);
+  late final $FormasPagamentoTable formasPagamento = $FormasPagamentoTable(
+    this,
+  );
+  late final $FornecedoresTable fornecedores = $FornecedoresTable(this);
+  late final $LancamentosTable lancamentos = $LancamentosTable(this);
+  late final $LancamentoParcelasTable lancamentoParcelas =
+      $LancamentoParcelasTable(this);
+  late final $BaixasTable baixas = $BaixasTable(this);
+  late final $ComprovantesFinanceirosTable comprovantesFinanceiros =
+      $ComprovantesFinanceirosTable(this);
   late final Index idxClientesBusca = Index(
     'idx_clientes_busca',
     'CREATE INDEX idx_clientes_busca ON clientes (indice_busca)',
@@ -34530,6 +43918,38 @@ abstract class _$AquaplinDb extends GeneratedDatabase {
     'idx_anexos_entidade',
     'CREATE INDEX idx_anexos_entidade ON anexos (entidade, entidade_id)',
   );
+  late final Index idxFornecedoresBusca = Index(
+    'idx_fornecedores_busca',
+    'CREATE INDEX idx_fornecedores_busca ON fornecedores (indice_busca)',
+  );
+  late final Index idxLancamentosCliente = Index(
+    'idx_lancamentos_cliente',
+    'CREATE INDEX idx_lancamentos_cliente ON lancamentos (cliente_id)',
+  );
+  late final Index idxLancamentosFornecedor = Index(
+    'idx_lancamentos_fornecedor',
+    'CREATE INDEX idx_lancamentos_fornecedor ON lancamentos (fornecedor_id)',
+  );
+  late final Index idxLancamentosCompetencia = Index(
+    'idx_lancamentos_competencia',
+    'CREATE INDEX idx_lancamentos_competencia ON lancamentos (competencia)',
+  );
+  late final Index idxParcelasLancamento = Index(
+    'idx_parcelas_lancamento',
+    'CREATE INDEX idx_parcelas_lancamento ON lancamento_parcelas (lancamento_id)',
+  );
+  late final Index idxParcelasVencimento = Index(
+    'idx_parcelas_vencimento',
+    'CREATE INDEX idx_parcelas_vencimento ON lancamento_parcelas (vencimento)',
+  );
+  late final Index idxBaixasParcela = Index(
+    'idx_baixas_parcela',
+    'CREATE INDEX idx_baixas_parcela ON baixas (parcela_id)',
+  );
+  late final Index idxComprovantesLancamento = Index(
+    'idx_comprovantes_lancamento',
+    'CREATE INDEX idx_comprovantes_lancamento ON comprovantes_financeiros (lancamento_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -34575,6 +43995,14 @@ abstract class _$AquaplinDb extends GeneratedDatabase {
     anexos,
     filaSincronizacao,
     operacoesRecebidas,
+    contasFinanceiras,
+    categoriasFinanceiras,
+    formasPagamento,
+    fornecedores,
+    lancamentos,
+    lancamentoParcelas,
+    baixas,
+    comprovantesFinanceiros,
     idxClientesBusca,
     idxEnderecosCliente,
     idxClienteTemporada,
@@ -34600,6 +44028,14 @@ abstract class _$AquaplinDb extends GeneratedDatabase {
     idxManutencoesEquipamento,
     idxAnexosCliente,
     idxAnexosEntidade,
+    idxFornecedoresBusca,
+    idxLancamentosCliente,
+    idxLancamentosFornecedor,
+    idxLancamentosCompetencia,
+    idxParcelasLancamento,
+    idxParcelasVencimento,
+    idxBaixasParcela,
+    idxComprovantesLancamento,
   ];
 }
 
@@ -35798,6 +45234,24 @@ final class $$UsuariosTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$LancamentosTable, List<LancamentoRow>>
+  _lancamentosRefsTable(_$AquaplinDb db) => MultiTypedResultKey.fromTable(
+    db.lancamentos,
+    aliasName: 'usuarios__id__lancamentos__responsavel_id',
+  );
+
+  $$LancamentosTableProcessedTableManager get lancamentosRefs {
+    final manager = $$LancamentosTableTableManager(
+      $_db,
+      $_db.lancamentos,
+    ).filter((f) => f.responsavelId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_lancamentosRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$UsuariosTableFilterComposer
@@ -35988,6 +45442,31 @@ class $$UsuariosTableFilterComposer
           }) => $$DispositivosTableFilterComposer(
             $db: $db,
             $table: $db.dispositivos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> lancamentosRefs(
+    Expression<bool> Function($$LancamentosTableFilterComposer f) f,
+  ) {
+    final $$LancamentosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lancamentos,
+      getReferencedColumn: (t) => t.responsavelId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LancamentosTableFilterComposer(
+            $db: $db,
+            $table: $db.lancamentos,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -36302,6 +45781,31 @@ class $$UsuariosTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> lancamentosRefs<T extends Object>(
+    Expression<T> Function($$LancamentosTableAnnotationComposer a) f,
+  ) {
+    final $$LancamentosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lancamentos,
+      getReferencedColumn: (t) => t.responsavelId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LancamentosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.lancamentos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$UsuariosTableTableManager
@@ -36322,6 +45826,7 @@ class $$UsuariosTableTableManager
             bool usuarioPermissoesRefs,
             bool sessoesRefs,
             bool dispositivosRefs,
+            bool lancamentosRefs,
           })
         > {
   $$UsuariosTableTableManager(_$AquaplinDb db, $UsuariosTable table)
@@ -36437,6 +45942,7 @@ class $$UsuariosTableTableManager
                 usuarioPermissoesRefs = false,
                 sessoesRefs = false,
                 dispositivosRefs = false,
+                lancamentosRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -36444,6 +45950,7 @@ class $$UsuariosTableTableManager
                     if (usuarioPermissoesRefs) db.usuarioPermissoes,
                     if (sessoesRefs) db.sessoes,
                     if (dispositivosRefs) db.dispositivos,
+                    if (lancamentosRefs) db.lancamentos,
                   ],
                   addJoins:
                       <
@@ -36537,6 +46044,26 @@ class $$UsuariosTableTableManager
                           referencedColumn: 'usuario_id',
                           typedResults: items,
                         ),
+                      if (lancamentosRefs)
+                        await $_getPrefetchedDataByColumns<
+                          UsuarioRow,
+                          $UsuariosTable,
+                          LancamentoRow,
+                          $LancamentosTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$UsuariosTableReferences
+                              ._lancamentosRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$UsuariosTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).lancamentosRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'responsavel_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -36562,6 +46089,7 @@ typedef $$UsuariosTableProcessedTableManager =
         bool usuarioPermissoesRefs,
         bool sessoesRefs,
         bool dispositivosRefs,
+        bool lancamentosRefs,
       })
     >;
 typedef $$UsuarioPermissoesTableCreateCompanionBuilder =
@@ -38760,6 +48288,7 @@ typedef $$ClientesTableCreateCompanionBuilder = ClientesCompanion Function({
   Value<String?> email,
   Value<String?> observacoes,
   Value<String?> diasAtendimento,
+  Value<int?> diaVencimento,
   Value<String?> motivoArquivamento,
   required String indiceBusca,
   Value<int> rowid,
@@ -38785,6 +48314,7 @@ typedef $$ClientesTableUpdateCompanionBuilder = ClientesCompanion Function({
   Value<String?> email,
   Value<String?> observacoes,
   Value<String?> diasAtendimento,
+  Value<int?> diaVencimento,
   Value<String?> motivoArquivamento,
   Value<String> indiceBusca,
   Value<int> rowid,
@@ -39060,6 +48590,24 @@ final class $$ClientesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$LancamentosTable, List<LancamentoRow>>
+  _lancamentosRefsTable(_$AquaplinDb db) => MultiTypedResultKey.fromTable(
+    db.lancamentos,
+    aliasName: 'clientes__id__lancamentos__cliente_id',
+  );
+
+  $$LancamentosTableProcessedTableManager get lancamentosRefs {
+    final manager = $$LancamentosTableTableManager(
+      $_db,
+      $_db.lancamentos,
+    ).filter((f) => f.clienteId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_lancamentosRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$ClientesTableFilterComposer
@@ -39168,6 +48716,11 @@ class $$ClientesTableFilterComposer
 
   ColumnFilters<String> get diasAtendimento => $composableBuilder(
     column: $table.diasAtendimento,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get diaVencimento => $composableBuilder(
+    column: $table.diaVencimento,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -39530,6 +49083,31 @@ class $$ClientesTableFilterComposer
     );
     return f(composer);
   }
+
+  Expression<bool> lancamentosRefs(
+    Expression<bool> Function($$LancamentosTableFilterComposer f) f,
+  ) {
+    final $$LancamentosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lancamentos,
+      getReferencedColumn: (t) => t.clienteId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LancamentosTableFilterComposer(
+            $db: $db,
+            $table: $db.lancamentos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ClientesTableOrderingComposer
@@ -39641,6 +49219,11 @@ class $$ClientesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get diaVencimento => $composableBuilder(
+    column: $table.diaVencimento,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get motivoArquivamento => $composableBuilder(
     column: $table.motivoArquivamento,
     builder: (column) => ColumnOrderings(column),
@@ -39734,6 +49317,11 @@ class $$ClientesTableAnnotationComposer
 
   GeneratedColumn<String> get diasAtendimento => $composableBuilder(
     column: $table.diasAtendimento,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get diaVencimento => $composableBuilder(
+    column: $table.diaVencimento,
     builder: (column) => column,
   );
 
@@ -40100,6 +49688,31 @@ class $$ClientesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> lancamentosRefs<T extends Object>(
+    Expression<T> Function($$LancamentosTableAnnotationComposer a) f,
+  ) {
+    final $$LancamentosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lancamentos,
+      getReferencedColumn: (t) => t.clienteId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LancamentosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.lancamentos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ClientesTableTableManager
@@ -40130,6 +49743,7 @@ class $$ClientesTableTableManager
             bool servicosRefs,
             bool aplicacoesProdutoRefs,
             bool anexosRefs,
+            bool lancamentosRefs,
           })
         > {
   $$ClientesTableTableManager(_$AquaplinDb db, $ClientesTable table)
@@ -40165,6 +49779,7 @@ class $$ClientesTableTableManager
                 Value<String?> email = const Value.absent(),
                 Value<String?> observacoes = const Value.absent(),
                 Value<String?> diasAtendimento = const Value.absent(),
+                Value<int?> diaVencimento = const Value.absent(),
                 Value<String?> motivoArquivamento = const Value.absent(),
                 Value<String> indiceBusca = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -40189,6 +49804,7 @@ class $$ClientesTableTableManager
                 email: email,
                 observacoes: observacoes,
                 diasAtendimento: diasAtendimento,
+                diaVencimento: diaVencimento,
                 motivoArquivamento: motivoArquivamento,
                 indiceBusca: indiceBusca,
                 rowid: rowid,
@@ -40215,6 +49831,7 @@ class $$ClientesTableTableManager
                 Value<String?> email = const Value.absent(),
                 Value<String?> observacoes = const Value.absent(),
                 Value<String?> diasAtendimento = const Value.absent(),
+                Value<int?> diaVencimento = const Value.absent(),
                 Value<String?> motivoArquivamento = const Value.absent(),
                 required String indiceBusca,
                 Value<int> rowid = const Value.absent(),
@@ -40239,6 +49856,7 @@ class $$ClientesTableTableManager
                 email: email,
                 observacoes: observacoes,
                 diasAtendimento: diasAtendimento,
+                diaVencimento: diaVencimento,
                 motivoArquivamento: motivoArquivamento,
                 indiceBusca: indiceBusca,
                 rowid: rowid,
@@ -40267,6 +49885,7 @@ class $$ClientesTableTableManager
                 servicosRefs = false,
                 aplicacoesProdutoRefs = false,
                 anexosRefs = false,
+                lancamentosRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -40285,6 +49904,7 @@ class $$ClientesTableTableManager
                     if (servicosRefs) db.servicos,
                     if (aplicacoesProdutoRefs) db.aplicacoesProduto,
                     if (anexosRefs) db.anexos,
+                    if (lancamentosRefs) db.lancamentos,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -40569,6 +50189,26 @@ class $$ClientesTableTableManager
                           referencedColumn: 'cliente_id',
                           typedResults: items,
                         ),
+                      if (lancamentosRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ClienteRow,
+                          $ClientesTable,
+                          LancamentoRow,
+                          $LancamentosTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ClientesTableReferences
+                              ._lancamentosRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ClientesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).lancamentosRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'cliente_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -40604,6 +50244,7 @@ typedef $$ClientesTableProcessedTableManager =
         bool servicosRefs,
         bool aplicacoesProdutoRefs,
         bool anexosRefs,
+        bool lancamentosRefs,
       })
     >;
 typedef $$EnderecosTableCreateCompanionBuilder = EnderecosCompanion Function({
@@ -55071,6 +64712,24 @@ final class $$ServicosTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$LancamentosTable, List<LancamentoRow>>
+  _lancamentosRefsTable(_$AquaplinDb db) => MultiTypedResultKey.fromTable(
+    db.lancamentos,
+    aliasName: 'servicos__id__lancamentos__servico_id',
+  );
+
+  $$LancamentosTableProcessedTableManager get lancamentosRefs {
+    final manager = $$LancamentosTableTableManager(
+      $_db,
+      $_db.lancamentos,
+    ).filter((f) => f.servicoId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_lancamentosRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$ServicosTableFilterComposer
@@ -55322,6 +64981,31 @@ class $$ServicosTableFilterComposer
           }) => $$ManutencoesTableFilterComposer(
             $db: $db,
             $table: $db.manutencoes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> lancamentosRefs(
+    Expression<bool> Function($$LancamentosTableFilterComposer f) f,
+  ) {
+    final $$LancamentosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lancamentos,
+      getReferencedColumn: (t) => t.servicoId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LancamentosTableFilterComposer(
+            $db: $db,
+            $table: $db.lancamentos,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -55732,6 +65416,31 @@ class $$ServicosTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> lancamentosRefs<T extends Object>(
+    Expression<T> Function($$LancamentosTableAnnotationComposer a) f,
+  ) {
+    final $$LancamentosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lancamentos,
+      getReferencedColumn: (t) => t.servicoId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LancamentosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.lancamentos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ServicosTableTableManager
@@ -55755,6 +65464,7 @@ class $$ServicosTableTableManager
             bool servicoMateriaisRefs,
             bool aplicacoesProdutoRefs,
             bool manutencoesRefs,
+            bool lancamentosRefs,
           })
         > {
   $$ServicosTableTableManager(_$AquaplinDb db, $ServicosTable table)
@@ -55873,6 +65583,7 @@ class $$ServicosTableTableManager
                 servicoMateriaisRefs = false,
                 aplicacoesProdutoRefs = false,
                 manutencoesRefs = false,
+                lancamentosRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -55881,6 +65592,7 @@ class $$ServicosTableTableManager
                     if (servicoMateriaisRefs) db.servicoMateriais,
                     if (aplicacoesProdutoRefs) db.aplicacoesProduto,
                     if (manutencoesRefs) db.manutencoes,
+                    if (lancamentosRefs) db.lancamentos,
                   ],
                   addJoins:
                       <
@@ -56016,6 +65728,26 @@ class $$ServicosTableTableManager
                           referencedColumn: 'servico_id',
                           typedResults: items,
                         ),
+                      if (lancamentosRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ServicoRow,
+                          $ServicosTable,
+                          LancamentoRow,
+                          $LancamentosTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ServicosTableReferences
+                              ._lancamentosRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ServicosTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).lancamentosRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'servico_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -56044,6 +65776,7 @@ typedef $$ServicosTableProcessedTableManager =
         bool servicoMateriaisRefs,
         bool aplicacoesProdutoRefs,
         bool manutencoesRefs,
+        bool lancamentosRefs,
       })
     >;
 typedef $$EquipamentosServicoTableCreateCompanionBuilder =
@@ -59690,6 +69423,6243 @@ typedef $$OperacoesRecebidasTableProcessedTableManager =
       OperacaoRecebidaRow,
       PrefetchHooks Function()
     >;
+typedef $$ContasFinanceirasTableCreateCompanionBuilder =
+    ContasFinanceirasCompanion Function({
+      required String id,
+      required DateTime criadoEm,
+      Value<String?> criadoPor,
+      required DateTime atualizadoEm,
+      Value<String?> atualizadoPor,
+      Value<DateTime?> arquivadoEm,
+      Value<DateTime?> excluidoEm,
+      Value<int> versao,
+      Value<String?> dispositivoOrigem,
+      Value<int?> seqServidor,
+      required String nome,
+      required String tipo,
+      Value<String?> banco,
+      Value<String?> agencia,
+      Value<String?> numero,
+      Value<int> saldoInicial,
+      Value<DateTime?> saldoInicialEm,
+      Value<bool> ativa,
+      Value<int> rowid,
+    });
+typedef $$ContasFinanceirasTableUpdateCompanionBuilder =
+    ContasFinanceirasCompanion Function({
+      Value<String> id,
+      Value<DateTime> criadoEm,
+      Value<String?> criadoPor,
+      Value<DateTime> atualizadoEm,
+      Value<String?> atualizadoPor,
+      Value<DateTime?> arquivadoEm,
+      Value<DateTime?> excluidoEm,
+      Value<int> versao,
+      Value<String?> dispositivoOrigem,
+      Value<int?> seqServidor,
+      Value<String> nome,
+      Value<String> tipo,
+      Value<String?> banco,
+      Value<String?> agencia,
+      Value<String?> numero,
+      Value<int> saldoInicial,
+      Value<DateTime?> saldoInicialEm,
+      Value<bool> ativa,
+      Value<int> rowid,
+    });
+
+final class $$ContasFinanceirasTableReferences
+    extends
+        BaseReferences<
+          _$AquaplinDb,
+          $ContasFinanceirasTable,
+          ContaFinanceiraRow
+        > {
+  $$ContasFinanceirasTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<$LancamentosTable, List<LancamentoRow>>
+  _lancamentosRefsTable(_$AquaplinDb db) => MultiTypedResultKey.fromTable(
+    db.lancamentos,
+    aliasName: 'contas_financeiras__id__lancamentos__conta_id',
+  );
+
+  $$LancamentosTableProcessedTableManager get lancamentosRefs {
+    final manager = $$LancamentosTableTableManager(
+      $_db,
+      $_db.lancamentos,
+    ).filter((f) => f.contaId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_lancamentosRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$BaixasTable, List<BaixaRow>> _baixasRefsTable(
+    _$AquaplinDb db,
+  ) => MultiTypedResultKey.fromTable(
+    db.baixas,
+    aliasName: 'contas_financeiras__id__baixas__conta_id',
+  );
+
+  $$BaixasTableProcessedTableManager get baixasRefs {
+    final manager = $$BaixasTableTableManager(
+      $_db,
+      $_db.baixas,
+    ).filter((f) => f.contaId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_baixasRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$ContasFinanceirasTableFilterComposer
+    extends Composer<_$AquaplinDb, $ContasFinanceirasTable> {
+  $$ContasFinanceirasTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get criadoEm => $composableBuilder(
+    column: $table.criadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get criadoPor => $composableBuilder(
+    column: $table.criadoPor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get versao => $composableBuilder(
+    column: $table.versao,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nome => $composableBuilder(
+    column: $table.nome,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get banco => $composableBuilder(
+    column: $table.banco,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get agencia => $composableBuilder(
+    column: $table.agencia,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get numero => $composableBuilder(
+    column: $table.numero,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get saldoInicial => $composableBuilder(
+    column: $table.saldoInicial,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get saldoInicialEm => $composableBuilder(
+    column: $table.saldoInicialEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get ativa => $composableBuilder(
+    column: $table.ativa,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> lancamentosRefs(
+    Expression<bool> Function($$LancamentosTableFilterComposer f) f,
+  ) {
+    final $$LancamentosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lancamentos,
+      getReferencedColumn: (t) => t.contaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LancamentosTableFilterComposer(
+            $db: $db,
+            $table: $db.lancamentos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> baixasRefs(
+    Expression<bool> Function($$BaixasTableFilterComposer f) f,
+  ) {
+    final $$BaixasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.baixas,
+      getReferencedColumn: (t) => t.contaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BaixasTableFilterComposer(
+            $db: $db,
+            $table: $db.baixas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ContasFinanceirasTableOrderingComposer
+    extends Composer<_$AquaplinDb, $ContasFinanceirasTable> {
+  $$ContasFinanceirasTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get criadoEm => $composableBuilder(
+    column: $table.criadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get criadoPor => $composableBuilder(
+    column: $table.criadoPor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get versao => $composableBuilder(
+    column: $table.versao,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nome => $composableBuilder(
+    column: $table.nome,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get banco => $composableBuilder(
+    column: $table.banco,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get agencia => $composableBuilder(
+    column: $table.agencia,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get numero => $composableBuilder(
+    column: $table.numero,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get saldoInicial => $composableBuilder(
+    column: $table.saldoInicial,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get saldoInicialEm => $composableBuilder(
+    column: $table.saldoInicialEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get ativa => $composableBuilder(
+    column: $table.ativa,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ContasFinanceirasTableAnnotationComposer
+    extends Composer<_$AquaplinDb, $ContasFinanceirasTable> {
+  $$ContasFinanceirasTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get criadoEm =>
+      $composableBuilder(column: $table.criadoEm, builder: (column) => column);
+
+  GeneratedColumn<String> get criadoPor =>
+      $composableBuilder(column: $table.criadoPor, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get versao =>
+      $composableBuilder(column: $table.versao, builder: (column) => column);
+
+  GeneratedColumn<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get nome =>
+      $composableBuilder(column: $table.nome, builder: (column) => column);
+
+  GeneratedColumn<String> get tipo =>
+      $composableBuilder(column: $table.tipo, builder: (column) => column);
+
+  GeneratedColumn<String> get banco =>
+      $composableBuilder(column: $table.banco, builder: (column) => column);
+
+  GeneratedColumn<String> get agencia =>
+      $composableBuilder(column: $table.agencia, builder: (column) => column);
+
+  GeneratedColumn<String> get numero =>
+      $composableBuilder(column: $table.numero, builder: (column) => column);
+
+  GeneratedColumn<int> get saldoInicial => $composableBuilder(
+    column: $table.saldoInicial,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get saldoInicialEm => $composableBuilder(
+    column: $table.saldoInicialEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get ativa =>
+      $composableBuilder(column: $table.ativa, builder: (column) => column);
+
+  Expression<T> lancamentosRefs<T extends Object>(
+    Expression<T> Function($$LancamentosTableAnnotationComposer a) f,
+  ) {
+    final $$LancamentosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lancamentos,
+      getReferencedColumn: (t) => t.contaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LancamentosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.lancamentos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> baixasRefs<T extends Object>(
+    Expression<T> Function($$BaixasTableAnnotationComposer a) f,
+  ) {
+    final $$BaixasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.baixas,
+      getReferencedColumn: (t) => t.contaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BaixasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.baixas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ContasFinanceirasTableTableManager
+    extends
+        RootTableManager<
+          _$AquaplinDb,
+          $ContasFinanceirasTable,
+          ContaFinanceiraRow,
+          $$ContasFinanceirasTableFilterComposer,
+          $$ContasFinanceirasTableOrderingComposer,
+          $$ContasFinanceirasTableAnnotationComposer,
+          $$ContasFinanceirasTableCreateCompanionBuilder,
+          $$ContasFinanceirasTableUpdateCompanionBuilder,
+          (ContaFinanceiraRow, $$ContasFinanceirasTableReferences),
+          ContaFinanceiraRow,
+          PrefetchHooks Function({bool lancamentosRefs, bool baixasRefs})
+        > {
+  $$ContasFinanceirasTableTableManager(
+    _$AquaplinDb db,
+    $ContasFinanceirasTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ContasFinanceirasTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ContasFinanceirasTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ContasFinanceirasTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> criadoEm = const Value.absent(),
+                Value<String?> criadoPor = const Value.absent(),
+                Value<DateTime> atualizadoEm = const Value.absent(),
+                Value<String?> atualizadoPor = const Value.absent(),
+                Value<DateTime?> arquivadoEm = const Value.absent(),
+                Value<DateTime?> excluidoEm = const Value.absent(),
+                Value<int> versao = const Value.absent(),
+                Value<String?> dispositivoOrigem = const Value.absent(),
+                Value<int?> seqServidor = const Value.absent(),
+                Value<String> nome = const Value.absent(),
+                Value<String> tipo = const Value.absent(),
+                Value<String?> banco = const Value.absent(),
+                Value<String?> agencia = const Value.absent(),
+                Value<String?> numero = const Value.absent(),
+                Value<int> saldoInicial = const Value.absent(),
+                Value<DateTime?> saldoInicialEm = const Value.absent(),
+                Value<bool> ativa = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ContasFinanceirasCompanion(
+                id: id,
+                criadoEm: criadoEm,
+                criadoPor: criadoPor,
+                atualizadoEm: atualizadoEm,
+                atualizadoPor: atualizadoPor,
+                arquivadoEm: arquivadoEm,
+                excluidoEm: excluidoEm,
+                versao: versao,
+                dispositivoOrigem: dispositivoOrigem,
+                seqServidor: seqServidor,
+                nome: nome,
+                tipo: tipo,
+                banco: banco,
+                agencia: agencia,
+                numero: numero,
+                saldoInicial: saldoInicial,
+                saldoInicialEm: saldoInicialEm,
+                ativa: ativa,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime criadoEm,
+                Value<String?> criadoPor = const Value.absent(),
+                required DateTime atualizadoEm,
+                Value<String?> atualizadoPor = const Value.absent(),
+                Value<DateTime?> arquivadoEm = const Value.absent(),
+                Value<DateTime?> excluidoEm = const Value.absent(),
+                Value<int> versao = const Value.absent(),
+                Value<String?> dispositivoOrigem = const Value.absent(),
+                Value<int?> seqServidor = const Value.absent(),
+                required String nome,
+                required String tipo,
+                Value<String?> banco = const Value.absent(),
+                Value<String?> agencia = const Value.absent(),
+                Value<String?> numero = const Value.absent(),
+                Value<int> saldoInicial = const Value.absent(),
+                Value<DateTime?> saldoInicialEm = const Value.absent(),
+                Value<bool> ativa = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ContasFinanceirasCompanion.insert(
+                id: id,
+                criadoEm: criadoEm,
+                criadoPor: criadoPor,
+                atualizadoEm: atualizadoEm,
+                atualizadoPor: atualizadoPor,
+                arquivadoEm: arquivadoEm,
+                excluidoEm: excluidoEm,
+                versao: versao,
+                dispositivoOrigem: dispositivoOrigem,
+                seqServidor: seqServidor,
+                nome: nome,
+                tipo: tipo,
+                banco: banco,
+                agencia: agencia,
+                numero: numero,
+                saldoInicial: saldoInicial,
+                saldoInicialEm: saldoInicialEm,
+                ativa: ativa,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ContasFinanceirasTable, ContaFinanceiraRow>(
+                    table,
+                  ),
+                  $$ContasFinanceirasTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({lancamentosRefs = false, baixasRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (lancamentosRefs) db.lancamentos,
+                    if (baixasRefs) db.baixas,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (lancamentosRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ContaFinanceiraRow,
+                          $ContasFinanceirasTable,
+                          LancamentoRow,
+                          $LancamentosTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ContasFinanceirasTableReferences
+                              ._lancamentosRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ContasFinanceirasTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).lancamentosRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'conta_id',
+                          typedResults: items,
+                        ),
+                      if (baixasRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ContaFinanceiraRow,
+                          $ContasFinanceirasTable,
+                          BaixaRow,
+                          $BaixasTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ContasFinanceirasTableReferences
+                              ._baixasRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ContasFinanceirasTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).baixasRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'conta_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$ContasFinanceirasTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AquaplinDb,
+      $ContasFinanceirasTable,
+      ContaFinanceiraRow,
+      $$ContasFinanceirasTableFilterComposer,
+      $$ContasFinanceirasTableOrderingComposer,
+      $$ContasFinanceirasTableAnnotationComposer,
+      $$ContasFinanceirasTableCreateCompanionBuilder,
+      $$ContasFinanceirasTableUpdateCompanionBuilder,
+      (ContaFinanceiraRow, $$ContasFinanceirasTableReferences),
+      ContaFinanceiraRow,
+      PrefetchHooks Function({bool lancamentosRefs, bool baixasRefs})
+    >;
+typedef $$CategoriasFinanceirasTableCreateCompanionBuilder =
+    CategoriasFinanceirasCompanion Function({
+      required String id,
+      required DateTime criadoEm,
+      Value<String?> criadoPor,
+      required DateTime atualizadoEm,
+      Value<String?> atualizadoPor,
+      Value<DateTime?> arquivadoEm,
+      Value<DateTime?> excluidoEm,
+      Value<int> versao,
+      Value<String?> dispositivoOrigem,
+      Value<int?> seqServidor,
+      required String nome,
+      required String tipo,
+      Value<String?> paiId,
+      Value<String?> classificacaoPadrao,
+      Value<bool> padrao,
+      Value<bool> ativa,
+      Value<int> rowid,
+    });
+typedef $$CategoriasFinanceirasTableUpdateCompanionBuilder =
+    CategoriasFinanceirasCompanion Function({
+      Value<String> id,
+      Value<DateTime> criadoEm,
+      Value<String?> criadoPor,
+      Value<DateTime> atualizadoEm,
+      Value<String?> atualizadoPor,
+      Value<DateTime?> arquivadoEm,
+      Value<DateTime?> excluidoEm,
+      Value<int> versao,
+      Value<String?> dispositivoOrigem,
+      Value<int?> seqServidor,
+      Value<String> nome,
+      Value<String> tipo,
+      Value<String?> paiId,
+      Value<String?> classificacaoPadrao,
+      Value<bool> padrao,
+      Value<bool> ativa,
+      Value<int> rowid,
+    });
+
+final class $$CategoriasFinanceirasTableReferences
+    extends
+        BaseReferences<
+          _$AquaplinDb,
+          $CategoriasFinanceirasTable,
+          CategoriaFinanceiraRow
+        > {
+  $$CategoriasFinanceirasTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $CategoriasFinanceirasTable _paiIdTable(_$AquaplinDb db) =>
+      db.categoriasFinanceiras.createAlias(
+        'categorias_financeiras__pai_id__categorias_financeiras__id',
+      );
+
+  $$CategoriasFinanceirasTableProcessedTableManager? get paiId {
+    final $_column = $_itemColumn<String>('pai_id');
+    if ($_column == null) return null;
+    final manager = $$CategoriasFinanceirasTableTableManager(
+      $_db,
+      $_db.categoriasFinanceiras,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_paiIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$CategoriasFinanceirasTableFilterComposer
+    extends Composer<_$AquaplinDb, $CategoriasFinanceirasTable> {
+  $$CategoriasFinanceirasTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get criadoEm => $composableBuilder(
+    column: $table.criadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get criadoPor => $composableBuilder(
+    column: $table.criadoPor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get versao => $composableBuilder(
+    column: $table.versao,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nome => $composableBuilder(
+    column: $table.nome,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get classificacaoPadrao => $composableBuilder(
+    column: $table.classificacaoPadrao,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get padrao => $composableBuilder(
+    column: $table.padrao,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get ativa => $composableBuilder(
+    column: $table.ativa,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$CategoriasFinanceirasTableFilterComposer get paiId {
+    final $$CategoriasFinanceirasTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.paiId,
+          referencedTable: $db.categoriasFinanceiras,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$CategoriasFinanceirasTableFilterComposer(
+                $db: $db,
+                $table: $db.categoriasFinanceiras,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$CategoriasFinanceirasTableOrderingComposer
+    extends Composer<_$AquaplinDb, $CategoriasFinanceirasTable> {
+  $$CategoriasFinanceirasTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get criadoEm => $composableBuilder(
+    column: $table.criadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get criadoPor => $composableBuilder(
+    column: $table.criadoPor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get versao => $composableBuilder(
+    column: $table.versao,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nome => $composableBuilder(
+    column: $table.nome,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get classificacaoPadrao => $composableBuilder(
+    column: $table.classificacaoPadrao,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get padrao => $composableBuilder(
+    column: $table.padrao,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get ativa => $composableBuilder(
+    column: $table.ativa,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$CategoriasFinanceirasTableOrderingComposer get paiId {
+    final $$CategoriasFinanceirasTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.paiId,
+          referencedTable: $db.categoriasFinanceiras,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$CategoriasFinanceirasTableOrderingComposer(
+                $db: $db,
+                $table: $db.categoriasFinanceiras,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$CategoriasFinanceirasTableAnnotationComposer
+    extends Composer<_$AquaplinDb, $CategoriasFinanceirasTable> {
+  $$CategoriasFinanceirasTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get criadoEm =>
+      $composableBuilder(column: $table.criadoEm, builder: (column) => column);
+
+  GeneratedColumn<String> get criadoPor =>
+      $composableBuilder(column: $table.criadoPor, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get versao =>
+      $composableBuilder(column: $table.versao, builder: (column) => column);
+
+  GeneratedColumn<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get nome =>
+      $composableBuilder(column: $table.nome, builder: (column) => column);
+
+  GeneratedColumn<String> get tipo =>
+      $composableBuilder(column: $table.tipo, builder: (column) => column);
+
+  GeneratedColumn<String> get classificacaoPadrao => $composableBuilder(
+    column: $table.classificacaoPadrao,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get padrao =>
+      $composableBuilder(column: $table.padrao, builder: (column) => column);
+
+  GeneratedColumn<bool> get ativa =>
+      $composableBuilder(column: $table.ativa, builder: (column) => column);
+
+  $$CategoriasFinanceirasTableAnnotationComposer get paiId {
+    final $$CategoriasFinanceirasTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.paiId,
+          referencedTable: $db.categoriasFinanceiras,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$CategoriasFinanceirasTableAnnotationComposer(
+                $db: $db,
+                $table: $db.categoriasFinanceiras,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$CategoriasFinanceirasTableTableManager
+    extends
+        RootTableManager<
+          _$AquaplinDb,
+          $CategoriasFinanceirasTable,
+          CategoriaFinanceiraRow,
+          $$CategoriasFinanceirasTableFilterComposer,
+          $$CategoriasFinanceirasTableOrderingComposer,
+          $$CategoriasFinanceirasTableAnnotationComposer,
+          $$CategoriasFinanceirasTableCreateCompanionBuilder,
+          $$CategoriasFinanceirasTableUpdateCompanionBuilder,
+          (CategoriaFinanceiraRow, $$CategoriasFinanceirasTableReferences),
+          CategoriaFinanceiraRow,
+          PrefetchHooks Function({bool paiId})
+        > {
+  $$CategoriasFinanceirasTableTableManager(
+    _$AquaplinDb db,
+    $CategoriasFinanceirasTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CategoriasFinanceirasTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$CategoriasFinanceirasTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$CategoriasFinanceirasTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> criadoEm = const Value.absent(),
+                Value<String?> criadoPor = const Value.absent(),
+                Value<DateTime> atualizadoEm = const Value.absent(),
+                Value<String?> atualizadoPor = const Value.absent(),
+                Value<DateTime?> arquivadoEm = const Value.absent(),
+                Value<DateTime?> excluidoEm = const Value.absent(),
+                Value<int> versao = const Value.absent(),
+                Value<String?> dispositivoOrigem = const Value.absent(),
+                Value<int?> seqServidor = const Value.absent(),
+                Value<String> nome = const Value.absent(),
+                Value<String> tipo = const Value.absent(),
+                Value<String?> paiId = const Value.absent(),
+                Value<String?> classificacaoPadrao = const Value.absent(),
+                Value<bool> padrao = const Value.absent(),
+                Value<bool> ativa = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CategoriasFinanceirasCompanion(
+                id: id,
+                criadoEm: criadoEm,
+                criadoPor: criadoPor,
+                atualizadoEm: atualizadoEm,
+                atualizadoPor: atualizadoPor,
+                arquivadoEm: arquivadoEm,
+                excluidoEm: excluidoEm,
+                versao: versao,
+                dispositivoOrigem: dispositivoOrigem,
+                seqServidor: seqServidor,
+                nome: nome,
+                tipo: tipo,
+                paiId: paiId,
+                classificacaoPadrao: classificacaoPadrao,
+                padrao: padrao,
+                ativa: ativa,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime criadoEm,
+                Value<String?> criadoPor = const Value.absent(),
+                required DateTime atualizadoEm,
+                Value<String?> atualizadoPor = const Value.absent(),
+                Value<DateTime?> arquivadoEm = const Value.absent(),
+                Value<DateTime?> excluidoEm = const Value.absent(),
+                Value<int> versao = const Value.absent(),
+                Value<String?> dispositivoOrigem = const Value.absent(),
+                Value<int?> seqServidor = const Value.absent(),
+                required String nome,
+                required String tipo,
+                Value<String?> paiId = const Value.absent(),
+                Value<String?> classificacaoPadrao = const Value.absent(),
+                Value<bool> padrao = const Value.absent(),
+                Value<bool> ativa = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CategoriasFinanceirasCompanion.insert(
+                id: id,
+                criadoEm: criadoEm,
+                criadoPor: criadoPor,
+                atualizadoEm: atualizadoEm,
+                atualizadoPor: atualizadoPor,
+                arquivadoEm: arquivadoEm,
+                excluidoEm: excluidoEm,
+                versao: versao,
+                dispositivoOrigem: dispositivoOrigem,
+                seqServidor: seqServidor,
+                nome: nome,
+                tipo: tipo,
+                paiId: paiId,
+                classificacaoPadrao: classificacaoPadrao,
+                padrao: padrao,
+                ativa: ativa,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $CategoriasFinanceirasTable,
+                    CategoriaFinanceiraRow
+                  >(table),
+                  $$CategoriasFinanceirasTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({paiId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (paiId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.paiId,
+                        referencedTable: $$CategoriasFinanceirasTableReferences
+                            ._paiIdTable(db),
+                        referencedColumn: $$CategoriasFinanceirasTableReferences
+                            ._paiIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$CategoriasFinanceirasTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AquaplinDb,
+      $CategoriasFinanceirasTable,
+      CategoriaFinanceiraRow,
+      $$CategoriasFinanceirasTableFilterComposer,
+      $$CategoriasFinanceirasTableOrderingComposer,
+      $$CategoriasFinanceirasTableAnnotationComposer,
+      $$CategoriasFinanceirasTableCreateCompanionBuilder,
+      $$CategoriasFinanceirasTableUpdateCompanionBuilder,
+      (CategoriaFinanceiraRow, $$CategoriasFinanceirasTableReferences),
+      CategoriaFinanceiraRow,
+      PrefetchHooks Function({bool paiId})
+    >;
+typedef $$FormasPagamentoTableCreateCompanionBuilder =
+    FormasPagamentoCompanion Function({
+      required String id,
+      required DateTime criadoEm,
+      Value<String?> criadoPor,
+      required DateTime atualizadoEm,
+      Value<String?> atualizadoPor,
+      Value<DateTime?> arquivadoEm,
+      Value<DateTime?> excluidoEm,
+      Value<int> versao,
+      Value<String?> dispositivoOrigem,
+      Value<int?> seqServidor,
+      required String nome,
+      required String tipo,
+      Value<bool> padrao,
+      Value<bool> ativa,
+      Value<int> rowid,
+    });
+typedef $$FormasPagamentoTableUpdateCompanionBuilder =
+    FormasPagamentoCompanion Function({
+      Value<String> id,
+      Value<DateTime> criadoEm,
+      Value<String?> criadoPor,
+      Value<DateTime> atualizadoEm,
+      Value<String?> atualizadoPor,
+      Value<DateTime?> arquivadoEm,
+      Value<DateTime?> excluidoEm,
+      Value<int> versao,
+      Value<String?> dispositivoOrigem,
+      Value<int?> seqServidor,
+      Value<String> nome,
+      Value<String> tipo,
+      Value<bool> padrao,
+      Value<bool> ativa,
+      Value<int> rowid,
+    });
+
+final class $$FormasPagamentoTableReferences
+    extends
+        BaseReferences<_$AquaplinDb, $FormasPagamentoTable, FormaPagamentoRow> {
+  $$FormasPagamentoTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<$LancamentosTable, List<LancamentoRow>>
+  _lancamentosRefsTable(_$AquaplinDb db) => MultiTypedResultKey.fromTable(
+    db.lancamentos,
+    aliasName: 'formas_pagamento__id__lancamentos__forma_pagamento_id',
+  );
+
+  $$LancamentosTableProcessedTableManager get lancamentosRefs {
+    final manager = $$LancamentosTableTableManager($_db, $_db.lancamentos)
+        .filter(
+          (f) => f.formaPagamentoId.id.sqlEquals($_itemColumn<String>('id')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(_lancamentosRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$BaixasTable, List<BaixaRow>> _baixasRefsTable(
+    _$AquaplinDb db,
+  ) => MultiTypedResultKey.fromTable(
+    db.baixas,
+    aliasName: 'formas_pagamento__id__baixas__forma_pagamento_id',
+  );
+
+  $$BaixasTableProcessedTableManager get baixasRefs {
+    final manager = $$BaixasTableTableManager($_db, $_db.baixas).filter(
+      (f) => f.formaPagamentoId.id.sqlEquals($_itemColumn<String>('id')!),
+    );
+
+    final cache = $_typedResult.readTableOrNull(_baixasRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$FormasPagamentoTableFilterComposer
+    extends Composer<_$AquaplinDb, $FormasPagamentoTable> {
+  $$FormasPagamentoTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get criadoEm => $composableBuilder(
+    column: $table.criadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get criadoPor => $composableBuilder(
+    column: $table.criadoPor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get versao => $composableBuilder(
+    column: $table.versao,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nome => $composableBuilder(
+    column: $table.nome,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get padrao => $composableBuilder(
+    column: $table.padrao,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get ativa => $composableBuilder(
+    column: $table.ativa,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> lancamentosRefs(
+    Expression<bool> Function($$LancamentosTableFilterComposer f) f,
+  ) {
+    final $$LancamentosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lancamentos,
+      getReferencedColumn: (t) => t.formaPagamentoId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LancamentosTableFilterComposer(
+            $db: $db,
+            $table: $db.lancamentos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> baixasRefs(
+    Expression<bool> Function($$BaixasTableFilterComposer f) f,
+  ) {
+    final $$BaixasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.baixas,
+      getReferencedColumn: (t) => t.formaPagamentoId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BaixasTableFilterComposer(
+            $db: $db,
+            $table: $db.baixas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$FormasPagamentoTableOrderingComposer
+    extends Composer<_$AquaplinDb, $FormasPagamentoTable> {
+  $$FormasPagamentoTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get criadoEm => $composableBuilder(
+    column: $table.criadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get criadoPor => $composableBuilder(
+    column: $table.criadoPor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get versao => $composableBuilder(
+    column: $table.versao,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nome => $composableBuilder(
+    column: $table.nome,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get padrao => $composableBuilder(
+    column: $table.padrao,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get ativa => $composableBuilder(
+    column: $table.ativa,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FormasPagamentoTableAnnotationComposer
+    extends Composer<_$AquaplinDb, $FormasPagamentoTable> {
+  $$FormasPagamentoTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get criadoEm =>
+      $composableBuilder(column: $table.criadoEm, builder: (column) => column);
+
+  GeneratedColumn<String> get criadoPor =>
+      $composableBuilder(column: $table.criadoPor, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get versao =>
+      $composableBuilder(column: $table.versao, builder: (column) => column);
+
+  GeneratedColumn<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get nome =>
+      $composableBuilder(column: $table.nome, builder: (column) => column);
+
+  GeneratedColumn<String> get tipo =>
+      $composableBuilder(column: $table.tipo, builder: (column) => column);
+
+  GeneratedColumn<bool> get padrao =>
+      $composableBuilder(column: $table.padrao, builder: (column) => column);
+
+  GeneratedColumn<bool> get ativa =>
+      $composableBuilder(column: $table.ativa, builder: (column) => column);
+
+  Expression<T> lancamentosRefs<T extends Object>(
+    Expression<T> Function($$LancamentosTableAnnotationComposer a) f,
+  ) {
+    final $$LancamentosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lancamentos,
+      getReferencedColumn: (t) => t.formaPagamentoId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LancamentosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.lancamentos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> baixasRefs<T extends Object>(
+    Expression<T> Function($$BaixasTableAnnotationComposer a) f,
+  ) {
+    final $$BaixasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.baixas,
+      getReferencedColumn: (t) => t.formaPagamentoId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BaixasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.baixas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$FormasPagamentoTableTableManager
+    extends
+        RootTableManager<
+          _$AquaplinDb,
+          $FormasPagamentoTable,
+          FormaPagamentoRow,
+          $$FormasPagamentoTableFilterComposer,
+          $$FormasPagamentoTableOrderingComposer,
+          $$FormasPagamentoTableAnnotationComposer,
+          $$FormasPagamentoTableCreateCompanionBuilder,
+          $$FormasPagamentoTableUpdateCompanionBuilder,
+          (FormaPagamentoRow, $$FormasPagamentoTableReferences),
+          FormaPagamentoRow,
+          PrefetchHooks Function({bool lancamentosRefs, bool baixasRefs})
+        > {
+  $$FormasPagamentoTableTableManager(
+    _$AquaplinDb db,
+    $FormasPagamentoTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FormasPagamentoTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FormasPagamentoTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FormasPagamentoTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> criadoEm = const Value.absent(),
+                Value<String?> criadoPor = const Value.absent(),
+                Value<DateTime> atualizadoEm = const Value.absent(),
+                Value<String?> atualizadoPor = const Value.absent(),
+                Value<DateTime?> arquivadoEm = const Value.absent(),
+                Value<DateTime?> excluidoEm = const Value.absent(),
+                Value<int> versao = const Value.absent(),
+                Value<String?> dispositivoOrigem = const Value.absent(),
+                Value<int?> seqServidor = const Value.absent(),
+                Value<String> nome = const Value.absent(),
+                Value<String> tipo = const Value.absent(),
+                Value<bool> padrao = const Value.absent(),
+                Value<bool> ativa = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FormasPagamentoCompanion(
+                id: id,
+                criadoEm: criadoEm,
+                criadoPor: criadoPor,
+                atualizadoEm: atualizadoEm,
+                atualizadoPor: atualizadoPor,
+                arquivadoEm: arquivadoEm,
+                excluidoEm: excluidoEm,
+                versao: versao,
+                dispositivoOrigem: dispositivoOrigem,
+                seqServidor: seqServidor,
+                nome: nome,
+                tipo: tipo,
+                padrao: padrao,
+                ativa: ativa,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime criadoEm,
+                Value<String?> criadoPor = const Value.absent(),
+                required DateTime atualizadoEm,
+                Value<String?> atualizadoPor = const Value.absent(),
+                Value<DateTime?> arquivadoEm = const Value.absent(),
+                Value<DateTime?> excluidoEm = const Value.absent(),
+                Value<int> versao = const Value.absent(),
+                Value<String?> dispositivoOrigem = const Value.absent(),
+                Value<int?> seqServidor = const Value.absent(),
+                required String nome,
+                required String tipo,
+                Value<bool> padrao = const Value.absent(),
+                Value<bool> ativa = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FormasPagamentoCompanion.insert(
+                id: id,
+                criadoEm: criadoEm,
+                criadoPor: criadoPor,
+                atualizadoEm: atualizadoEm,
+                atualizadoPor: atualizadoPor,
+                arquivadoEm: arquivadoEm,
+                excluidoEm: excluidoEm,
+                versao: versao,
+                dispositivoOrigem: dispositivoOrigem,
+                seqServidor: seqServidor,
+                nome: nome,
+                tipo: tipo,
+                padrao: padrao,
+                ativa: ativa,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FormasPagamentoTable, FormaPagamentoRow>(table),
+                  $$FormasPagamentoTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({lancamentosRefs = false, baixasRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (lancamentosRefs) db.lancamentos,
+                    if (baixasRefs) db.baixas,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (lancamentosRefs)
+                        await $_getPrefetchedDataByColumns<
+                          FormaPagamentoRow,
+                          $FormasPagamentoTable,
+                          LancamentoRow,
+                          $LancamentosTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FormasPagamentoTableReferences
+                              ._lancamentosRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FormasPagamentoTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).lancamentosRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'forma_pagamento_id',
+                          typedResults: items,
+                        ),
+                      if (baixasRefs)
+                        await $_getPrefetchedDataByColumns<
+                          FormaPagamentoRow,
+                          $FormasPagamentoTable,
+                          BaixaRow,
+                          $BaixasTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FormasPagamentoTableReferences
+                              ._baixasRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FormasPagamentoTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).baixasRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'forma_pagamento_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$FormasPagamentoTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AquaplinDb,
+      $FormasPagamentoTable,
+      FormaPagamentoRow,
+      $$FormasPagamentoTableFilterComposer,
+      $$FormasPagamentoTableOrderingComposer,
+      $$FormasPagamentoTableAnnotationComposer,
+      $$FormasPagamentoTableCreateCompanionBuilder,
+      $$FormasPagamentoTableUpdateCompanionBuilder,
+      (FormaPagamentoRow, $$FormasPagamentoTableReferences),
+      FormaPagamentoRow,
+      PrefetchHooks Function({bool lancamentosRefs, bool baixasRefs})
+    >;
+typedef $$FornecedoresTableCreateCompanionBuilder =
+    FornecedoresCompanion Function({
+      required String id,
+      required DateTime criadoEm,
+      Value<String?> criadoPor,
+      required DateTime atualizadoEm,
+      Value<String?> atualizadoPor,
+      Value<DateTime?> arquivadoEm,
+      Value<DateTime?> excluidoEm,
+      Value<int> versao,
+      Value<String?> dispositivoOrigem,
+      Value<int?> seqServidor,
+      required int codigo,
+      required String nome,
+      Value<String?> documento,
+      Value<String?> telefone,
+      Value<String?> email,
+      Value<String?> contato,
+      Value<String?> observacoes,
+      required String indiceBusca,
+      Value<int> rowid,
+    });
+typedef $$FornecedoresTableUpdateCompanionBuilder =
+    FornecedoresCompanion Function({
+      Value<String> id,
+      Value<DateTime> criadoEm,
+      Value<String?> criadoPor,
+      Value<DateTime> atualizadoEm,
+      Value<String?> atualizadoPor,
+      Value<DateTime?> arquivadoEm,
+      Value<DateTime?> excluidoEm,
+      Value<int> versao,
+      Value<String?> dispositivoOrigem,
+      Value<int?> seqServidor,
+      Value<int> codigo,
+      Value<String> nome,
+      Value<String?> documento,
+      Value<String?> telefone,
+      Value<String?> email,
+      Value<String?> contato,
+      Value<String?> observacoes,
+      Value<String> indiceBusca,
+      Value<int> rowid,
+    });
+
+final class $$FornecedoresTableReferences
+    extends BaseReferences<_$AquaplinDb, $FornecedoresTable, FornecedorRow> {
+  $$FornecedoresTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$LancamentosTable, List<LancamentoRow>>
+  _lancamentosRefsTable(_$AquaplinDb db) => MultiTypedResultKey.fromTable(
+    db.lancamentos,
+    aliasName: 'fornecedores__id__lancamentos__fornecedor_id',
+  );
+
+  $$LancamentosTableProcessedTableManager get lancamentosRefs {
+    final manager = $$LancamentosTableTableManager(
+      $_db,
+      $_db.lancamentos,
+    ).filter((f) => f.fornecedorId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_lancamentosRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$FornecedoresTableFilterComposer
+    extends Composer<_$AquaplinDb, $FornecedoresTable> {
+  $$FornecedoresTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get criadoEm => $composableBuilder(
+    column: $table.criadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get criadoPor => $composableBuilder(
+    column: $table.criadoPor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get versao => $composableBuilder(
+    column: $table.versao,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get codigo => $composableBuilder(
+    column: $table.codigo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nome => $composableBuilder(
+    column: $table.nome,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get documento => $composableBuilder(
+    column: $table.documento,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get telefone => $composableBuilder(
+    column: $table.telefone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get email => $composableBuilder(
+    column: $table.email,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get contato => $composableBuilder(
+    column: $table.contato,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get observacoes => $composableBuilder(
+    column: $table.observacoes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get indiceBusca => $composableBuilder(
+    column: $table.indiceBusca,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> lancamentosRefs(
+    Expression<bool> Function($$LancamentosTableFilterComposer f) f,
+  ) {
+    final $$LancamentosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lancamentos,
+      getReferencedColumn: (t) => t.fornecedorId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LancamentosTableFilterComposer(
+            $db: $db,
+            $table: $db.lancamentos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$FornecedoresTableOrderingComposer
+    extends Composer<_$AquaplinDb, $FornecedoresTable> {
+  $$FornecedoresTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get criadoEm => $composableBuilder(
+    column: $table.criadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get criadoPor => $composableBuilder(
+    column: $table.criadoPor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get versao => $composableBuilder(
+    column: $table.versao,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get codigo => $composableBuilder(
+    column: $table.codigo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nome => $composableBuilder(
+    column: $table.nome,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get documento => $composableBuilder(
+    column: $table.documento,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get telefone => $composableBuilder(
+    column: $table.telefone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get email => $composableBuilder(
+    column: $table.email,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get contato => $composableBuilder(
+    column: $table.contato,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get observacoes => $composableBuilder(
+    column: $table.observacoes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get indiceBusca => $composableBuilder(
+    column: $table.indiceBusca,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FornecedoresTableAnnotationComposer
+    extends Composer<_$AquaplinDb, $FornecedoresTable> {
+  $$FornecedoresTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get criadoEm =>
+      $composableBuilder(column: $table.criadoEm, builder: (column) => column);
+
+  GeneratedColumn<String> get criadoPor =>
+      $composableBuilder(column: $table.criadoPor, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get versao =>
+      $composableBuilder(column: $table.versao, builder: (column) => column);
+
+  GeneratedColumn<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get codigo =>
+      $composableBuilder(column: $table.codigo, builder: (column) => column);
+
+  GeneratedColumn<String> get nome =>
+      $composableBuilder(column: $table.nome, builder: (column) => column);
+
+  GeneratedColumn<String> get documento =>
+      $composableBuilder(column: $table.documento, builder: (column) => column);
+
+  GeneratedColumn<String> get telefone =>
+      $composableBuilder(column: $table.telefone, builder: (column) => column);
+
+  GeneratedColumn<String> get email =>
+      $composableBuilder(column: $table.email, builder: (column) => column);
+
+  GeneratedColumn<String> get contato =>
+      $composableBuilder(column: $table.contato, builder: (column) => column);
+
+  GeneratedColumn<String> get observacoes => $composableBuilder(
+    column: $table.observacoes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get indiceBusca => $composableBuilder(
+    column: $table.indiceBusca,
+    builder: (column) => column,
+  );
+
+  Expression<T> lancamentosRefs<T extends Object>(
+    Expression<T> Function($$LancamentosTableAnnotationComposer a) f,
+  ) {
+    final $$LancamentosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lancamentos,
+      getReferencedColumn: (t) => t.fornecedorId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LancamentosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.lancamentos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$FornecedoresTableTableManager
+    extends
+        RootTableManager<
+          _$AquaplinDb,
+          $FornecedoresTable,
+          FornecedorRow,
+          $$FornecedoresTableFilterComposer,
+          $$FornecedoresTableOrderingComposer,
+          $$FornecedoresTableAnnotationComposer,
+          $$FornecedoresTableCreateCompanionBuilder,
+          $$FornecedoresTableUpdateCompanionBuilder,
+          (FornecedorRow, $$FornecedoresTableReferences),
+          FornecedorRow,
+          PrefetchHooks Function({bool lancamentosRefs})
+        > {
+  $$FornecedoresTableTableManager(_$AquaplinDb db, $FornecedoresTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FornecedoresTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FornecedoresTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FornecedoresTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> criadoEm = const Value.absent(),
+                Value<String?> criadoPor = const Value.absent(),
+                Value<DateTime> atualizadoEm = const Value.absent(),
+                Value<String?> atualizadoPor = const Value.absent(),
+                Value<DateTime?> arquivadoEm = const Value.absent(),
+                Value<DateTime?> excluidoEm = const Value.absent(),
+                Value<int> versao = const Value.absent(),
+                Value<String?> dispositivoOrigem = const Value.absent(),
+                Value<int?> seqServidor = const Value.absent(),
+                Value<int> codigo = const Value.absent(),
+                Value<String> nome = const Value.absent(),
+                Value<String?> documento = const Value.absent(),
+                Value<String?> telefone = const Value.absent(),
+                Value<String?> email = const Value.absent(),
+                Value<String?> contato = const Value.absent(),
+                Value<String?> observacoes = const Value.absent(),
+                Value<String> indiceBusca = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FornecedoresCompanion(
+                id: id,
+                criadoEm: criadoEm,
+                criadoPor: criadoPor,
+                atualizadoEm: atualizadoEm,
+                atualizadoPor: atualizadoPor,
+                arquivadoEm: arquivadoEm,
+                excluidoEm: excluidoEm,
+                versao: versao,
+                dispositivoOrigem: dispositivoOrigem,
+                seqServidor: seqServidor,
+                codigo: codigo,
+                nome: nome,
+                documento: documento,
+                telefone: telefone,
+                email: email,
+                contato: contato,
+                observacoes: observacoes,
+                indiceBusca: indiceBusca,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime criadoEm,
+                Value<String?> criadoPor = const Value.absent(),
+                required DateTime atualizadoEm,
+                Value<String?> atualizadoPor = const Value.absent(),
+                Value<DateTime?> arquivadoEm = const Value.absent(),
+                Value<DateTime?> excluidoEm = const Value.absent(),
+                Value<int> versao = const Value.absent(),
+                Value<String?> dispositivoOrigem = const Value.absent(),
+                Value<int?> seqServidor = const Value.absent(),
+                required int codigo,
+                required String nome,
+                Value<String?> documento = const Value.absent(),
+                Value<String?> telefone = const Value.absent(),
+                Value<String?> email = const Value.absent(),
+                Value<String?> contato = const Value.absent(),
+                Value<String?> observacoes = const Value.absent(),
+                required String indiceBusca,
+                Value<int> rowid = const Value.absent(),
+              }) => FornecedoresCompanion.insert(
+                id: id,
+                criadoEm: criadoEm,
+                criadoPor: criadoPor,
+                atualizadoEm: atualizadoEm,
+                atualizadoPor: atualizadoPor,
+                arquivadoEm: arquivadoEm,
+                excluidoEm: excluidoEm,
+                versao: versao,
+                dispositivoOrigem: dispositivoOrigem,
+                seqServidor: seqServidor,
+                codigo: codigo,
+                nome: nome,
+                documento: documento,
+                telefone: telefone,
+                email: email,
+                contato: contato,
+                observacoes: observacoes,
+                indiceBusca: indiceBusca,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FornecedoresTable, FornecedorRow>(table),
+                  $$FornecedoresTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({lancamentosRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (lancamentosRefs) db.lancamentos],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (lancamentosRefs)
+                    await $_getPrefetchedDataByColumns<
+                      FornecedorRow,
+                      $FornecedoresTable,
+                      LancamentoRow,
+                      $LancamentosTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$FornecedoresTableReferences
+                          ._lancamentosRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$FornecedoresTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).lancamentosRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'fornecedor_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$FornecedoresTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AquaplinDb,
+      $FornecedoresTable,
+      FornecedorRow,
+      $$FornecedoresTableFilterComposer,
+      $$FornecedoresTableOrderingComposer,
+      $$FornecedoresTableAnnotationComposer,
+      $$FornecedoresTableCreateCompanionBuilder,
+      $$FornecedoresTableUpdateCompanionBuilder,
+      (FornecedorRow, $$FornecedoresTableReferences),
+      FornecedorRow,
+      PrefetchHooks Function({bool lancamentosRefs})
+    >;
+typedef $$LancamentosTableCreateCompanionBuilder =
+    LancamentosCompanion Function({
+      required String id,
+      required DateTime criadoEm,
+      Value<String?> criadoPor,
+      required DateTime atualizadoEm,
+      Value<String?> atualizadoPor,
+      Value<DateTime?> arquivadoEm,
+      Value<DateTime?> excluidoEm,
+      Value<int> versao,
+      Value<String?> dispositivoOrigem,
+      Value<int?> seqServidor,
+      Value<int?> numero,
+      required String tipo,
+      required String descricao,
+      required String categoriaId,
+      Value<String?> subcategoriaId,
+      Value<String?> classificacao,
+      required String origem,
+      Value<String?> origemId,
+      Value<String?> chaveOrigem,
+      Value<String?> responsavelId,
+      required DateTime dataOperacao,
+      required DateTime competencia,
+      required int valorTotal,
+      Value<String?> formaPagamentoId,
+      Value<String?> contaId,
+      Value<String?> clienteId,
+      Value<String?> fornecedorId,
+      Value<String?> servicoId,
+      Value<String?> finalidade,
+      Value<String?> observacoes,
+      Value<String?> recorrenciaId,
+      Value<String> aprovacao,
+      Value<String?> aprovadoPor,
+      Value<DateTime?> aprovadoEm,
+      Value<DateTime?> canceladoEm,
+      Value<String?> canceladoPor,
+      Value<String?> motivoCancelamento,
+      Value<int> rowid,
+    });
+typedef $$LancamentosTableUpdateCompanionBuilder =
+    LancamentosCompanion Function({
+      Value<String> id,
+      Value<DateTime> criadoEm,
+      Value<String?> criadoPor,
+      Value<DateTime> atualizadoEm,
+      Value<String?> atualizadoPor,
+      Value<DateTime?> arquivadoEm,
+      Value<DateTime?> excluidoEm,
+      Value<int> versao,
+      Value<String?> dispositivoOrigem,
+      Value<int?> seqServidor,
+      Value<int?> numero,
+      Value<String> tipo,
+      Value<String> descricao,
+      Value<String> categoriaId,
+      Value<String?> subcategoriaId,
+      Value<String?> classificacao,
+      Value<String> origem,
+      Value<String?> origemId,
+      Value<String?> chaveOrigem,
+      Value<String?> responsavelId,
+      Value<DateTime> dataOperacao,
+      Value<DateTime> competencia,
+      Value<int> valorTotal,
+      Value<String?> formaPagamentoId,
+      Value<String?> contaId,
+      Value<String?> clienteId,
+      Value<String?> fornecedorId,
+      Value<String?> servicoId,
+      Value<String?> finalidade,
+      Value<String?> observacoes,
+      Value<String?> recorrenciaId,
+      Value<String> aprovacao,
+      Value<String?> aprovadoPor,
+      Value<DateTime?> aprovadoEm,
+      Value<DateTime?> canceladoEm,
+      Value<String?> canceladoPor,
+      Value<String?> motivoCancelamento,
+      Value<int> rowid,
+    });
+
+final class $$LancamentosTableReferences
+    extends BaseReferences<_$AquaplinDb, $LancamentosTable, LancamentoRow> {
+  $$LancamentosTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $CategoriasFinanceirasTable _categoriaIdTable(_$AquaplinDb db) => db
+      .categoriasFinanceiras
+      .createAlias('lancamentos__categoria_id__categorias_financeiras__id');
+
+  $$CategoriasFinanceirasTableProcessedTableManager get categoriaId {
+    final $_column = $_itemColumn<String>('categoria_id')!;
+
+    final manager = $$CategoriasFinanceirasTableTableManager(
+      $_db,
+      $_db.categoriasFinanceiras,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_categoriaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $CategoriasFinanceirasTable _subcategoriaIdTable(_$AquaplinDb db) => db
+      .categoriasFinanceiras
+      .createAlias('lancamentos__subcategoria_id__categorias_financeiras__id');
+
+  $$CategoriasFinanceirasTableProcessedTableManager? get subcategoriaId {
+    final $_column = $_itemColumn<String>('subcategoria_id');
+    if ($_column == null) return null;
+    final manager = $$CategoriasFinanceirasTableTableManager(
+      $_db,
+      $_db.categoriasFinanceiras,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_subcategoriaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $UsuariosTable _responsavelIdTable(_$AquaplinDb db) =>
+      db.usuarios.createAlias('lancamentos__responsavel_id__usuarios__id');
+
+  $$UsuariosTableProcessedTableManager? get responsavelId {
+    final $_column = $_itemColumn<String>('responsavel_id');
+    if ($_column == null) return null;
+    final manager = $$UsuariosTableTableManager(
+      $_db,
+      $_db.usuarios,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_responsavelIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $FormasPagamentoTable _formaPagamentoIdTable(_$AquaplinDb db) => db
+      .formasPagamento
+      .createAlias('lancamentos__forma_pagamento_id__formas_pagamento__id');
+
+  $$FormasPagamentoTableProcessedTableManager? get formaPagamentoId {
+    final $_column = $_itemColumn<String>('forma_pagamento_id');
+    if ($_column == null) return null;
+    final manager = $$FormasPagamentoTableTableManager(
+      $_db,
+      $_db.formasPagamento,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_formaPagamentoIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ContasFinanceirasTable _contaIdTable(_$AquaplinDb db) => db
+      .contasFinanceiras
+      .createAlias('lancamentos__conta_id__contas_financeiras__id');
+
+  $$ContasFinanceirasTableProcessedTableManager? get contaId {
+    final $_column = $_itemColumn<String>('conta_id');
+    if ($_column == null) return null;
+    final manager = $$ContasFinanceirasTableTableManager(
+      $_db,
+      $_db.contasFinanceiras,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_contaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ClientesTable _clienteIdTable(_$AquaplinDb db) =>
+      db.clientes.createAlias('lancamentos__cliente_id__clientes__id');
+
+  $$ClientesTableProcessedTableManager? get clienteId {
+    final $_column = $_itemColumn<String>('cliente_id');
+    if ($_column == null) return null;
+    final manager = $$ClientesTableTableManager(
+      $_db,
+      $_db.clientes,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_clienteIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $FornecedoresTable _fornecedorIdTable(_$AquaplinDb db) => db
+      .fornecedores
+      .createAlias('lancamentos__fornecedor_id__fornecedores__id');
+
+  $$FornecedoresTableProcessedTableManager? get fornecedorId {
+    final $_column = $_itemColumn<String>('fornecedor_id');
+    if ($_column == null) return null;
+    final manager = $$FornecedoresTableTableManager(
+      $_db,
+      $_db.fornecedores,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_fornecedorIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ServicosTable _servicoIdTable(_$AquaplinDb db) =>
+      db.servicos.createAlias('lancamentos__servico_id__servicos__id');
+
+  $$ServicosTableProcessedTableManager? get servicoId {
+    final $_column = $_itemColumn<String>('servico_id');
+    if ($_column == null) return null;
+    final manager = $$ServicosTableTableManager(
+      $_db,
+      $_db.servicos,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_servicoIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$LancamentoParcelasTable, List<ParcelaRow>>
+  _lancamentoParcelasRefsTable(_$AquaplinDb db) =>
+      MultiTypedResultKey.fromTable(
+        db.lancamentoParcelas,
+        aliasName: 'lancamentos__id__lancamento_parcelas__lancamento_id',
+      );
+
+  $$LancamentoParcelasTableProcessedTableManager get lancamentoParcelasRefs {
+    final manager = $$LancamentoParcelasTableTableManager(
+      $_db,
+      $_db.lancamentoParcelas,
+    ).filter((f) => f.lancamentoId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _lancamentoParcelasRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $ComprovantesFinanceirosTable,
+    List<ComprovanteRow>
+  >
+  _comprovantesFinanceirosRefsTable(_$AquaplinDb db) =>
+      MultiTypedResultKey.fromTable(
+        db.comprovantesFinanceiros,
+        aliasName: 'lancamentos__id__comprovantes_financeiros__lancamento_id',
+      );
+
+  $$ComprovantesFinanceirosTableProcessedTableManager
+  get comprovantesFinanceirosRefs {
+    final manager = $$ComprovantesFinanceirosTableTableManager(
+      $_db,
+      $_db.comprovantesFinanceiros,
+    ).filter((f) => f.lancamentoId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _comprovantesFinanceirosRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$LancamentosTableFilterComposer
+    extends Composer<_$AquaplinDb, $LancamentosTable> {
+  $$LancamentosTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get criadoEm => $composableBuilder(
+    column: $table.criadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get criadoPor => $composableBuilder(
+    column: $table.criadoPor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get versao => $composableBuilder(
+    column: $table.versao,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get numero => $composableBuilder(
+    column: $table.numero,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get descricao => $composableBuilder(
+    column: $table.descricao,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get classificacao => $composableBuilder(
+    column: $table.classificacao,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get origem => $composableBuilder(
+    column: $table.origem,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get origemId => $composableBuilder(
+    column: $table.origemId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get chaveOrigem => $composableBuilder(
+    column: $table.chaveOrigem,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dataOperacao => $composableBuilder(
+    column: $table.dataOperacao,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get competencia => $composableBuilder(
+    column: $table.competencia,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get valorTotal => $composableBuilder(
+    column: $table.valorTotal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get finalidade => $composableBuilder(
+    column: $table.finalidade,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get observacoes => $composableBuilder(
+    column: $table.observacoes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get recorrenciaId => $composableBuilder(
+    column: $table.recorrenciaId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get aprovacao => $composableBuilder(
+    column: $table.aprovacao,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get aprovadoPor => $composableBuilder(
+    column: $table.aprovadoPor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get aprovadoEm => $composableBuilder(
+    column: $table.aprovadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get canceladoEm => $composableBuilder(
+    column: $table.canceladoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get canceladoPor => $composableBuilder(
+    column: $table.canceladoPor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get motivoCancelamento => $composableBuilder(
+    column: $table.motivoCancelamento,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$CategoriasFinanceirasTableFilterComposer get categoriaId {
+    final $$CategoriasFinanceirasTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.categoriaId,
+          referencedTable: $db.categoriasFinanceiras,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$CategoriasFinanceirasTableFilterComposer(
+                $db: $db,
+                $table: $db.categoriasFinanceiras,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$CategoriasFinanceirasTableFilterComposer get subcategoriaId {
+    final $$CategoriasFinanceirasTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.subcategoriaId,
+          referencedTable: $db.categoriasFinanceiras,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$CategoriasFinanceirasTableFilterComposer(
+                $db: $db,
+                $table: $db.categoriasFinanceiras,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$UsuariosTableFilterComposer get responsavelId {
+    final $$UsuariosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.responsavelId,
+      referencedTable: $db.usuarios,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UsuariosTableFilterComposer(
+            $db: $db,
+            $table: $db.usuarios,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$FormasPagamentoTableFilterComposer get formaPagamentoId {
+    final $$FormasPagamentoTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.formaPagamentoId,
+      referencedTable: $db.formasPagamento,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FormasPagamentoTableFilterComposer(
+            $db: $db,
+            $table: $db.formasPagamento,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ContasFinanceirasTableFilterComposer get contaId {
+    final $$ContasFinanceirasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contaId,
+      referencedTable: $db.contasFinanceiras,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasFinanceirasTableFilterComposer(
+            $db: $db,
+            $table: $db.contasFinanceiras,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ClientesTableFilterComposer get clienteId {
+    final $$ClientesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.clienteId,
+      referencedTable: $db.clientes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ClientesTableFilterComposer(
+            $db: $db,
+            $table: $db.clientes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$FornecedoresTableFilterComposer get fornecedorId {
+    final $$FornecedoresTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.fornecedorId,
+      referencedTable: $db.fornecedores,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FornecedoresTableFilterComposer(
+            $db: $db,
+            $table: $db.fornecedores,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ServicosTableFilterComposer get servicoId {
+    final $$ServicosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.servicoId,
+      referencedTable: $db.servicos,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServicosTableFilterComposer(
+            $db: $db,
+            $table: $db.servicos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> lancamentoParcelasRefs(
+    Expression<bool> Function($$LancamentoParcelasTableFilterComposer f) f,
+  ) {
+    final $$LancamentoParcelasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lancamentoParcelas,
+      getReferencedColumn: (t) => t.lancamentoId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LancamentoParcelasTableFilterComposer(
+            $db: $db,
+            $table: $db.lancamentoParcelas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> comprovantesFinanceirosRefs(
+    Expression<bool> Function($$ComprovantesFinanceirosTableFilterComposer f) f,
+  ) {
+    final $$ComprovantesFinanceirosTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.comprovantesFinanceiros,
+          getReferencedColumn: (t) => t.lancamentoId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ComprovantesFinanceirosTableFilterComposer(
+                $db: $db,
+                $table: $db.comprovantesFinanceiros,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$LancamentosTableOrderingComposer
+    extends Composer<_$AquaplinDb, $LancamentosTable> {
+  $$LancamentosTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get criadoEm => $composableBuilder(
+    column: $table.criadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get criadoPor => $composableBuilder(
+    column: $table.criadoPor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get versao => $composableBuilder(
+    column: $table.versao,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get numero => $composableBuilder(
+    column: $table.numero,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get descricao => $composableBuilder(
+    column: $table.descricao,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get classificacao => $composableBuilder(
+    column: $table.classificacao,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get origem => $composableBuilder(
+    column: $table.origem,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get origemId => $composableBuilder(
+    column: $table.origemId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get chaveOrigem => $composableBuilder(
+    column: $table.chaveOrigem,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dataOperacao => $composableBuilder(
+    column: $table.dataOperacao,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get competencia => $composableBuilder(
+    column: $table.competencia,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get valorTotal => $composableBuilder(
+    column: $table.valorTotal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get finalidade => $composableBuilder(
+    column: $table.finalidade,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get observacoes => $composableBuilder(
+    column: $table.observacoes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get recorrenciaId => $composableBuilder(
+    column: $table.recorrenciaId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get aprovacao => $composableBuilder(
+    column: $table.aprovacao,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get aprovadoPor => $composableBuilder(
+    column: $table.aprovadoPor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get aprovadoEm => $composableBuilder(
+    column: $table.aprovadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get canceladoEm => $composableBuilder(
+    column: $table.canceladoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get canceladoPor => $composableBuilder(
+    column: $table.canceladoPor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get motivoCancelamento => $composableBuilder(
+    column: $table.motivoCancelamento,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$CategoriasFinanceirasTableOrderingComposer get categoriaId {
+    final $$CategoriasFinanceirasTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.categoriaId,
+          referencedTable: $db.categoriasFinanceiras,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$CategoriasFinanceirasTableOrderingComposer(
+                $db: $db,
+                $table: $db.categoriasFinanceiras,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$CategoriasFinanceirasTableOrderingComposer get subcategoriaId {
+    final $$CategoriasFinanceirasTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.subcategoriaId,
+          referencedTable: $db.categoriasFinanceiras,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$CategoriasFinanceirasTableOrderingComposer(
+                $db: $db,
+                $table: $db.categoriasFinanceiras,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$UsuariosTableOrderingComposer get responsavelId {
+    final $$UsuariosTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.responsavelId,
+      referencedTable: $db.usuarios,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UsuariosTableOrderingComposer(
+            $db: $db,
+            $table: $db.usuarios,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$FormasPagamentoTableOrderingComposer get formaPagamentoId {
+    final $$FormasPagamentoTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.formaPagamentoId,
+      referencedTable: $db.formasPagamento,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FormasPagamentoTableOrderingComposer(
+            $db: $db,
+            $table: $db.formasPagamento,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ContasFinanceirasTableOrderingComposer get contaId {
+    final $$ContasFinanceirasTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contaId,
+      referencedTable: $db.contasFinanceiras,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasFinanceirasTableOrderingComposer(
+            $db: $db,
+            $table: $db.contasFinanceiras,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ClientesTableOrderingComposer get clienteId {
+    final $$ClientesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.clienteId,
+      referencedTable: $db.clientes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ClientesTableOrderingComposer(
+            $db: $db,
+            $table: $db.clientes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$FornecedoresTableOrderingComposer get fornecedorId {
+    final $$FornecedoresTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.fornecedorId,
+      referencedTable: $db.fornecedores,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FornecedoresTableOrderingComposer(
+            $db: $db,
+            $table: $db.fornecedores,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ServicosTableOrderingComposer get servicoId {
+    final $$ServicosTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.servicoId,
+      referencedTable: $db.servicos,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServicosTableOrderingComposer(
+            $db: $db,
+            $table: $db.servicos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LancamentosTableAnnotationComposer
+    extends Composer<_$AquaplinDb, $LancamentosTable> {
+  $$LancamentosTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get criadoEm =>
+      $composableBuilder(column: $table.criadoEm, builder: (column) => column);
+
+  GeneratedColumn<String> get criadoPor =>
+      $composableBuilder(column: $table.criadoPor, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get versao =>
+      $composableBuilder(column: $table.versao, builder: (column) => column);
+
+  GeneratedColumn<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get numero =>
+      $composableBuilder(column: $table.numero, builder: (column) => column);
+
+  GeneratedColumn<String> get tipo =>
+      $composableBuilder(column: $table.tipo, builder: (column) => column);
+
+  GeneratedColumn<String> get descricao =>
+      $composableBuilder(column: $table.descricao, builder: (column) => column);
+
+  GeneratedColumn<String> get classificacao => $composableBuilder(
+    column: $table.classificacao,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get origem =>
+      $composableBuilder(column: $table.origem, builder: (column) => column);
+
+  GeneratedColumn<String> get origemId =>
+      $composableBuilder(column: $table.origemId, builder: (column) => column);
+
+  GeneratedColumn<String> get chaveOrigem => $composableBuilder(
+    column: $table.chaveOrigem,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get dataOperacao => $composableBuilder(
+    column: $table.dataOperacao,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get competencia => $composableBuilder(
+    column: $table.competencia,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get valorTotal => $composableBuilder(
+    column: $table.valorTotal,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get finalidade => $composableBuilder(
+    column: $table.finalidade,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get observacoes => $composableBuilder(
+    column: $table.observacoes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get recorrenciaId => $composableBuilder(
+    column: $table.recorrenciaId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get aprovacao =>
+      $composableBuilder(column: $table.aprovacao, builder: (column) => column);
+
+  GeneratedColumn<String> get aprovadoPor => $composableBuilder(
+    column: $table.aprovadoPor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get aprovadoEm => $composableBuilder(
+    column: $table.aprovadoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get canceladoEm => $composableBuilder(
+    column: $table.canceladoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get canceladoPor => $composableBuilder(
+    column: $table.canceladoPor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get motivoCancelamento => $composableBuilder(
+    column: $table.motivoCancelamento,
+    builder: (column) => column,
+  );
+
+  $$CategoriasFinanceirasTableAnnotationComposer get categoriaId {
+    final $$CategoriasFinanceirasTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.categoriaId,
+          referencedTable: $db.categoriasFinanceiras,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$CategoriasFinanceirasTableAnnotationComposer(
+                $db: $db,
+                $table: $db.categoriasFinanceiras,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$CategoriasFinanceirasTableAnnotationComposer get subcategoriaId {
+    final $$CategoriasFinanceirasTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.subcategoriaId,
+          referencedTable: $db.categoriasFinanceiras,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$CategoriasFinanceirasTableAnnotationComposer(
+                $db: $db,
+                $table: $db.categoriasFinanceiras,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$UsuariosTableAnnotationComposer get responsavelId {
+    final $$UsuariosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.responsavelId,
+      referencedTable: $db.usuarios,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UsuariosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.usuarios,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$FormasPagamentoTableAnnotationComposer get formaPagamentoId {
+    final $$FormasPagamentoTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.formaPagamentoId,
+      referencedTable: $db.formasPagamento,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FormasPagamentoTableAnnotationComposer(
+            $db: $db,
+            $table: $db.formasPagamento,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ContasFinanceirasTableAnnotationComposer get contaId {
+    final $$ContasFinanceirasTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.contaId,
+          referencedTable: $db.contasFinanceiras,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ContasFinanceirasTableAnnotationComposer(
+                $db: $db,
+                $table: $db.contasFinanceiras,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$ClientesTableAnnotationComposer get clienteId {
+    final $$ClientesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.clienteId,
+      referencedTable: $db.clientes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ClientesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.clientes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$FornecedoresTableAnnotationComposer get fornecedorId {
+    final $$FornecedoresTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.fornecedorId,
+      referencedTable: $db.fornecedores,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FornecedoresTableAnnotationComposer(
+            $db: $db,
+            $table: $db.fornecedores,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ServicosTableAnnotationComposer get servicoId {
+    final $$ServicosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.servicoId,
+      referencedTable: $db.servicos,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServicosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.servicos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> lancamentoParcelasRefs<T extends Object>(
+    Expression<T> Function($$LancamentoParcelasTableAnnotationComposer a) f,
+  ) {
+    final $$LancamentoParcelasTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.lancamentoParcelas,
+          getReferencedColumn: (t) => t.lancamentoId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$LancamentoParcelasTableAnnotationComposer(
+                $db: $db,
+                $table: $db.lancamentoParcelas,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> comprovantesFinanceirosRefs<T extends Object>(
+    Expression<T> Function($$ComprovantesFinanceirosTableAnnotationComposer a)
+    f,
+  ) {
+    final $$ComprovantesFinanceirosTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.comprovantesFinanceiros,
+          getReferencedColumn: (t) => t.lancamentoId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ComprovantesFinanceirosTableAnnotationComposer(
+                $db: $db,
+                $table: $db.comprovantesFinanceiros,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$LancamentosTableTableManager
+    extends
+        RootTableManager<
+          _$AquaplinDb,
+          $LancamentosTable,
+          LancamentoRow,
+          $$LancamentosTableFilterComposer,
+          $$LancamentosTableOrderingComposer,
+          $$LancamentosTableAnnotationComposer,
+          $$LancamentosTableCreateCompanionBuilder,
+          $$LancamentosTableUpdateCompanionBuilder,
+          (LancamentoRow, $$LancamentosTableReferences),
+          LancamentoRow,
+          PrefetchHooks Function({
+            bool categoriaId,
+            bool subcategoriaId,
+            bool responsavelId,
+            bool formaPagamentoId,
+            bool contaId,
+            bool clienteId,
+            bool fornecedorId,
+            bool servicoId,
+            bool lancamentoParcelasRefs,
+            bool comprovantesFinanceirosRefs,
+          })
+        > {
+  $$LancamentosTableTableManager(_$AquaplinDb db, $LancamentosTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LancamentosTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LancamentosTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LancamentosTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> criadoEm = const Value.absent(),
+                Value<String?> criadoPor = const Value.absent(),
+                Value<DateTime> atualizadoEm = const Value.absent(),
+                Value<String?> atualizadoPor = const Value.absent(),
+                Value<DateTime?> arquivadoEm = const Value.absent(),
+                Value<DateTime?> excluidoEm = const Value.absent(),
+                Value<int> versao = const Value.absent(),
+                Value<String?> dispositivoOrigem = const Value.absent(),
+                Value<int?> seqServidor = const Value.absent(),
+                Value<int?> numero = const Value.absent(),
+                Value<String> tipo = const Value.absent(),
+                Value<String> descricao = const Value.absent(),
+                Value<String> categoriaId = const Value.absent(),
+                Value<String?> subcategoriaId = const Value.absent(),
+                Value<String?> classificacao = const Value.absent(),
+                Value<String> origem = const Value.absent(),
+                Value<String?> origemId = const Value.absent(),
+                Value<String?> chaveOrigem = const Value.absent(),
+                Value<String?> responsavelId = const Value.absent(),
+                Value<DateTime> dataOperacao = const Value.absent(),
+                Value<DateTime> competencia = const Value.absent(),
+                Value<int> valorTotal = const Value.absent(),
+                Value<String?> formaPagamentoId = const Value.absent(),
+                Value<String?> contaId = const Value.absent(),
+                Value<String?> clienteId = const Value.absent(),
+                Value<String?> fornecedorId = const Value.absent(),
+                Value<String?> servicoId = const Value.absent(),
+                Value<String?> finalidade = const Value.absent(),
+                Value<String?> observacoes = const Value.absent(),
+                Value<String?> recorrenciaId = const Value.absent(),
+                Value<String> aprovacao = const Value.absent(),
+                Value<String?> aprovadoPor = const Value.absent(),
+                Value<DateTime?> aprovadoEm = const Value.absent(),
+                Value<DateTime?> canceladoEm = const Value.absent(),
+                Value<String?> canceladoPor = const Value.absent(),
+                Value<String?> motivoCancelamento = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LancamentosCompanion(
+                id: id,
+                criadoEm: criadoEm,
+                criadoPor: criadoPor,
+                atualizadoEm: atualizadoEm,
+                atualizadoPor: atualizadoPor,
+                arquivadoEm: arquivadoEm,
+                excluidoEm: excluidoEm,
+                versao: versao,
+                dispositivoOrigem: dispositivoOrigem,
+                seqServidor: seqServidor,
+                numero: numero,
+                tipo: tipo,
+                descricao: descricao,
+                categoriaId: categoriaId,
+                subcategoriaId: subcategoriaId,
+                classificacao: classificacao,
+                origem: origem,
+                origemId: origemId,
+                chaveOrigem: chaveOrigem,
+                responsavelId: responsavelId,
+                dataOperacao: dataOperacao,
+                competencia: competencia,
+                valorTotal: valorTotal,
+                formaPagamentoId: formaPagamentoId,
+                contaId: contaId,
+                clienteId: clienteId,
+                fornecedorId: fornecedorId,
+                servicoId: servicoId,
+                finalidade: finalidade,
+                observacoes: observacoes,
+                recorrenciaId: recorrenciaId,
+                aprovacao: aprovacao,
+                aprovadoPor: aprovadoPor,
+                aprovadoEm: aprovadoEm,
+                canceladoEm: canceladoEm,
+                canceladoPor: canceladoPor,
+                motivoCancelamento: motivoCancelamento,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime criadoEm,
+                Value<String?> criadoPor = const Value.absent(),
+                required DateTime atualizadoEm,
+                Value<String?> atualizadoPor = const Value.absent(),
+                Value<DateTime?> arquivadoEm = const Value.absent(),
+                Value<DateTime?> excluidoEm = const Value.absent(),
+                Value<int> versao = const Value.absent(),
+                Value<String?> dispositivoOrigem = const Value.absent(),
+                Value<int?> seqServidor = const Value.absent(),
+                Value<int?> numero = const Value.absent(),
+                required String tipo,
+                required String descricao,
+                required String categoriaId,
+                Value<String?> subcategoriaId = const Value.absent(),
+                Value<String?> classificacao = const Value.absent(),
+                required String origem,
+                Value<String?> origemId = const Value.absent(),
+                Value<String?> chaveOrigem = const Value.absent(),
+                Value<String?> responsavelId = const Value.absent(),
+                required DateTime dataOperacao,
+                required DateTime competencia,
+                required int valorTotal,
+                Value<String?> formaPagamentoId = const Value.absent(),
+                Value<String?> contaId = const Value.absent(),
+                Value<String?> clienteId = const Value.absent(),
+                Value<String?> fornecedorId = const Value.absent(),
+                Value<String?> servicoId = const Value.absent(),
+                Value<String?> finalidade = const Value.absent(),
+                Value<String?> observacoes = const Value.absent(),
+                Value<String?> recorrenciaId = const Value.absent(),
+                Value<String> aprovacao = const Value.absent(),
+                Value<String?> aprovadoPor = const Value.absent(),
+                Value<DateTime?> aprovadoEm = const Value.absent(),
+                Value<DateTime?> canceladoEm = const Value.absent(),
+                Value<String?> canceladoPor = const Value.absent(),
+                Value<String?> motivoCancelamento = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LancamentosCompanion.insert(
+                id: id,
+                criadoEm: criadoEm,
+                criadoPor: criadoPor,
+                atualizadoEm: atualizadoEm,
+                atualizadoPor: atualizadoPor,
+                arquivadoEm: arquivadoEm,
+                excluidoEm: excluidoEm,
+                versao: versao,
+                dispositivoOrigem: dispositivoOrigem,
+                seqServidor: seqServidor,
+                numero: numero,
+                tipo: tipo,
+                descricao: descricao,
+                categoriaId: categoriaId,
+                subcategoriaId: subcategoriaId,
+                classificacao: classificacao,
+                origem: origem,
+                origemId: origemId,
+                chaveOrigem: chaveOrigem,
+                responsavelId: responsavelId,
+                dataOperacao: dataOperacao,
+                competencia: competencia,
+                valorTotal: valorTotal,
+                formaPagamentoId: formaPagamentoId,
+                contaId: contaId,
+                clienteId: clienteId,
+                fornecedorId: fornecedorId,
+                servicoId: servicoId,
+                finalidade: finalidade,
+                observacoes: observacoes,
+                recorrenciaId: recorrenciaId,
+                aprovacao: aprovacao,
+                aprovadoPor: aprovadoPor,
+                aprovadoEm: aprovadoEm,
+                canceladoEm: canceladoEm,
+                canceladoPor: canceladoPor,
+                motivoCancelamento: motivoCancelamento,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LancamentosTable, LancamentoRow>(table),
+                  $$LancamentosTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                categoriaId = false,
+                subcategoriaId = false,
+                responsavelId = false,
+                formaPagamentoId = false,
+                contaId = false,
+                clienteId = false,
+                fornecedorId = false,
+                servicoId = false,
+                lancamentoParcelasRefs = false,
+                comprovantesFinanceirosRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (lancamentoParcelasRefs) db.lancamentoParcelas,
+                    if (comprovantesFinanceirosRefs) db.comprovantesFinanceiros,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (categoriaId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.categoriaId,
+                            referencedTable: $$LancamentosTableReferences
+                                ._categoriaIdTable(db),
+                            referencedColumn: $$LancamentosTableReferences
+                                ._categoriaIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (subcategoriaId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.subcategoriaId,
+                            referencedTable: $$LancamentosTableReferences
+                                ._subcategoriaIdTable(db),
+                            referencedColumn: $$LancamentosTableReferences
+                                ._subcategoriaIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (responsavelId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.responsavelId,
+                            referencedTable: $$LancamentosTableReferences
+                                ._responsavelIdTable(db),
+                            referencedColumn: $$LancamentosTableReferences
+                                ._responsavelIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (formaPagamentoId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.formaPagamentoId,
+                            referencedTable: $$LancamentosTableReferences
+                                ._formaPagamentoIdTable(db),
+                            referencedColumn: $$LancamentosTableReferences
+                                ._formaPagamentoIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (contaId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.contaId,
+                            referencedTable: $$LancamentosTableReferences
+                                ._contaIdTable(db),
+                            referencedColumn: $$LancamentosTableReferences
+                                ._contaIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (clienteId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.clienteId,
+                            referencedTable: $$LancamentosTableReferences
+                                ._clienteIdTable(db),
+                            referencedColumn: $$LancamentosTableReferences
+                                ._clienteIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (fornecedorId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.fornecedorId,
+                            referencedTable: $$LancamentosTableReferences
+                                ._fornecedorIdTable(db),
+                            referencedColumn: $$LancamentosTableReferences
+                                ._fornecedorIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (servicoId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.servicoId,
+                            referencedTable: $$LancamentosTableReferences
+                                ._servicoIdTable(db),
+                            referencedColumn: $$LancamentosTableReferences
+                                ._servicoIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (lancamentoParcelasRefs)
+                        await $_getPrefetchedDataByColumns<
+                          LancamentoRow,
+                          $LancamentosTable,
+                          ParcelaRow,
+                          $LancamentoParcelasTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$LancamentosTableReferences
+                              ._lancamentoParcelasRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$LancamentosTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).lancamentoParcelasRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'lancamento_id',
+                          typedResults: items,
+                        ),
+                      if (comprovantesFinanceirosRefs)
+                        await $_getPrefetchedDataByColumns<
+                          LancamentoRow,
+                          $LancamentosTable,
+                          ComprovanteRow,
+                          $ComprovantesFinanceirosTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$LancamentosTableReferences
+                              ._comprovantesFinanceirosRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$LancamentosTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).comprovantesFinanceirosRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'lancamento_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$LancamentosTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AquaplinDb,
+      $LancamentosTable,
+      LancamentoRow,
+      $$LancamentosTableFilterComposer,
+      $$LancamentosTableOrderingComposer,
+      $$LancamentosTableAnnotationComposer,
+      $$LancamentosTableCreateCompanionBuilder,
+      $$LancamentosTableUpdateCompanionBuilder,
+      (LancamentoRow, $$LancamentosTableReferences),
+      LancamentoRow,
+      PrefetchHooks Function({
+        bool categoriaId,
+        bool subcategoriaId,
+        bool responsavelId,
+        bool formaPagamentoId,
+        bool contaId,
+        bool clienteId,
+        bool fornecedorId,
+        bool servicoId,
+        bool lancamentoParcelasRefs,
+        bool comprovantesFinanceirosRefs,
+      })
+    >;
+typedef $$LancamentoParcelasTableCreateCompanionBuilder =
+    LancamentoParcelasCompanion Function({
+      required String id,
+      required DateTime criadoEm,
+      Value<String?> criadoPor,
+      required DateTime atualizadoEm,
+      Value<String?> atualizadoPor,
+      Value<DateTime?> arquivadoEm,
+      Value<DateTime?> excluidoEm,
+      Value<int> versao,
+      Value<String?> dispositivoOrigem,
+      Value<int?> seqServidor,
+      required String lancamentoId,
+      required int numero,
+      required int totalParcelas,
+      required int valor,
+      required DateTime competencia,
+      required DateTime vencimento,
+      Value<int> valorPago,
+      Value<String> situacao,
+      Value<DateTime?> quitadaEm,
+      Value<int> rowid,
+    });
+typedef $$LancamentoParcelasTableUpdateCompanionBuilder =
+    LancamentoParcelasCompanion Function({
+      Value<String> id,
+      Value<DateTime> criadoEm,
+      Value<String?> criadoPor,
+      Value<DateTime> atualizadoEm,
+      Value<String?> atualizadoPor,
+      Value<DateTime?> arquivadoEm,
+      Value<DateTime?> excluidoEm,
+      Value<int> versao,
+      Value<String?> dispositivoOrigem,
+      Value<int?> seqServidor,
+      Value<String> lancamentoId,
+      Value<int> numero,
+      Value<int> totalParcelas,
+      Value<int> valor,
+      Value<DateTime> competencia,
+      Value<DateTime> vencimento,
+      Value<int> valorPago,
+      Value<String> situacao,
+      Value<DateTime?> quitadaEm,
+      Value<int> rowid,
+    });
+
+final class $$LancamentoParcelasTableReferences
+    extends BaseReferences<_$AquaplinDb, $LancamentoParcelasTable, ParcelaRow> {
+  $$LancamentoParcelasTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $LancamentosTable _lancamentoIdTable(_$AquaplinDb db) => db.lancamentos
+      .createAlias('lancamento_parcelas__lancamento_id__lancamentos__id');
+
+  $$LancamentosTableProcessedTableManager get lancamentoId {
+    final $_column = $_itemColumn<String>('lancamento_id')!;
+
+    final manager = $$LancamentosTableTableManager(
+      $_db,
+      $_db.lancamentos,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_lancamentoIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$BaixasTable, List<BaixaRow>> _baixasRefsTable(
+    _$AquaplinDb db,
+  ) => MultiTypedResultKey.fromTable(
+    db.baixas,
+    aliasName: 'lancamento_parcelas__id__baixas__parcela_id',
+  );
+
+  $$BaixasTableProcessedTableManager get baixasRefs {
+    final manager = $$BaixasTableTableManager(
+      $_db,
+      $_db.baixas,
+    ).filter((f) => f.parcelaId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_baixasRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$LancamentoParcelasTableFilterComposer
+    extends Composer<_$AquaplinDb, $LancamentoParcelasTable> {
+  $$LancamentoParcelasTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get criadoEm => $composableBuilder(
+    column: $table.criadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get criadoPor => $composableBuilder(
+    column: $table.criadoPor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get versao => $composableBuilder(
+    column: $table.versao,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get numero => $composableBuilder(
+    column: $table.numero,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totalParcelas => $composableBuilder(
+    column: $table.totalParcelas,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get valor => $composableBuilder(
+    column: $table.valor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get competencia => $composableBuilder(
+    column: $table.competencia,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get vencimento => $composableBuilder(
+    column: $table.vencimento,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get valorPago => $composableBuilder(
+    column: $table.valorPago,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get situacao => $composableBuilder(
+    column: $table.situacao,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get quitadaEm => $composableBuilder(
+    column: $table.quitadaEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$LancamentosTableFilterComposer get lancamentoId {
+    final $$LancamentosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.lancamentoId,
+      referencedTable: $db.lancamentos,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LancamentosTableFilterComposer(
+            $db: $db,
+            $table: $db.lancamentos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> baixasRefs(
+    Expression<bool> Function($$BaixasTableFilterComposer f) f,
+  ) {
+    final $$BaixasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.baixas,
+      getReferencedColumn: (t) => t.parcelaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BaixasTableFilterComposer(
+            $db: $db,
+            $table: $db.baixas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$LancamentoParcelasTableOrderingComposer
+    extends Composer<_$AquaplinDb, $LancamentoParcelasTable> {
+  $$LancamentoParcelasTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get criadoEm => $composableBuilder(
+    column: $table.criadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get criadoPor => $composableBuilder(
+    column: $table.criadoPor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get versao => $composableBuilder(
+    column: $table.versao,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get numero => $composableBuilder(
+    column: $table.numero,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totalParcelas => $composableBuilder(
+    column: $table.totalParcelas,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get valor => $composableBuilder(
+    column: $table.valor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get competencia => $composableBuilder(
+    column: $table.competencia,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get vencimento => $composableBuilder(
+    column: $table.vencimento,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get valorPago => $composableBuilder(
+    column: $table.valorPago,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get situacao => $composableBuilder(
+    column: $table.situacao,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get quitadaEm => $composableBuilder(
+    column: $table.quitadaEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$LancamentosTableOrderingComposer get lancamentoId {
+    final $$LancamentosTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.lancamentoId,
+      referencedTable: $db.lancamentos,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LancamentosTableOrderingComposer(
+            $db: $db,
+            $table: $db.lancamentos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LancamentoParcelasTableAnnotationComposer
+    extends Composer<_$AquaplinDb, $LancamentoParcelasTable> {
+  $$LancamentoParcelasTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get criadoEm =>
+      $composableBuilder(column: $table.criadoEm, builder: (column) => column);
+
+  GeneratedColumn<String> get criadoPor =>
+      $composableBuilder(column: $table.criadoPor, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get versao =>
+      $composableBuilder(column: $table.versao, builder: (column) => column);
+
+  GeneratedColumn<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get numero =>
+      $composableBuilder(column: $table.numero, builder: (column) => column);
+
+  GeneratedColumn<int> get totalParcelas => $composableBuilder(
+    column: $table.totalParcelas,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get valor =>
+      $composableBuilder(column: $table.valor, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get competencia => $composableBuilder(
+    column: $table.competencia,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get vencimento => $composableBuilder(
+    column: $table.vencimento,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get valorPago =>
+      $composableBuilder(column: $table.valorPago, builder: (column) => column);
+
+  GeneratedColumn<String> get situacao =>
+      $composableBuilder(column: $table.situacao, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get quitadaEm =>
+      $composableBuilder(column: $table.quitadaEm, builder: (column) => column);
+
+  $$LancamentosTableAnnotationComposer get lancamentoId {
+    final $$LancamentosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.lancamentoId,
+      referencedTable: $db.lancamentos,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LancamentosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.lancamentos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> baixasRefs<T extends Object>(
+    Expression<T> Function($$BaixasTableAnnotationComposer a) f,
+  ) {
+    final $$BaixasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.baixas,
+      getReferencedColumn: (t) => t.parcelaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BaixasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.baixas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$LancamentoParcelasTableTableManager
+    extends
+        RootTableManager<
+          _$AquaplinDb,
+          $LancamentoParcelasTable,
+          ParcelaRow,
+          $$LancamentoParcelasTableFilterComposer,
+          $$LancamentoParcelasTableOrderingComposer,
+          $$LancamentoParcelasTableAnnotationComposer,
+          $$LancamentoParcelasTableCreateCompanionBuilder,
+          $$LancamentoParcelasTableUpdateCompanionBuilder,
+          (ParcelaRow, $$LancamentoParcelasTableReferences),
+          ParcelaRow,
+          PrefetchHooks Function({bool lancamentoId, bool baixasRefs})
+        > {
+  $$LancamentoParcelasTableTableManager(
+    _$AquaplinDb db,
+    $LancamentoParcelasTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LancamentoParcelasTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LancamentoParcelasTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LancamentoParcelasTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> criadoEm = const Value.absent(),
+                Value<String?> criadoPor = const Value.absent(),
+                Value<DateTime> atualizadoEm = const Value.absent(),
+                Value<String?> atualizadoPor = const Value.absent(),
+                Value<DateTime?> arquivadoEm = const Value.absent(),
+                Value<DateTime?> excluidoEm = const Value.absent(),
+                Value<int> versao = const Value.absent(),
+                Value<String?> dispositivoOrigem = const Value.absent(),
+                Value<int?> seqServidor = const Value.absent(),
+                Value<String> lancamentoId = const Value.absent(),
+                Value<int> numero = const Value.absent(),
+                Value<int> totalParcelas = const Value.absent(),
+                Value<int> valor = const Value.absent(),
+                Value<DateTime> competencia = const Value.absent(),
+                Value<DateTime> vencimento = const Value.absent(),
+                Value<int> valorPago = const Value.absent(),
+                Value<String> situacao = const Value.absent(),
+                Value<DateTime?> quitadaEm = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LancamentoParcelasCompanion(
+                id: id,
+                criadoEm: criadoEm,
+                criadoPor: criadoPor,
+                atualizadoEm: atualizadoEm,
+                atualizadoPor: atualizadoPor,
+                arquivadoEm: arquivadoEm,
+                excluidoEm: excluidoEm,
+                versao: versao,
+                dispositivoOrigem: dispositivoOrigem,
+                seqServidor: seqServidor,
+                lancamentoId: lancamentoId,
+                numero: numero,
+                totalParcelas: totalParcelas,
+                valor: valor,
+                competencia: competencia,
+                vencimento: vencimento,
+                valorPago: valorPago,
+                situacao: situacao,
+                quitadaEm: quitadaEm,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime criadoEm,
+                Value<String?> criadoPor = const Value.absent(),
+                required DateTime atualizadoEm,
+                Value<String?> atualizadoPor = const Value.absent(),
+                Value<DateTime?> arquivadoEm = const Value.absent(),
+                Value<DateTime?> excluidoEm = const Value.absent(),
+                Value<int> versao = const Value.absent(),
+                Value<String?> dispositivoOrigem = const Value.absent(),
+                Value<int?> seqServidor = const Value.absent(),
+                required String lancamentoId,
+                required int numero,
+                required int totalParcelas,
+                required int valor,
+                required DateTime competencia,
+                required DateTime vencimento,
+                Value<int> valorPago = const Value.absent(),
+                Value<String> situacao = const Value.absent(),
+                Value<DateTime?> quitadaEm = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LancamentoParcelasCompanion.insert(
+                id: id,
+                criadoEm: criadoEm,
+                criadoPor: criadoPor,
+                atualizadoEm: atualizadoEm,
+                atualizadoPor: atualizadoPor,
+                arquivadoEm: arquivadoEm,
+                excluidoEm: excluidoEm,
+                versao: versao,
+                dispositivoOrigem: dispositivoOrigem,
+                seqServidor: seqServidor,
+                lancamentoId: lancamentoId,
+                numero: numero,
+                totalParcelas: totalParcelas,
+                valor: valor,
+                competencia: competencia,
+                vencimento: vencimento,
+                valorPago: valorPago,
+                situacao: situacao,
+                quitadaEm: quitadaEm,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LancamentoParcelasTable, ParcelaRow>(table),
+                  $$LancamentoParcelasTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({lancamentoId = false, baixasRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (baixasRefs) db.baixas],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (lancamentoId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.lancamentoId,
+                        referencedTable: $$LancamentoParcelasTableReferences
+                            ._lancamentoIdTable(db),
+                        referencedColumn: $$LancamentoParcelasTableReferences
+                            ._lancamentoIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (baixasRefs)
+                    await $_getPrefetchedDataByColumns<
+                      ParcelaRow,
+                      $LancamentoParcelasTable,
+                      BaixaRow,
+                      $BaixasTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$LancamentoParcelasTableReferences
+                          ._baixasRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$LancamentoParcelasTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).baixasRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'parcela_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$LancamentoParcelasTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AquaplinDb,
+      $LancamentoParcelasTable,
+      ParcelaRow,
+      $$LancamentoParcelasTableFilterComposer,
+      $$LancamentoParcelasTableOrderingComposer,
+      $$LancamentoParcelasTableAnnotationComposer,
+      $$LancamentoParcelasTableCreateCompanionBuilder,
+      $$LancamentoParcelasTableUpdateCompanionBuilder,
+      (ParcelaRow, $$LancamentoParcelasTableReferences),
+      ParcelaRow,
+      PrefetchHooks Function({bool lancamentoId, bool baixasRefs})
+    >;
+typedef $$BaixasTableCreateCompanionBuilder = BaixasCompanion Function({
+  required String id,
+  required DateTime criadoEm,
+  Value<String?> criadoPor,
+  required DateTime atualizadoEm,
+  Value<String?> atualizadoPor,
+  Value<DateTime?> arquivadoEm,
+  Value<DateTime?> excluidoEm,
+  Value<int> versao,
+  Value<String?> dispositivoOrigem,
+  Value<int?> seqServidor,
+  required String parcelaId,
+  required DateTime data,
+  required int valor,
+  Value<String?> contaId,
+  Value<String?> formaPagamentoId,
+  Value<String?> observacoes,
+  Value<DateTime?> estornadaEm,
+  Value<String?> estornadaPor,
+  Value<String?> motivoEstorno,
+  Value<int> rowid,
+});
+typedef $$BaixasTableUpdateCompanionBuilder = BaixasCompanion Function({
+  Value<String> id,
+  Value<DateTime> criadoEm,
+  Value<String?> criadoPor,
+  Value<DateTime> atualizadoEm,
+  Value<String?> atualizadoPor,
+  Value<DateTime?> arquivadoEm,
+  Value<DateTime?> excluidoEm,
+  Value<int> versao,
+  Value<String?> dispositivoOrigem,
+  Value<int?> seqServidor,
+  Value<String> parcelaId,
+  Value<DateTime> data,
+  Value<int> valor,
+  Value<String?> contaId,
+  Value<String?> formaPagamentoId,
+  Value<String?> observacoes,
+  Value<DateTime?> estornadaEm,
+  Value<String?> estornadaPor,
+  Value<String?> motivoEstorno,
+  Value<int> rowid,
+});
+
+final class $$BaixasTableReferences
+    extends BaseReferences<_$AquaplinDb, $BaixasTable, BaixaRow> {
+  $$BaixasTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $LancamentoParcelasTable _parcelaIdTable(_$AquaplinDb db) => db
+      .lancamentoParcelas
+      .createAlias('baixas__parcela_id__lancamento_parcelas__id');
+
+  $$LancamentoParcelasTableProcessedTableManager get parcelaId {
+    final $_column = $_itemColumn<String>('parcela_id')!;
+
+    final manager = $$LancamentoParcelasTableTableManager(
+      $_db,
+      $_db.lancamentoParcelas,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_parcelaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ContasFinanceirasTable _contaIdTable(_$AquaplinDb db) => db
+      .contasFinanceiras
+      .createAlias('baixas__conta_id__contas_financeiras__id');
+
+  $$ContasFinanceirasTableProcessedTableManager? get contaId {
+    final $_column = $_itemColumn<String>('conta_id');
+    if ($_column == null) return null;
+    final manager = $$ContasFinanceirasTableTableManager(
+      $_db,
+      $_db.contasFinanceiras,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_contaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $FormasPagamentoTable _formaPagamentoIdTable(_$AquaplinDb db) => db
+      .formasPagamento
+      .createAlias('baixas__forma_pagamento_id__formas_pagamento__id');
+
+  $$FormasPagamentoTableProcessedTableManager? get formaPagamentoId {
+    final $_column = $_itemColumn<String>('forma_pagamento_id');
+    if ($_column == null) return null;
+    final manager = $$FormasPagamentoTableTableManager(
+      $_db,
+      $_db.formasPagamento,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_formaPagamentoIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$BaixasTableFilterComposer extends Composer<_$AquaplinDb, $BaixasTable> {
+  $$BaixasTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get criadoEm => $composableBuilder(
+    column: $table.criadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get criadoPor => $composableBuilder(
+    column: $table.criadoPor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get versao => $composableBuilder(
+    column: $table.versao,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get valor => $composableBuilder(
+    column: $table.valor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get observacoes => $composableBuilder(
+    column: $table.observacoes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get estornadaEm => $composableBuilder(
+    column: $table.estornadaEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get estornadaPor => $composableBuilder(
+    column: $table.estornadaPor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get motivoEstorno => $composableBuilder(
+    column: $table.motivoEstorno,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$LancamentoParcelasTableFilterComposer get parcelaId {
+    final $$LancamentoParcelasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.parcelaId,
+      referencedTable: $db.lancamentoParcelas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LancamentoParcelasTableFilterComposer(
+            $db: $db,
+            $table: $db.lancamentoParcelas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ContasFinanceirasTableFilterComposer get contaId {
+    final $$ContasFinanceirasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contaId,
+      referencedTable: $db.contasFinanceiras,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasFinanceirasTableFilterComposer(
+            $db: $db,
+            $table: $db.contasFinanceiras,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$FormasPagamentoTableFilterComposer get formaPagamentoId {
+    final $$FormasPagamentoTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.formaPagamentoId,
+      referencedTable: $db.formasPagamento,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FormasPagamentoTableFilterComposer(
+            $db: $db,
+            $table: $db.formasPagamento,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BaixasTableOrderingComposer
+    extends Composer<_$AquaplinDb, $BaixasTable> {
+  $$BaixasTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get criadoEm => $composableBuilder(
+    column: $table.criadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get criadoPor => $composableBuilder(
+    column: $table.criadoPor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get versao => $composableBuilder(
+    column: $table.versao,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get valor => $composableBuilder(
+    column: $table.valor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get observacoes => $composableBuilder(
+    column: $table.observacoes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get estornadaEm => $composableBuilder(
+    column: $table.estornadaEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get estornadaPor => $composableBuilder(
+    column: $table.estornadaPor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get motivoEstorno => $composableBuilder(
+    column: $table.motivoEstorno,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$LancamentoParcelasTableOrderingComposer get parcelaId {
+    final $$LancamentoParcelasTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.parcelaId,
+      referencedTable: $db.lancamentoParcelas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LancamentoParcelasTableOrderingComposer(
+            $db: $db,
+            $table: $db.lancamentoParcelas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ContasFinanceirasTableOrderingComposer get contaId {
+    final $$ContasFinanceirasTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contaId,
+      referencedTable: $db.contasFinanceiras,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasFinanceirasTableOrderingComposer(
+            $db: $db,
+            $table: $db.contasFinanceiras,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$FormasPagamentoTableOrderingComposer get formaPagamentoId {
+    final $$FormasPagamentoTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.formaPagamentoId,
+      referencedTable: $db.formasPagamento,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FormasPagamentoTableOrderingComposer(
+            $db: $db,
+            $table: $db.formasPagamento,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BaixasTableAnnotationComposer
+    extends Composer<_$AquaplinDb, $BaixasTable> {
+  $$BaixasTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get criadoEm =>
+      $composableBuilder(column: $table.criadoEm, builder: (column) => column);
+
+  GeneratedColumn<String> get criadoPor =>
+      $composableBuilder(column: $table.criadoPor, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get versao =>
+      $composableBuilder(column: $table.versao, builder: (column) => column);
+
+  GeneratedColumn<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
+
+  GeneratedColumn<int> get valor =>
+      $composableBuilder(column: $table.valor, builder: (column) => column);
+
+  GeneratedColumn<String> get observacoes => $composableBuilder(
+    column: $table.observacoes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get estornadaEm => $composableBuilder(
+    column: $table.estornadaEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get estornadaPor => $composableBuilder(
+    column: $table.estornadaPor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get motivoEstorno => $composableBuilder(
+    column: $table.motivoEstorno,
+    builder: (column) => column,
+  );
+
+  $$LancamentoParcelasTableAnnotationComposer get parcelaId {
+    final $$LancamentoParcelasTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.parcelaId,
+          referencedTable: $db.lancamentoParcelas,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$LancamentoParcelasTableAnnotationComposer(
+                $db: $db,
+                $table: $db.lancamentoParcelas,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$ContasFinanceirasTableAnnotationComposer get contaId {
+    final $$ContasFinanceirasTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.contaId,
+          referencedTable: $db.contasFinanceiras,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ContasFinanceirasTableAnnotationComposer(
+                $db: $db,
+                $table: $db.contasFinanceiras,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$FormasPagamentoTableAnnotationComposer get formaPagamentoId {
+    final $$FormasPagamentoTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.formaPagamentoId,
+      referencedTable: $db.formasPagamento,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FormasPagamentoTableAnnotationComposer(
+            $db: $db,
+            $table: $db.formasPagamento,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BaixasTableTableManager
+    extends
+        RootTableManager<
+          _$AquaplinDb,
+          $BaixasTable,
+          BaixaRow,
+          $$BaixasTableFilterComposer,
+          $$BaixasTableOrderingComposer,
+          $$BaixasTableAnnotationComposer,
+          $$BaixasTableCreateCompanionBuilder,
+          $$BaixasTableUpdateCompanionBuilder,
+          (BaixaRow, $$BaixasTableReferences),
+          BaixaRow,
+          PrefetchHooks Function({
+            bool parcelaId,
+            bool contaId,
+            bool formaPagamentoId,
+          })
+        > {
+  $$BaixasTableTableManager(_$AquaplinDb db, $BaixasTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BaixasTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BaixasTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BaixasTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> criadoEm = const Value.absent(),
+                Value<String?> criadoPor = const Value.absent(),
+                Value<DateTime> atualizadoEm = const Value.absent(),
+                Value<String?> atualizadoPor = const Value.absent(),
+                Value<DateTime?> arquivadoEm = const Value.absent(),
+                Value<DateTime?> excluidoEm = const Value.absent(),
+                Value<int> versao = const Value.absent(),
+                Value<String?> dispositivoOrigem = const Value.absent(),
+                Value<int?> seqServidor = const Value.absent(),
+                Value<String> parcelaId = const Value.absent(),
+                Value<DateTime> data = const Value.absent(),
+                Value<int> valor = const Value.absent(),
+                Value<String?> contaId = const Value.absent(),
+                Value<String?> formaPagamentoId = const Value.absent(),
+                Value<String?> observacoes = const Value.absent(),
+                Value<DateTime?> estornadaEm = const Value.absent(),
+                Value<String?> estornadaPor = const Value.absent(),
+                Value<String?> motivoEstorno = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BaixasCompanion(
+                id: id,
+                criadoEm: criadoEm,
+                criadoPor: criadoPor,
+                atualizadoEm: atualizadoEm,
+                atualizadoPor: atualizadoPor,
+                arquivadoEm: arquivadoEm,
+                excluidoEm: excluidoEm,
+                versao: versao,
+                dispositivoOrigem: dispositivoOrigem,
+                seqServidor: seqServidor,
+                parcelaId: parcelaId,
+                data: data,
+                valor: valor,
+                contaId: contaId,
+                formaPagamentoId: formaPagamentoId,
+                observacoes: observacoes,
+                estornadaEm: estornadaEm,
+                estornadaPor: estornadaPor,
+                motivoEstorno: motivoEstorno,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime criadoEm,
+                Value<String?> criadoPor = const Value.absent(),
+                required DateTime atualizadoEm,
+                Value<String?> atualizadoPor = const Value.absent(),
+                Value<DateTime?> arquivadoEm = const Value.absent(),
+                Value<DateTime?> excluidoEm = const Value.absent(),
+                Value<int> versao = const Value.absent(),
+                Value<String?> dispositivoOrigem = const Value.absent(),
+                Value<int?> seqServidor = const Value.absent(),
+                required String parcelaId,
+                required DateTime data,
+                required int valor,
+                Value<String?> contaId = const Value.absent(),
+                Value<String?> formaPagamentoId = const Value.absent(),
+                Value<String?> observacoes = const Value.absent(),
+                Value<DateTime?> estornadaEm = const Value.absent(),
+                Value<String?> estornadaPor = const Value.absent(),
+                Value<String?> motivoEstorno = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BaixasCompanion.insert(
+                id: id,
+                criadoEm: criadoEm,
+                criadoPor: criadoPor,
+                atualizadoEm: atualizadoEm,
+                atualizadoPor: atualizadoPor,
+                arquivadoEm: arquivadoEm,
+                excluidoEm: excluidoEm,
+                versao: versao,
+                dispositivoOrigem: dispositivoOrigem,
+                seqServidor: seqServidor,
+                parcelaId: parcelaId,
+                data: data,
+                valor: valor,
+                contaId: contaId,
+                formaPagamentoId: formaPagamentoId,
+                observacoes: observacoes,
+                estornadaEm: estornadaEm,
+                estornadaPor: estornadaPor,
+                motivoEstorno: motivoEstorno,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BaixasTable, BaixaRow>(table),
+                  $$BaixasTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({parcelaId = false, contaId = false, formaPagamentoId = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (parcelaId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.parcelaId,
+                            referencedTable: $$BaixasTableReferences
+                                ._parcelaIdTable(db),
+                            referencedColumn: $$BaixasTableReferences
+                                ._parcelaIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (contaId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.contaId,
+                            referencedTable: $$BaixasTableReferences
+                                ._contaIdTable(db),
+                            referencedColumn: $$BaixasTableReferences
+                                ._contaIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (formaPagamentoId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.formaPagamentoId,
+                            referencedTable: $$BaixasTableReferences
+                                ._formaPagamentoIdTable(db),
+                            referencedColumn: $$BaixasTableReferences
+                                ._formaPagamentoIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$BaixasTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AquaplinDb,
+      $BaixasTable,
+      BaixaRow,
+      $$BaixasTableFilterComposer,
+      $$BaixasTableOrderingComposer,
+      $$BaixasTableAnnotationComposer,
+      $$BaixasTableCreateCompanionBuilder,
+      $$BaixasTableUpdateCompanionBuilder,
+      (BaixaRow, $$BaixasTableReferences),
+      BaixaRow,
+      PrefetchHooks Function({
+        bool parcelaId,
+        bool contaId,
+        bool formaPagamentoId,
+      })
+    >;
+typedef $$ComprovantesFinanceirosTableCreateCompanionBuilder =
+    ComprovantesFinanceirosCompanion Function({
+      required String id,
+      required DateTime criadoEm,
+      Value<String?> criadoPor,
+      required DateTime atualizadoEm,
+      Value<String?> atualizadoPor,
+      Value<DateTime?> arquivadoEm,
+      Value<DateTime?> excluidoEm,
+      Value<int> versao,
+      Value<String?> dispositivoOrigem,
+      Value<int?> seqServidor,
+      required String lancamentoId,
+      required String tipo,
+      required String nomeOriginal,
+      required String hash,
+      required String extensao,
+      required int tamanho,
+      Value<String?> legenda,
+      Value<int> rowid,
+    });
+typedef $$ComprovantesFinanceirosTableUpdateCompanionBuilder =
+    ComprovantesFinanceirosCompanion Function({
+      Value<String> id,
+      Value<DateTime> criadoEm,
+      Value<String?> criadoPor,
+      Value<DateTime> atualizadoEm,
+      Value<String?> atualizadoPor,
+      Value<DateTime?> arquivadoEm,
+      Value<DateTime?> excluidoEm,
+      Value<int> versao,
+      Value<String?> dispositivoOrigem,
+      Value<int?> seqServidor,
+      Value<String> lancamentoId,
+      Value<String> tipo,
+      Value<String> nomeOriginal,
+      Value<String> hash,
+      Value<String> extensao,
+      Value<int> tamanho,
+      Value<String?> legenda,
+      Value<int> rowid,
+    });
+
+final class $$ComprovantesFinanceirosTableReferences
+    extends
+        BaseReferences<
+          _$AquaplinDb,
+          $ComprovantesFinanceirosTable,
+          ComprovanteRow
+        > {
+  $$ComprovantesFinanceirosTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $LancamentosTable _lancamentoIdTable(_$AquaplinDb db) => db.lancamentos
+      .createAlias('comprovantes_financeiros__lancamento_id__lancamentos__id');
+
+  $$LancamentosTableProcessedTableManager get lancamentoId {
+    final $_column = $_itemColumn<String>('lancamento_id')!;
+
+    final manager = $$LancamentosTableTableManager(
+      $_db,
+      $_db.lancamentos,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_lancamentoIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ComprovantesFinanceirosTableFilterComposer
+    extends Composer<_$AquaplinDb, $ComprovantesFinanceirosTable> {
+  $$ComprovantesFinanceirosTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get criadoEm => $composableBuilder(
+    column: $table.criadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get criadoPor => $composableBuilder(
+    column: $table.criadoPor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get versao => $composableBuilder(
+    column: $table.versao,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nomeOriginal => $composableBuilder(
+    column: $table.nomeOriginal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hash => $composableBuilder(
+    column: $table.hash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get extensao => $composableBuilder(
+    column: $table.extensao,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get tamanho => $composableBuilder(
+    column: $table.tamanho,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get legenda => $composableBuilder(
+    column: $table.legenda,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$LancamentosTableFilterComposer get lancamentoId {
+    final $$LancamentosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.lancamentoId,
+      referencedTable: $db.lancamentos,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LancamentosTableFilterComposer(
+            $db: $db,
+            $table: $db.lancamentos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ComprovantesFinanceirosTableOrderingComposer
+    extends Composer<_$AquaplinDb, $ComprovantesFinanceirosTable> {
+  $$ComprovantesFinanceirosTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get criadoEm => $composableBuilder(
+    column: $table.criadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get criadoPor => $composableBuilder(
+    column: $table.criadoPor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get versao => $composableBuilder(
+    column: $table.versao,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nomeOriginal => $composableBuilder(
+    column: $table.nomeOriginal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hash => $composableBuilder(
+    column: $table.hash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get extensao => $composableBuilder(
+    column: $table.extensao,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get tamanho => $composableBuilder(
+    column: $table.tamanho,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get legenda => $composableBuilder(
+    column: $table.legenda,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$LancamentosTableOrderingComposer get lancamentoId {
+    final $$LancamentosTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.lancamentoId,
+      referencedTable: $db.lancamentos,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LancamentosTableOrderingComposer(
+            $db: $db,
+            $table: $db.lancamentos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ComprovantesFinanceirosTableAnnotationComposer
+    extends Composer<_$AquaplinDb, $ComprovantesFinanceirosTable> {
+  $$ComprovantesFinanceirosTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get criadoEm =>
+      $composableBuilder(column: $table.criadoEm, builder: (column) => column);
+
+  GeneratedColumn<String> get criadoPor =>
+      $composableBuilder(column: $table.criadoPor, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get versao =>
+      $composableBuilder(column: $table.versao, builder: (column) => column);
+
+  GeneratedColumn<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get tipo =>
+      $composableBuilder(column: $table.tipo, builder: (column) => column);
+
+  GeneratedColumn<String> get nomeOriginal => $composableBuilder(
+    column: $table.nomeOriginal,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get hash =>
+      $composableBuilder(column: $table.hash, builder: (column) => column);
+
+  GeneratedColumn<String> get extensao =>
+      $composableBuilder(column: $table.extensao, builder: (column) => column);
+
+  GeneratedColumn<int> get tamanho =>
+      $composableBuilder(column: $table.tamanho, builder: (column) => column);
+
+  GeneratedColumn<String> get legenda =>
+      $composableBuilder(column: $table.legenda, builder: (column) => column);
+
+  $$LancamentosTableAnnotationComposer get lancamentoId {
+    final $$LancamentosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.lancamentoId,
+      referencedTable: $db.lancamentos,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LancamentosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.lancamentos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ComprovantesFinanceirosTableTableManager
+    extends
+        RootTableManager<
+          _$AquaplinDb,
+          $ComprovantesFinanceirosTable,
+          ComprovanteRow,
+          $$ComprovantesFinanceirosTableFilterComposer,
+          $$ComprovantesFinanceirosTableOrderingComposer,
+          $$ComprovantesFinanceirosTableAnnotationComposer,
+          $$ComprovantesFinanceirosTableCreateCompanionBuilder,
+          $$ComprovantesFinanceirosTableUpdateCompanionBuilder,
+          (ComprovanteRow, $$ComprovantesFinanceirosTableReferences),
+          ComprovanteRow,
+          PrefetchHooks Function({bool lancamentoId})
+        > {
+  $$ComprovantesFinanceirosTableTableManager(
+    _$AquaplinDb db,
+    $ComprovantesFinanceirosTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ComprovantesFinanceirosTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$ComprovantesFinanceirosTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ComprovantesFinanceirosTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> criadoEm = const Value.absent(),
+                Value<String?> criadoPor = const Value.absent(),
+                Value<DateTime> atualizadoEm = const Value.absent(),
+                Value<String?> atualizadoPor = const Value.absent(),
+                Value<DateTime?> arquivadoEm = const Value.absent(),
+                Value<DateTime?> excluidoEm = const Value.absent(),
+                Value<int> versao = const Value.absent(),
+                Value<String?> dispositivoOrigem = const Value.absent(),
+                Value<int?> seqServidor = const Value.absent(),
+                Value<String> lancamentoId = const Value.absent(),
+                Value<String> tipo = const Value.absent(),
+                Value<String> nomeOriginal = const Value.absent(),
+                Value<String> hash = const Value.absent(),
+                Value<String> extensao = const Value.absent(),
+                Value<int> tamanho = const Value.absent(),
+                Value<String?> legenda = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ComprovantesFinanceirosCompanion(
+                id: id,
+                criadoEm: criadoEm,
+                criadoPor: criadoPor,
+                atualizadoEm: atualizadoEm,
+                atualizadoPor: atualizadoPor,
+                arquivadoEm: arquivadoEm,
+                excluidoEm: excluidoEm,
+                versao: versao,
+                dispositivoOrigem: dispositivoOrigem,
+                seqServidor: seqServidor,
+                lancamentoId: lancamentoId,
+                tipo: tipo,
+                nomeOriginal: nomeOriginal,
+                hash: hash,
+                extensao: extensao,
+                tamanho: tamanho,
+                legenda: legenda,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime criadoEm,
+                Value<String?> criadoPor = const Value.absent(),
+                required DateTime atualizadoEm,
+                Value<String?> atualizadoPor = const Value.absent(),
+                Value<DateTime?> arquivadoEm = const Value.absent(),
+                Value<DateTime?> excluidoEm = const Value.absent(),
+                Value<int> versao = const Value.absent(),
+                Value<String?> dispositivoOrigem = const Value.absent(),
+                Value<int?> seqServidor = const Value.absent(),
+                required String lancamentoId,
+                required String tipo,
+                required String nomeOriginal,
+                required String hash,
+                required String extensao,
+                required int tamanho,
+                Value<String?> legenda = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ComprovantesFinanceirosCompanion.insert(
+                id: id,
+                criadoEm: criadoEm,
+                criadoPor: criadoPor,
+                atualizadoEm: atualizadoEm,
+                atualizadoPor: atualizadoPor,
+                arquivadoEm: arquivadoEm,
+                excluidoEm: excluidoEm,
+                versao: versao,
+                dispositivoOrigem: dispositivoOrigem,
+                seqServidor: seqServidor,
+                lancamentoId: lancamentoId,
+                tipo: tipo,
+                nomeOriginal: nomeOriginal,
+                hash: hash,
+                extensao: extensao,
+                tamanho: tamanho,
+                legenda: legenda,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ComprovantesFinanceirosTable, ComprovanteRow>(
+                    table,
+                  ),
+                  $$ComprovantesFinanceirosTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({lancamentoId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (lancamentoId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.lancamentoId,
+                        referencedTable:
+                            $$ComprovantesFinanceirosTableReferences
+                                ._lancamentoIdTable(db),
+                        referencedColumn:
+                            $$ComprovantesFinanceirosTableReferences
+                                ._lancamentoIdTable(db)
+                                .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ComprovantesFinanceirosTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AquaplinDb,
+      $ComprovantesFinanceirosTable,
+      ComprovanteRow,
+      $$ComprovantesFinanceirosTableFilterComposer,
+      $$ComprovantesFinanceirosTableOrderingComposer,
+      $$ComprovantesFinanceirosTableAnnotationComposer,
+      $$ComprovantesFinanceirosTableCreateCompanionBuilder,
+      $$ComprovantesFinanceirosTableUpdateCompanionBuilder,
+      (ComprovanteRow, $$ComprovantesFinanceirosTableReferences),
+      ComprovanteRow,
+      PrefetchHooks Function({bool lancamentoId})
+    >;
 
 class $AquaplinDbManager {
   final _$AquaplinDb _db;
@@ -59774,4 +75744,23 @@ class $AquaplinDbManager {
       $$FilaSincronizacaoTableTableManager(_db, _db.filaSincronizacao);
   $$OperacoesRecebidasTableTableManager get operacoesRecebidas =>
       $$OperacoesRecebidasTableTableManager(_db, _db.operacoesRecebidas);
+  $$ContasFinanceirasTableTableManager get contasFinanceiras =>
+      $$ContasFinanceirasTableTableManager(_db, _db.contasFinanceiras);
+  $$CategoriasFinanceirasTableTableManager get categoriasFinanceiras =>
+      $$CategoriasFinanceirasTableTableManager(_db, _db.categoriasFinanceiras);
+  $$FormasPagamentoTableTableManager get formasPagamento =>
+      $$FormasPagamentoTableTableManager(_db, _db.formasPagamento);
+  $$FornecedoresTableTableManager get fornecedores =>
+      $$FornecedoresTableTableManager(_db, _db.fornecedores);
+  $$LancamentosTableTableManager get lancamentos =>
+      $$LancamentosTableTableManager(_db, _db.lancamentos);
+  $$LancamentoParcelasTableTableManager get lancamentoParcelas =>
+      $$LancamentoParcelasTableTableManager(_db, _db.lancamentoParcelas);
+  $$BaixasTableTableManager get baixas =>
+      $$BaixasTableTableManager(_db, _db.baixas);
+  $$ComprovantesFinanceirosTableTableManager get comprovantesFinanceiros =>
+      $$ComprovantesFinanceirosTableTableManager(
+        _db,
+        _db.comprovantesFinanceiros,
+      );
 }

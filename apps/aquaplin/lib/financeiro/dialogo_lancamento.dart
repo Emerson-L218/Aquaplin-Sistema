@@ -1,0 +1,822 @@
+import 'package:aquaplin_core/aquaplin_core.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../dados/servicos.dart';
+import '../tema.dart';
+import '../ui/formatos.dart';
+import '../ui/painel.dart';
+import 'comum_financeiro.dart';
+
+/// Como o lançamento será pago/recebido.
+enum CondicaoLancamento {
+  quitado('Pago agora'),
+  pendente('Pendente'),
+  parcelado('Parcelado'),
+  recorrente('Recorrente');
+
+  const CondicaoLancamento(this.nome);
+  final String nome;
+}
+
+/// Lançar receita/despesa, ou corrigir um lançamento ([existente]).
+/// Devolve `true` quando grava.
+class DialogoLancamento extends ConsumerStatefulWidget {
+  const DialogoLancamento({super.key, required this.tipo, this.existente});
+
+  final TipoLancamento tipo;
+  final DetalheLancamento? existente;
+
+  @override
+  ConsumerState<DialogoLancamento> createState() => _DialogoLancamentoState();
+}
+
+class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
+  final _form = GlobalKey<FormState>();
+  final _descricao = TextEditingController();
+  final _valor = TextEditingController();
+  final _data = TextEditingController(text: formatarData(DateTime.now()));
+  final _vencimento = TextEditingController(text: formatarData(DateTime.now()));
+  final _pagoEm = TextEditingController(text: formatarData(DateTime.now()));
+  final _valorPago = TextEditingController();
+  final _parcelas = TextEditingController(text: '2');
+  final _meses = TextEditingController(text: '12');
+  final _finalidade = TextEditingController();
+  final _observacoes = TextEditingController();
+  final _focoDescricao = FocusNode();
+
+  List<CategoriaFinanceiraRow> _categorias = const [];
+  List<FormaPagamentoRow> _formas = const [];
+  List<ContaFinanceiraRow> _contas = const [];
+  List<UsuarioRow> _usuarios = const [];
+  List<String> _descricoesUsadas = const [];
+
+  String? _categoriaId;
+  String? _subcategoriaId;
+  ClassificacaoDespesa? _classificacao;
+  String? _formaId;
+  String? _contaId;
+  String? _responsavelId;
+  Escolha? _cliente;
+  Escolha? _fornecedor;
+  DateTime _competencia = inicioDoMes(DateTime.now());
+  bool _competenciaManual = false;
+  CondicaoLancamento _condicao = CondicaoLancamento.quitado;
+  bool _carregando = true;
+  bool _salvando = false;
+  String? _erro;
+  String? _sugestao;
+
+  bool get _despesa => widget.tipo == TipoLancamento.despesa;
+  bool get _editando => widget.existente != null;
+  String get _executor => ref.read(sessaoProvider)!.usuarioId;
+  ServicoFinanceiro get _fin => ref.read(servicoFinanceiroProvider);
+
+  @override
+  void initState() {
+    super.initState();
+    _carregar();
+  }
+
+  @override
+  void dispose() {
+    for (final c in [
+      _descricao,
+      _valor,
+      _data,
+      _vencimento,
+      _pagoEm,
+      _valorPago,
+      _parcelas,
+      _meses,
+      _finalidade,
+      _observacoes,
+    ]) {
+      c.dispose();
+    }
+    _focoDescricao.dispose();
+    super.dispose();
+  }
+
+  Future<void> _carregar() async {
+    final cats = await _fin.categorias(_executor, widget.tipo);
+    final formas = await _fin.formasPagamento(_executor);
+    final contas = await _fin.contas(_executor);
+    final usuarios = await _fin.responsaveis(_executor);
+    final usadas = _editando
+        ? const <String>[]
+        : await _fin.descricoesUsadas(_executor, widget.tipo);
+    if (!mounted) return;
+    setState(() {
+      _categorias = cats;
+      _formas = formas;
+      _contas = contas;
+      _usuarios = usuarios;
+      _descricoesUsadas = usadas;
+      _responsavelId = _executor;
+      final e = widget.existente;
+      if (e != null) {
+        final l = e.lancamento;
+        _descricao.text = l.descricao;
+        _categoriaId = l.categoriaId;
+        _subcategoriaId = l.subcategoriaId;
+        _classificacao = ClassificacaoDespesa.doCodigo(l.classificacao);
+        _formaId = l.formaPagamentoId;
+        _contaId = l.contaId;
+        _responsavelId = l.responsavelId;
+        _competencia = l.competencia;
+        _competenciaManual = true;
+        _finalidade.text = l.finalidade ?? '';
+        _observacoes.text = l.observacoes ?? '';
+        if (l.clienteId != null) {
+          _cliente = Escolha(l.clienteId!, e.nomes['cliente'] ?? 'Cliente');
+        }
+        if (l.fornecedorId != null) {
+          _fornecedor = Escolha(
+            l.fornecedorId!,
+            e.nomes['fornecedor'] ?? 'Fornecedor',
+          );
+        }
+      }
+      _carregando = false;
+    });
+  }
+
+  List<CategoriaFinanceiraRow> get _principais =>
+      _categorias.where((c) => c.paiId == null).toList();
+
+  List<CategoriaFinanceiraRow> get _subs => _categorias
+      .where((c) => _categoriaId != null && c.paiId == _categoriaId)
+      .toList();
+
+  void _escolherCategoria(String? id) {
+    setState(() {
+      _categoriaId = id;
+      _subcategoriaId = null;
+      final c = _categorias.where((c) => c.id == id).firstOrNull;
+      // Agilidade: a categoria já sugere a classificação.
+      final sugerida = ClassificacaoDespesa.doCodigo(c?.classificacaoPadrao);
+      if (sugerida != null) _classificacao = sugerida;
+    });
+  }
+
+  void _escolherForma(String? id) {
+    setState(() {
+      _formaId = id;
+      final f = _formas.where((f) => f.id == id).firstOrNull;
+      // Agilidade: dinheiro sai/entra no Caixa.
+      if (f != null &&
+          TipoFormaPagamento.doCodigo(f.tipo) == TipoFormaPagamento.dinheiro &&
+          _contas.any((c) => c.id == idContaCaixa)) {
+        _contaId = idContaCaixa;
+      }
+    });
+  }
+
+  /// Agilidade: ao escolher uma descrição já usada, repete categoria,
+  /// classificação, forma, conta e fornecedor do último lançamento igual.
+  Future<void> _aplicarUltimo(String descricao) async {
+    final u = await _fin.ultimoParecido(_executor, widget.tipo, descricao);
+    if (u == null || !mounted) return;
+    setState(() {
+      if (_categorias.any((c) => c.id == u.categoriaId)) {
+        _categoriaId = u.categoriaId;
+        _subcategoriaId = _categorias.any((c) => c.id == u.subcategoriaId)
+            ? u.subcategoriaId
+            : null;
+      }
+      _classificacao =
+          ClassificacaoDespesa.doCodigo(u.classificacao) ?? _classificacao;
+      if (_formas.any((f) => f.id == u.formaPagamentoId)) {
+        _formaId = u.formaPagamentoId;
+      }
+      if (_contas.any((c) => c.id == u.contaId)) _contaId = u.contaId;
+      if (_valor.text.trim().isEmpty) {
+        _valor.text = formatarCentavos(u.valorTotal);
+      }
+      _sugestao =
+          'Preenchido como o último "${u.descricao}" '
+          '(${formatarNumeroLancamento(u.numero)}). Confira e ajuste.';
+    });
+  }
+
+  void _dataMudou() {
+    final d = lerData(_data.text);
+    if (d == null || _competenciaManual) return;
+    setState(() => _competencia = inicioDoMes(d));
+  }
+
+  Future<void> _salvar() async {
+    if (!_form.currentState!.validate()) return;
+    if (_categoriaId == null) {
+      setState(() => _erro = 'Escolha a categoria.');
+      return;
+    }
+    if (_despesa && _classificacao == null) {
+      setState(
+        () => _erro =
+            'Classifique a despesa: custo direto, indireto ou investimento.',
+      );
+      return;
+    }
+    setState(() {
+      _salvando = true;
+      _erro = null;
+    });
+    try {
+      if (_editando) {
+        await _fin.alterar(
+          _executor,
+          widget.existente!.lancamento.id,
+          AlteracaoLancamento(
+            descricao: _descricao.text,
+            categoriaId: _categoriaId!,
+            subcategoriaId: _subcategoriaId,
+            classificacao: _classificacao,
+            competencia: _competencia,
+            formaPagamentoId: _formaId,
+            contaId: _contaId,
+            clienteId: _cliente?.id,
+            fornecedorId: _fornecedor?.id,
+            finalidade: _finalidade.text,
+            observacoes: _observacoes.text,
+            responsavelId: _responsavelId,
+          ),
+        );
+      } else {
+        final data = lerData(_data.text)!;
+        final quitado = _condicao == CondicaoLancamento.quitado;
+        await _fin.registrar(
+          _executor,
+          DadosLancamento(
+            tipo: widget.tipo,
+            descricao: _descricao.text,
+            categoriaId: _categoriaId!,
+            subcategoriaId: _subcategoriaId,
+            classificacao: _classificacao,
+            valorTotal: lerReais(_valor.text)!,
+            dataOperacao: data,
+            competencia: _competencia,
+            formaPagamentoId: _formaId,
+            contaId: _contaId,
+            clienteId: _cliente?.id,
+            fornecedorId: _fornecedor?.id,
+            finalidade: _finalidade.text,
+            observacoes: _observacoes.text,
+            responsavelId: _responsavelId,
+            parcelas: _condicao == CondicaoLancamento.parcelado
+                ? int.parse(_parcelas.text)
+                : 1,
+            recorrenciaMeses: _condicao == CondicaoLancamento.recorrente
+                ? int.parse(_meses.text)
+                : 1,
+            primeiroVencimento: quitado
+                ? lerData(_pagoEm.text) ?? data
+                : lerData(_vencimento.text),
+            pagoEm: quitado ? lerData(_pagoEm.text) : null,
+            valorPago: quitado && _valorPago.text.trim().isNotEmpty
+                ? lerReais(_valorPago.text)
+                : null,
+          ),
+        );
+      }
+      ref.read(versaoFinanceiroProvider.notifier).alterou();
+      if (mounted) Navigator.pop(context, true);
+    } on ErroRegra catch (e) {
+      setState(() => _erro = e.mensagem);
+    } on AcessoNegado {
+      setState(() => _erro = 'Você não tem permissão para esta ação.');
+    } finally {
+      if (mounted) setState(() => _salvando = false);
+    }
+  }
+
+  String get _titulo => _editando
+      ? 'Corrigir ${widget.tipo.nome.toLowerCase()} '
+            '${formatarNumeroLancamento(widget.existente!.lancamento.numero)}'
+      : _despesa
+      ? 'Lançar despesa'
+      : 'Lançar receita';
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Row(
+        children: [
+          Icon(
+            _despesa ? Icons.arrow_upward : Icons.arrow_downward,
+            color: _despesa ? CoresAquaplin.erro : CoresAquaplin.sucesso,
+          ),
+          const SizedBox(width: 8),
+          Text(_titulo),
+        ],
+      ),
+      content: SizedBox(
+        width: 760,
+        child: _carregando
+            ? const SizedBox(
+                height: 120,
+                child: Center(child: CircularProgressIndicator()),
+              )
+            : Form(
+                key: _form,
+                child: SingleChildScrollView(child: _campos()),
+              ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _salvando ? null : () => Navigator.pop(context, false),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          key: const ValueKey('lancamento.salvar'),
+          onPressed: _salvando || _carregando ? null : _salvar,
+          child: Text(_editando ? 'Salvar correção' : 'Lançar'),
+        ),
+      ],
+    );
+  }
+
+  Widget _campos() {
+    const espaco = SizedBox(height: 10);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_sugestao != null)
+          Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(8),
+            color: const Color(0xFFE6EEF9),
+            child: Text(_sugestao!, style: const TextStyle(fontSize: 12)),
+          ),
+        LinhaAdaptavel(
+          children: [
+            Expanded(flex: 3, child: _campoDescricao()),
+            const SizedBox(width: 10),
+            if (!_editando)
+              Expanded(
+                child: TextFormField(
+                  key: const ValueKey('lancamento.valor'),
+                  controller: _valor,
+                  decoration: const InputDecoration(
+                    labelText: 'Valor total (R\$) *',
+                    hintText: 'Ex.: 250,00',
+                  ),
+                  validator: validarReais,
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+          ],
+        ),
+        espaco,
+        LinhaAdaptavel(
+          children: [
+            Expanded(
+              child: DropdownButtonFormField<String>(
+                key: const ValueKey('lancamento.categoria'),
+                initialValue: _categoriaId,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Categoria *'),
+                items: [
+                  for (final c in _principais)
+                    DropdownMenuItem(value: c.id, child: Text(c.nome)),
+                ],
+                onChanged: _escolherCategoria,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: DropdownButtonFormField<String?>(
+                key: ValueKey('lancamento.subcategoria.$_categoriaId'),
+                initialValue: _subcategoriaId,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Subcategoria'),
+                items: [
+                  const DropdownMenuItem<String?>(
+                    value: null,
+                    child: Text('—'),
+                  ),
+                  for (final c in _subs)
+                    DropdownMenuItem<String?>(value: c.id, child: Text(c.nome)),
+                ],
+                onChanged: _subs.isEmpty
+                    ? null
+                    : (v) => setState(() => _subcategoriaId = v),
+              ),
+            ),
+          ],
+        ),
+        if (_despesa) ...[espaco, _classificacaoDespesa()],
+        espaco,
+        LinhaAdaptavel(
+          children: [
+            if (!_editando) ...[
+              Expanded(
+                child: CampoData(
+                  key: const ValueKey('lancamento.data'),
+                  controller: _data,
+                  rotulo: _despesa ? 'Data da despesa' : 'Data da emissão',
+                  aoMudar: _dataMudou,
+                ),
+              ),
+              const SizedBox(width: 10),
+            ],
+            Expanded(child: _campoCompetencia()),
+            const SizedBox(width: 10),
+            Expanded(
+              child: DropdownButtonFormField<String>(
+                initialValue: _responsavelId,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: _despesa ? 'Quem gastou' : 'Responsável',
+                ),
+                items: [
+                  for (final u in _usuarios)
+                    DropdownMenuItem(value: u.id, child: Text(u.nome)),
+                ],
+                onChanged: (v) => setState(() => _responsavelId = v),
+              ),
+            ),
+          ],
+        ),
+        espaco,
+        LinhaAdaptavel(
+          children: [
+            Expanded(
+              child: DropdownButtonFormField<String?>(
+                key: const ValueKey('lancamento.forma'),
+                initialValue: _formaId,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: _despesa
+                      ? 'Forma de pagamento'
+                      : 'Forma de recebimento',
+                ),
+                items: [
+                  const DropdownMenuItem<String?>(
+                    value: null,
+                    child: Text('—'),
+                  ),
+                  for (final f in _formas)
+                    DropdownMenuItem<String?>(value: f.id, child: Text(f.nome)),
+                ],
+                onChanged: _escolherForma,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: DropdownButtonFormField<String?>(
+                key: ValueKey('lancamento.conta.$_contaId'),
+                initialValue: _contaId,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Conta'),
+                items: [
+                  const DropdownMenuItem<String?>(
+                    value: null,
+                    child: Text('—'),
+                  ),
+                  for (final c in _contas)
+                    DropdownMenuItem<String?>(value: c.id, child: Text(c.nome)),
+                ],
+                onChanged: (v) => setState(() => _contaId = v),
+              ),
+            ),
+          ],
+        ),
+        espaco,
+        LinhaAdaptavel(
+          children: [
+            Expanded(
+              child: CampoBusca(
+                key: const ValueKey('lancamento.cliente'),
+                rotulo: 'Cliente (quando houver)',
+                valor: _cliente,
+                buscar: (t) => buscarClientes(ref, t),
+                aoEscolher: (e) => setState(() => _cliente = e),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: CampoBusca(
+                key: const ValueKey('lancamento.fornecedor'),
+                rotulo: 'Fornecedor (quando houver)',
+                valor: _fornecedor,
+                buscar: (t) => buscarFornecedores(ref, t),
+                aoEscolher: (e) => setState(() => _fornecedor = e),
+              ),
+            ),
+          ],
+        ),
+        espaco,
+        TextFormField(
+          controller: _finalidade,
+          decoration: InputDecoration(
+            labelText: 'Finalidade',
+            hintText: _despesa
+                ? 'Por que este gasto aconteceu? Ex.: troca da bomba do cliente'
+                : 'Ex.: instalação do filtro novo',
+          ),
+        ),
+        espaco,
+        TextFormField(
+          controller: _observacoes,
+          decoration: const InputDecoration(labelText: 'Observações'),
+          maxLines: 2,
+        ),
+        if (!_editando) ...[espaco, _condicaoPagamento()],
+        if (_editando)
+          const Padding(
+            padding: EdgeInsets.only(top: 10),
+            child: Text(
+              'Valor e parcelas não mudam numa correção. Se o valor estiver '
+              'errado, cancele este lançamento e lance de novo. Toda '
+              'correção fica no histórico.',
+              style: TextStyle(
+                fontSize: 12,
+                color: CoresAquaplin.textoSecundario,
+              ),
+            ),
+          ),
+        if (_erro != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(
+              _erro!,
+              key: const ValueKey('lancamento.erro'),
+              style: const TextStyle(color: CoresAquaplin.erro),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _campoDescricao() {
+    if (_editando || _descricoesUsadas.isEmpty) {
+      return TextFormField(
+        key: const ValueKey('lancamento.descricao'),
+        controller: _descricao,
+        autofocus: true,
+        decoration: const InputDecoration(labelText: 'Descrição *'),
+        validator: (v) =>
+            (v ?? '').trim().isEmpty ? 'Informe a descrição' : null,
+      );
+    }
+    return RawAutocomplete<String>(
+      textEditingController: _descricao,
+      focusNode: _focoDescricao,
+      optionsBuilder: (t) {
+        final termo = normalizarTexto(t.text);
+        if (termo.length < 2) return const [];
+        return _descricoesUsadas
+            .where((d) => normalizarTexto(d).contains(termo))
+            .take(8);
+      },
+      onSelected: _aplicarUltimo,
+      fieldViewBuilder: (context, controller, foco, enviar) => TextFormField(
+        key: const ValueKey('lancamento.descricao'),
+        controller: controller,
+        focusNode: foco,
+        autofocus: true,
+        decoration: const InputDecoration(
+          labelText: 'Descrição *',
+          helperText: 'Comece a digitar: descrições já usadas aparecem',
+        ),
+        validator: (v) =>
+            (v ?? '').trim().isEmpty ? 'Informe a descrição' : null,
+      ),
+      optionsViewBuilder: (context, escolher, opcoes) => Align(
+        alignment: Alignment.topLeft,
+        child: Material(
+          elevation: 4,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 220, maxWidth: 420),
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                for (final o in opcoes)
+                  ListTile(
+                    dense: true,
+                    title: Text(o),
+                    onTap: () => escolher(o),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _classificacaoDespesa() {
+    return InputDecorator(
+      decoration: const InputDecoration(
+        labelText: 'Classificação *',
+        filled: false,
+      ),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        children: [
+          for (final c in ClassificacaoDespesa.values)
+            Tooltip(
+              message: c.explicacao,
+              child: ChoiceChip(
+                key: ValueKey('lancamento.classificacao.${c.codigo}'),
+                label: Text(c.nome),
+                selected: _classificacao == c,
+                onSelected: (_) => setState(() => _classificacao = c),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _campoCompetencia() {
+    return InputDecorator(
+      decoration: const InputDecoration(
+        labelText: 'Mês de competência',
+        helperText: 'A que mês o valor pertence',
+      ),
+      child: Row(
+        children: [
+          InkWell(
+            onTap: () => setState(() {
+              _competencia = somarMeses(_competencia, -1, dia: 1);
+              _competenciaManual = true;
+            }),
+            child: const Icon(Icons.chevron_left, size: 18),
+          ),
+          Expanded(
+            child: Text(
+              mesAno(_competencia),
+              key: const ValueKey('lancamento.competencia'),
+              textAlign: TextAlign.center,
+            ),
+          ),
+          InkWell(
+            onTap: () => setState(() {
+              _competencia = somarMeses(_competencia, 1, dia: 1);
+              _competenciaManual = true;
+            }),
+            child: const Icon(Icons.chevron_right, size: 18),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _condicaoPagamento() {
+    final total = lerReais(_valor.text);
+    final n = int.tryParse(_parcelas.text) ?? 0;
+    String? resumoParcelas;
+    if (total != null && total > 0 && n >= 2 && n <= 120) {
+      final v = dividirEmParcelas(total, n);
+      resumoParcelas = v.first == v.last
+          ? '$n× de ${formatarDinheiro(v.first)}'
+          : '${n - 1}× de ${formatarDinheiro(v.first)} + 1× de '
+                '${formatarDinheiro(v.last)} (centavos na última)';
+    }
+    final verbo = _despesa ? 'Pago' : 'Recebido';
+    return Secao(
+      titulo: _despesa ? 'Pagamento' : 'Recebimento',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SegmentedButton<CondicaoLancamento>(
+            key: const ValueKey('lancamento.condicao'),
+            showSelectedIcon: false,
+            segments: [
+              for (final c in CondicaoLancamento.values)
+                ButtonSegment(
+                  value: c,
+                  label: Text(
+                    c == CondicaoLancamento.quitado ? '$verbo agora' : c.nome,
+                  ),
+                ),
+            ],
+            selected: {_condicao},
+            onSelectionChanged: (s) => setState(() => _condicao = s.first),
+          ),
+          const SizedBox(height: 10),
+          switch (_condicao) {
+            CondicaoLancamento.quitado => LinhaAdaptavel(
+              children: [
+                Expanded(
+                  child: CampoData(
+                    controller: _pagoEm,
+                    rotulo: _despesa
+                        ? 'Data do pagamento'
+                        : 'Data do recebimento',
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextFormField(
+                    key: const ValueKey('lancamento.valorPago'),
+                    controller: _valorPago,
+                    decoration: InputDecoration(
+                      labelText: 'Valor ${verbo.toLowerCase()} (se foi parte)',
+                      hintText: 'Vazio = valor total',
+                    ),
+                    validator: (v) => validarReais(v, obrigatorio: false),
+                  ),
+                ),
+              ],
+            ),
+            CondicaoLancamento.pendente => CampoData(
+              controller: _vencimento,
+              rotulo: 'Vencimento',
+            ),
+            CondicaoLancamento.parcelado => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LinhaAdaptavel(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        key: const ValueKey('lancamento.parcelas'),
+                        controller: _parcelas,
+                        decoration: const InputDecoration(
+                          labelText: 'Quantidade de parcelas *',
+                        ),
+                        onChanged: (_) => setState(() {}),
+                        validator: (v) {
+                          final n = int.tryParse(v ?? '');
+                          return n == null || n < 2 || n > 120
+                              ? 'De 2 a 120'
+                              : null;
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: CampoData(
+                        controller: _vencimento,
+                        rotulo: '1º vencimento',
+                      ),
+                    ),
+                  ],
+                ),
+                if (resumoParcelas != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      '$resumoParcelas · uma parcela por mês. Os vencimentos '
+                      'podem ser ajustados depois, um a um.',
+                      key: const ValueKey('lancamento.resumoParcelas'),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: CoresAquaplin.marinho,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            CondicaoLancamento.recorrente => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LinhaAdaptavel(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _meses,
+                        decoration: const InputDecoration(
+                          labelText: 'Repetir por quantos meses *',
+                        ),
+                        validator: (v) {
+                          final n = int.tryParse(v ?? '');
+                          return n == null || n < 2 || n > 60
+                              ? 'De 2 a 60'
+                              : null;
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: CampoData(
+                        controller: _vencimento,
+                        rotulo: '1º vencimento',
+                      ),
+                    ),
+                  ],
+                ),
+                const Padding(
+                  padding: EdgeInsets.only(top: 6),
+                  child: Text(
+                    'Ex.: aluguel, internet. Cria um lançamento por mês, '
+                    'com o mesmo valor, todos ligados entre si.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: CoresAquaplin.textoSecundario,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          },
+        ],
+      ),
+    );
+  }
+}

@@ -116,6 +116,44 @@ const List<DescritorModulo> modulosRegistrados = [
     ],
   ),
   DescritorModulo(
+    codigo: 'financeiro',
+    nome: 'Financeiro',
+    situacao: SituacaoModulo.disponivel,
+    etapa: 2,
+    itens: [
+      ItemMenu(
+        codigo: 'financeiro.painel',
+        rotulo: 'Painel financeiro',
+        permissao: P.financeiroVer,
+        situacao: SituacaoModulo.disponivel,
+      ),
+      ItemMenu(
+        codigo: 'financeiro.lancamentos',
+        rotulo: 'Lançamentos (contas a pagar e receber)',
+        permissao: P.financeiroVer,
+        situacao: SituacaoModulo.disponivel,
+      ),
+      ItemMenu(
+        codigo: 'financeiro.mensalidades',
+        rotulo: 'Gerar mensalidades do mês',
+        permissao: P.mensalidadesGerenciar,
+        situacao: SituacaoModulo.disponivel,
+      ),
+      ItemMenu(
+        codigo: 'financeiro.fornecedores',
+        rotulo: 'Fornecedores',
+        permissao: P.fornecedoresEditar,
+        situacao: SituacaoModulo.disponivel,
+      ),
+      ItemMenu(
+        codigo: 'financeiro.cadastros',
+        rotulo: 'Contas, categorias e formas de pagamento',
+        permissao: P.financeiroVer,
+        situacao: SituacaoModulo.disponivel,
+      ),
+    ],
+  ),
+  DescritorModulo(
     codigo: 'relatorios',
     nome: 'Relatórios',
     situacao: SituacaoModulo.disponivel,
@@ -179,20 +217,8 @@ const List<DescritorModulo> modulosRegistrados = [
     etapa: 2,
   ),
   DescritorModulo(
-    codigo: 'financeiro',
-    nome: 'Financeiro',
-    situacao: SituacaoModulo.futuro,
-    etapa: 2,
-  ),
-  DescritorModulo(
     codigo: 'equipe',
     nome: 'Equipe',
-    situacao: SituacaoModulo.futuro,
-    etapa: 2,
-  ),
-  DescritorModulo(
-    codigo: 'fornecedores',
-    nome: 'Fornecedores',
     situacao: SituacaoModulo.futuro,
     etapa: 2,
   ),
