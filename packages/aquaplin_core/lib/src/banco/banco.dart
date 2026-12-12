@@ -265,6 +265,36 @@ class AquaplinDb extends _$AquaplinDb {
         }
         await _numerarOsAntigas();
       }
+      if (from < 14) {
+        // Agenda (Entrega F4): duração, check-in/out e chave da rotina.
+        for (final (coluna, tipo) in [
+          ('duracao_min', 'INTEGER'),
+          ('checkin_em', 'INTEGER'),
+          ('checkout_em', 'INTEGER'),
+          ('chave_agenda', 'TEXT'),
+        ]) {
+          if (!await _temColuna('servicos', coluna)) {
+            await customStatement(
+              'ALTER TABLE servicos ADD COLUMN $coluna $tipo',
+            );
+          }
+        }
+        await customStatement(
+          'CREATE UNIQUE INDEX IF NOT EXISTS idx_servicos_chave_agenda '
+          'ON servicos (chave_agenda)',
+        );
+        await _criarIndice(idxServicosData);
+        if (!await _temColuna('clientes', 'frequencia_visita')) {
+          await customStatement(
+            'ALTER TABLE clientes ADD COLUMN frequencia_visita TEXT',
+          );
+        }
+        if (!await _temColuna('clientes', 'referencia_visita')) {
+          await customStatement(
+            'ALTER TABLE clientes ADD COLUMN referencia_visita INTEGER',
+          );
+        }
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -441,7 +471,7 @@ class AquaplinDb extends _$AquaplinDb {
 }
 
 /// Versão atual da estrutura do banco (gravada em `PRAGMA user_version`).
-const versaoEsquemaAtual = 13;
+const versaoEsquemaAtual = 14;
 
 /// Chaves conhecidas da tabela de configurações.
 abstract final class ChavesConfig {

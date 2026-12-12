@@ -25,6 +25,7 @@ class TiposServico extends Table with ColunasPadrao {
 /// Serviço e da Agenda.
 @DataClassName('ServicoRow')
 @TableIndex(name: 'idx_servicos_cliente', columns: {#clienteId})
+@TableIndex(name: 'idx_servicos_data', columns: {#data})
 class Servicos extends Table with ColunasPadrao {
   /// Número da Ordem de Serviço (OS 00125). Dado pelo PC; serviço feito no
   /// celular recebe o número ao sincronizar (F3).
@@ -42,6 +43,17 @@ class Servicos extends Table with ColunasPadrao {
   /// `AGENDADO`, `EM_ANDAMENTO`, `CONCLUIDO` ou `CANCELADO`.
   TextColumn get situacao => text().withDefault(const Constant('CONCLUIDO'))();
   TextColumn get observacoes => text().nullable()();
+
+  /// Agenda (F4): duração prevista da visita, em minutos.
+  IntColumn get duracaoMin => integer().nullable()();
+
+  /// Agenda (F4): chegada e saída do técnico (check-in e check-out).
+  DateTimeColumn get checkinEm => dateTime().nullable()();
+  DateTimeColumn get checkoutEm => dateTime().nullable()();
+
+  /// Agenda (F4): visita de rotina gerada pelos dias de atendimento
+  /// (`ROTINA:<cliente>:<aaaa-mm-dd>`). Única: gerar de novo não duplica.
+  TextColumn get chaveAgenda => text().nullable().unique()();
 }
 
 /// Equipamentos envolvidos em um serviço.

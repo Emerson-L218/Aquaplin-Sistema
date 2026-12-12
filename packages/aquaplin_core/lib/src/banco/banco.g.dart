@@ -5487,6 +5487,29 @@ class $ClientesTable extends Clientes
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _frequenciaVisitaMeta = const VerificationMeta(
+    'frequenciaVisita',
+  );
+  @override
+  late final GeneratedColumn<String> frequenciaVisita = GeneratedColumn<String>(
+    'frequencia_visita',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _referenciaVisitaMeta = const VerificationMeta(
+    'referenciaVisita',
+  );
+  @override
+  late final GeneratedColumn<DateTime> referenciaVisita =
+      GeneratedColumn<DateTime>(
+        'referencia_visita',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _diaVencimentoMeta = const VerificationMeta(
     'diaVencimento',
   );
@@ -5542,6 +5565,8 @@ class $ClientesTable extends Clientes
     email,
     observacoes,
     diasAtendimento,
+    frequenciaVisita,
+    referenciaVisita,
     diaVencimento,
     motivoArquivamento,
     indiceBusca,
@@ -5708,6 +5733,24 @@ class $ClientesTable extends Clientes
         ),
       );
     }
+    if (data.containsKey('frequencia_visita')) {
+      context.handle(
+        _frequenciaVisitaMeta,
+        frequenciaVisita.isAcceptableOrUnknown(
+          data['frequencia_visita']!,
+          _frequenciaVisitaMeta,
+        ),
+      );
+    }
+    if (data.containsKey('referencia_visita')) {
+      context.handle(
+        _referenciaVisitaMeta,
+        referenciaVisita.isAcceptableOrUnknown(
+          data['referencia_visita']!,
+          _referenciaVisitaMeta,
+        ),
+      );
+    }
     if (data.containsKey('dia_vencimento')) {
       context.handle(
         _diaVencimentoMeta,
@@ -5826,6 +5869,14 @@ class $ClientesTable extends Clientes
         DriftSqlType.string,
         data['${effectivePrefix}dias_atendimento'],
       ),
+      frequenciaVisita: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}frequencia_visita'],
+      ),
+      referenciaVisita: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}referencia_visita'],
+      ),
       diaVencimento: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}dia_vencimento'],
@@ -5891,6 +5942,13 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
   /// (ex.: `SEG,QUI`). Nulo quando não informado.
   final String? diasAtendimento;
 
+  /// Frequência da visita (F4): `SEMANAL` (nulo), `QUINZENAL` ou `MENSAL`.
+  final String? frequenciaVisita;
+
+  /// Data de uma visita (a próxima ou a última) que marca a semana certa
+  /// das visitas quinzenais e mensais.
+  final DateTime? referenciaVisita;
+
   /// Dia do mês de vencimento da mensalidade (1 a 31; nulo = dia 10).
   final int? diaVencimento;
 
@@ -5921,6 +5979,8 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
     this.email,
     this.observacoes,
     this.diasAtendimento,
+    this.frequenciaVisita,
+    this.referenciaVisita,
     this.diaVencimento,
     this.motivoArquivamento,
     required this.indiceBusca,
@@ -5973,6 +6033,12 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
     }
     if (!nullToAbsent || diasAtendimento != null) {
       map['dias_atendimento'] = Variable<String>(diasAtendimento);
+    }
+    if (!nullToAbsent || frequenciaVisita != null) {
+      map['frequencia_visita'] = Variable<String>(frequenciaVisita);
+    }
+    if (!nullToAbsent || referenciaVisita != null) {
+      map['referencia_visita'] = Variable<DateTime>(referenciaVisita);
     }
     if (!nullToAbsent || diaVencimento != null) {
       map['dia_vencimento'] = Variable<int>(diaVencimento);
@@ -6032,6 +6098,12 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
       diasAtendimento: diasAtendimento == null && nullToAbsent
           ? const Value.absent()
           : Value(diasAtendimento),
+      frequenciaVisita: frequenciaVisita == null && nullToAbsent
+          ? const Value.absent()
+          : Value(frequenciaVisita),
+      referenciaVisita: referenciaVisita == null && nullToAbsent
+          ? const Value.absent()
+          : Value(referenciaVisita),
       diaVencimento: diaVencimento == null && nullToAbsent
           ? const Value.absent()
           : Value(diaVencimento),
@@ -6070,6 +6142,10 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
       email: serializer.fromJson<String?>(json['email']),
       observacoes: serializer.fromJson<String?>(json['observacoes']),
       diasAtendimento: serializer.fromJson<String?>(json['diasAtendimento']),
+      frequenciaVisita: serializer.fromJson<String?>(json['frequenciaVisita']),
+      referenciaVisita: serializer.fromJson<DateTime?>(
+        json['referenciaVisita'],
+      ),
       diaVencimento: serializer.fromJson<int?>(json['diaVencimento']),
       motivoArquivamento: serializer.fromJson<String?>(
         json['motivoArquivamento'],
@@ -6101,6 +6177,8 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
       'email': serializer.toJson<String?>(email),
       'observacoes': serializer.toJson<String?>(observacoes),
       'diasAtendimento': serializer.toJson<String?>(diasAtendimento),
+      'frequenciaVisita': serializer.toJson<String?>(frequenciaVisita),
+      'referenciaVisita': serializer.toJson<DateTime?>(referenciaVisita),
       'diaVencimento': serializer.toJson<int?>(diaVencimento),
       'motivoArquivamento': serializer.toJson<String?>(motivoArquivamento),
       'indiceBusca': serializer.toJson<String>(indiceBusca),
@@ -6128,6 +6206,8 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
     Value<String?> email = const Value.absent(),
     Value<String?> observacoes = const Value.absent(),
     Value<String?> diasAtendimento = const Value.absent(),
+    Value<String?> frequenciaVisita = const Value.absent(),
+    Value<DateTime?> referenciaVisita = const Value.absent(),
     Value<int?> diaVencimento = const Value.absent(),
     Value<String?> motivoArquivamento = const Value.absent(),
     String? indiceBusca,
@@ -6158,6 +6238,12 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
     diasAtendimento: diasAtendimento.present
         ? diasAtendimento.value
         : this.diasAtendimento,
+    frequenciaVisita: frequenciaVisita.present
+        ? frequenciaVisita.value
+        : this.frequenciaVisita,
+    referenciaVisita: referenciaVisita.present
+        ? referenciaVisita.value
+        : this.referenciaVisita,
     diaVencimento: diaVencimento.present
         ? diaVencimento.value
         : this.diaVencimento,
@@ -6204,6 +6290,12 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
       diasAtendimento: data.diasAtendimento.present
           ? data.diasAtendimento.value
           : this.diasAtendimento,
+      frequenciaVisita: data.frequenciaVisita.present
+          ? data.frequenciaVisita.value
+          : this.frequenciaVisita,
+      referenciaVisita: data.referenciaVisita.present
+          ? data.referenciaVisita.value
+          : this.referenciaVisita,
       diaVencimento: data.diaVencimento.present
           ? data.diaVencimento.value
           : this.diaVencimento,
@@ -6239,6 +6331,8 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
           ..write('email: $email, ')
           ..write('observacoes: $observacoes, ')
           ..write('diasAtendimento: $diasAtendimento, ')
+          ..write('frequenciaVisita: $frequenciaVisita, ')
+          ..write('referenciaVisita: $referenciaVisita, ')
           ..write('diaVencimento: $diaVencimento, ')
           ..write('motivoArquivamento: $motivoArquivamento, ')
           ..write('indiceBusca: $indiceBusca')
@@ -6268,6 +6362,8 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
     email,
     observacoes,
     diasAtendimento,
+    frequenciaVisita,
+    referenciaVisita,
     diaVencimento,
     motivoArquivamento,
     indiceBusca,
@@ -6296,6 +6392,8 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
           other.email == this.email &&
           other.observacoes == this.observacoes &&
           other.diasAtendimento == this.diasAtendimento &&
+          other.frequenciaVisita == this.frequenciaVisita &&
+          other.referenciaVisita == this.referenciaVisita &&
           other.diaVencimento == this.diaVencimento &&
           other.motivoArquivamento == this.motivoArquivamento &&
           other.indiceBusca == this.indiceBusca);
@@ -6322,6 +6420,8 @@ class ClientesCompanion extends UpdateCompanion<ClienteRow> {
   final Value<String?> email;
   final Value<String?> observacoes;
   final Value<String?> diasAtendimento;
+  final Value<String?> frequenciaVisita;
+  final Value<DateTime?> referenciaVisita;
   final Value<int?> diaVencimento;
   final Value<String?> motivoArquivamento;
   final Value<String> indiceBusca;
@@ -6347,6 +6447,8 @@ class ClientesCompanion extends UpdateCompanion<ClienteRow> {
     this.email = const Value.absent(),
     this.observacoes = const Value.absent(),
     this.diasAtendimento = const Value.absent(),
+    this.frequenciaVisita = const Value.absent(),
+    this.referenciaVisita = const Value.absent(),
     this.diaVencimento = const Value.absent(),
     this.motivoArquivamento = const Value.absent(),
     this.indiceBusca = const Value.absent(),
@@ -6373,6 +6475,8 @@ class ClientesCompanion extends UpdateCompanion<ClienteRow> {
     this.email = const Value.absent(),
     this.observacoes = const Value.absent(),
     this.diasAtendimento = const Value.absent(),
+    this.frequenciaVisita = const Value.absent(),
+    this.referenciaVisita = const Value.absent(),
     this.diaVencimento = const Value.absent(),
     this.motivoArquivamento = const Value.absent(),
     required String indiceBusca,
@@ -6405,6 +6509,8 @@ class ClientesCompanion extends UpdateCompanion<ClienteRow> {
     Expression<String>? email,
     Expression<String>? observacoes,
     Expression<String>? diasAtendimento,
+    Expression<String>? frequenciaVisita,
+    Expression<DateTime>? referenciaVisita,
     Expression<int>? diaVencimento,
     Expression<String>? motivoArquivamento,
     Expression<String>? indiceBusca,
@@ -6431,6 +6537,8 @@ class ClientesCompanion extends UpdateCompanion<ClienteRow> {
       if (email != null) 'email': email,
       if (observacoes != null) 'observacoes': observacoes,
       if (diasAtendimento != null) 'dias_atendimento': diasAtendimento,
+      if (frequenciaVisita != null) 'frequencia_visita': frequenciaVisita,
+      if (referenciaVisita != null) 'referencia_visita': referenciaVisita,
       if (diaVencimento != null) 'dia_vencimento': diaVencimento,
       if (motivoArquivamento != null) 'motivo_arquivamento': motivoArquivamento,
       if (indiceBusca != null) 'indice_busca': indiceBusca,
@@ -6459,6 +6567,8 @@ class ClientesCompanion extends UpdateCompanion<ClienteRow> {
     Value<String?>? email,
     Value<String?>? observacoes,
     Value<String?>? diasAtendimento,
+    Value<String?>? frequenciaVisita,
+    Value<DateTime?>? referenciaVisita,
     Value<int?>? diaVencimento,
     Value<String?>? motivoArquivamento,
     Value<String>? indiceBusca,
@@ -6485,6 +6595,8 @@ class ClientesCompanion extends UpdateCompanion<ClienteRow> {
       email: email ?? this.email,
       observacoes: observacoes ?? this.observacoes,
       diasAtendimento: diasAtendimento ?? this.diasAtendimento,
+      frequenciaVisita: frequenciaVisita ?? this.frequenciaVisita,
+      referenciaVisita: referenciaVisita ?? this.referenciaVisita,
       diaVencimento: diaVencimento ?? this.diaVencimento,
       motivoArquivamento: motivoArquivamento ?? this.motivoArquivamento,
       indiceBusca: indiceBusca ?? this.indiceBusca,
@@ -6555,6 +6667,12 @@ class ClientesCompanion extends UpdateCompanion<ClienteRow> {
     if (diasAtendimento.present) {
       map['dias_atendimento'] = Variable<String>(diasAtendimento.value);
     }
+    if (frequenciaVisita.present) {
+      map['frequencia_visita'] = Variable<String>(frequenciaVisita.value);
+    }
+    if (referenciaVisita.present) {
+      map['referencia_visita'] = Variable<DateTime>(referenciaVisita.value);
+    }
     if (diaVencimento.present) {
       map['dia_vencimento'] = Variable<int>(diaVencimento.value);
     }
@@ -6593,6 +6711,8 @@ class ClientesCompanion extends UpdateCompanion<ClienteRow> {
           ..write('email: $email, ')
           ..write('observacoes: $observacoes, ')
           ..write('diasAtendimento: $diasAtendimento, ')
+          ..write('frequenciaVisita: $frequenciaVisita, ')
+          ..write('referenciaVisita: $referenciaVisita, ')
           ..write('diaVencimento: $diaVencimento, ')
           ..write('motivoArquivamento: $motivoArquivamento, ')
           ..write('indiceBusca: $indiceBusca, ')
@@ -28019,6 +28139,51 @@ class $ServicosTable extends Servicos
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _duracaoMinMeta = const VerificationMeta(
+    'duracaoMin',
+  );
+  @override
+  late final GeneratedColumn<int> duracaoMin = GeneratedColumn<int>(
+    'duracao_min',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _checkinEmMeta = const VerificationMeta(
+    'checkinEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> checkinEm = GeneratedColumn<DateTime>(
+    'checkin_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _checkoutEmMeta = const VerificationMeta(
+    'checkoutEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> checkoutEm = GeneratedColumn<DateTime>(
+    'checkout_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _chaveAgendaMeta = const VerificationMeta(
+    'chaveAgenda',
+  );
+  @override
+  late final GeneratedColumn<String> chaveAgenda = GeneratedColumn<String>(
+    'chave_agenda',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -28041,6 +28206,10 @@ class $ServicosTable extends Servicos
     tecnicoId,
     situacao,
     observacoes,
+    duracaoMin,
+    checkinEm,
+    checkoutEm,
+    chaveAgenda,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -28203,6 +28372,33 @@ class $ServicosTable extends Servicos
         ),
       );
     }
+    if (data.containsKey('duracao_min')) {
+      context.handle(
+        _duracaoMinMeta,
+        duracaoMin.isAcceptableOrUnknown(data['duracao_min']!, _duracaoMinMeta),
+      );
+    }
+    if (data.containsKey('checkin_em')) {
+      context.handle(
+        _checkinEmMeta,
+        checkinEm.isAcceptableOrUnknown(data['checkin_em']!, _checkinEmMeta),
+      );
+    }
+    if (data.containsKey('checkout_em')) {
+      context.handle(
+        _checkoutEmMeta,
+        checkoutEm.isAcceptableOrUnknown(data['checkout_em']!, _checkoutEmMeta),
+      );
+    }
+    if (data.containsKey('chave_agenda')) {
+      context.handle(
+        _chaveAgendaMeta,
+        chaveAgenda.isAcceptableOrUnknown(
+          data['chave_agenda']!,
+          _chaveAgendaMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -28292,6 +28488,22 @@ class $ServicosTable extends Servicos
         DriftSqlType.string,
         data['${effectivePrefix}observacoes'],
       ),
+      duracaoMin: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duracao_min'],
+      ),
+      checkinEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}checkin_em'],
+      ),
+      checkoutEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}checkout_em'],
+      ),
+      chaveAgenda: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}chave_agenda'],
+      ),
     );
   }
 
@@ -28340,6 +28552,17 @@ class ServicoRow extends DataClass implements Insertable<ServicoRow> {
   /// `AGENDADO`, `EM_ANDAMENTO`, `CONCLUIDO` ou `CANCELADO`.
   final String situacao;
   final String? observacoes;
+
+  /// Agenda (F4): duração prevista da visita, em minutos.
+  final int? duracaoMin;
+
+  /// Agenda (F4): chegada e saída do técnico (check-in e check-out).
+  final DateTime? checkinEm;
+  final DateTime? checkoutEm;
+
+  /// Agenda (F4): visita de rotina gerada pelos dias de atendimento
+  /// (`ROTINA:<cliente>:<aaaa-mm-dd>`). Única: gerar de novo não duplica.
+  final String? chaveAgenda;
   const ServicoRow({
     required this.id,
     required this.criadoEm,
@@ -28361,6 +28584,10 @@ class ServicoRow extends DataClass implements Insertable<ServicoRow> {
     this.tecnicoId,
     required this.situacao,
     this.observacoes,
+    this.duracaoMin,
+    this.checkinEm,
+    this.checkoutEm,
+    this.chaveAgenda,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -28406,6 +28633,18 @@ class ServicoRow extends DataClass implements Insertable<ServicoRow> {
     map['situacao'] = Variable<String>(situacao);
     if (!nullToAbsent || observacoes != null) {
       map['observacoes'] = Variable<String>(observacoes);
+    }
+    if (!nullToAbsent || duracaoMin != null) {
+      map['duracao_min'] = Variable<int>(duracaoMin);
+    }
+    if (!nullToAbsent || checkinEm != null) {
+      map['checkin_em'] = Variable<DateTime>(checkinEm);
+    }
+    if (!nullToAbsent || checkoutEm != null) {
+      map['checkout_em'] = Variable<DateTime>(checkoutEm);
+    }
+    if (!nullToAbsent || chaveAgenda != null) {
+      map['chave_agenda'] = Variable<String>(chaveAgenda);
     }
     return map;
   }
@@ -28454,6 +28693,18 @@ class ServicoRow extends DataClass implements Insertable<ServicoRow> {
       observacoes: observacoes == null && nullToAbsent
           ? const Value.absent()
           : Value(observacoes),
+      duracaoMin: duracaoMin == null && nullToAbsent
+          ? const Value.absent()
+          : Value(duracaoMin),
+      checkinEm: checkinEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(checkinEm),
+      checkoutEm: checkoutEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(checkoutEm),
+      chaveAgenda: chaveAgenda == null && nullToAbsent
+          ? const Value.absent()
+          : Value(chaveAgenda),
     );
   }
 
@@ -28485,6 +28736,10 @@ class ServicoRow extends DataClass implements Insertable<ServicoRow> {
       tecnicoId: serializer.fromJson<String?>(json['tecnicoId']),
       situacao: serializer.fromJson<String>(json['situacao']),
       observacoes: serializer.fromJson<String?>(json['observacoes']),
+      duracaoMin: serializer.fromJson<int?>(json['duracaoMin']),
+      checkinEm: serializer.fromJson<DateTime?>(json['checkinEm']),
+      checkoutEm: serializer.fromJson<DateTime?>(json['checkoutEm']),
+      chaveAgenda: serializer.fromJson<String?>(json['chaveAgenda']),
     );
   }
   @override
@@ -28511,6 +28766,10 @@ class ServicoRow extends DataClass implements Insertable<ServicoRow> {
       'tecnicoId': serializer.toJson<String?>(tecnicoId),
       'situacao': serializer.toJson<String>(situacao),
       'observacoes': serializer.toJson<String?>(observacoes),
+      'duracaoMin': serializer.toJson<int?>(duracaoMin),
+      'checkinEm': serializer.toJson<DateTime?>(checkinEm),
+      'checkoutEm': serializer.toJson<DateTime?>(checkoutEm),
+      'chaveAgenda': serializer.toJson<String?>(chaveAgenda),
     };
   }
 
@@ -28535,6 +28794,10 @@ class ServicoRow extends DataClass implements Insertable<ServicoRow> {
     Value<String?> tecnicoId = const Value.absent(),
     String? situacao,
     Value<String?> observacoes = const Value.absent(),
+    Value<int?> duracaoMin = const Value.absent(),
+    Value<DateTime?> checkinEm = const Value.absent(),
+    Value<DateTime?> checkoutEm = const Value.absent(),
+    Value<String?> chaveAgenda = const Value.absent(),
   }) => ServicoRow(
     id: id ?? this.id,
     criadoEm: criadoEm ?? this.criadoEm,
@@ -28560,6 +28823,10 @@ class ServicoRow extends DataClass implements Insertable<ServicoRow> {
     tecnicoId: tecnicoId.present ? tecnicoId.value : this.tecnicoId,
     situacao: situacao ?? this.situacao,
     observacoes: observacoes.present ? observacoes.value : this.observacoes,
+    duracaoMin: duracaoMin.present ? duracaoMin.value : this.duracaoMin,
+    checkinEm: checkinEm.present ? checkinEm.value : this.checkinEm,
+    checkoutEm: checkoutEm.present ? checkoutEm.value : this.checkoutEm,
+    chaveAgenda: chaveAgenda.present ? chaveAgenda.value : this.chaveAgenda,
   );
   ServicoRow copyWithCompanion(ServicosCompanion data) {
     return ServicoRow(
@@ -28597,6 +28864,16 @@ class ServicoRow extends DataClass implements Insertable<ServicoRow> {
       observacoes: data.observacoes.present
           ? data.observacoes.value
           : this.observacoes,
+      duracaoMin: data.duracaoMin.present
+          ? data.duracaoMin.value
+          : this.duracaoMin,
+      checkinEm: data.checkinEm.present ? data.checkinEm.value : this.checkinEm,
+      checkoutEm: data.checkoutEm.present
+          ? data.checkoutEm.value
+          : this.checkoutEm,
+      chaveAgenda: data.chaveAgenda.present
+          ? data.chaveAgenda.value
+          : this.chaveAgenda,
     );
   }
 
@@ -28622,13 +28899,17 @@ class ServicoRow extends DataClass implements Insertable<ServicoRow> {
           ..write('descricao: $descricao, ')
           ..write('tecnicoId: $tecnicoId, ')
           ..write('situacao: $situacao, ')
-          ..write('observacoes: $observacoes')
+          ..write('observacoes: $observacoes, ')
+          ..write('duracaoMin: $duracaoMin, ')
+          ..write('checkinEm: $checkinEm, ')
+          ..write('checkoutEm: $checkoutEm, ')
+          ..write('chaveAgenda: $chaveAgenda')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     criadoEm,
     criadoPor,
@@ -28649,7 +28930,11 @@ class ServicoRow extends DataClass implements Insertable<ServicoRow> {
     tecnicoId,
     situacao,
     observacoes,
-  );
+    duracaoMin,
+    checkinEm,
+    checkoutEm,
+    chaveAgenda,
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -28673,7 +28958,11 @@ class ServicoRow extends DataClass implements Insertable<ServicoRow> {
           other.descricao == this.descricao &&
           other.tecnicoId == this.tecnicoId &&
           other.situacao == this.situacao &&
-          other.observacoes == this.observacoes);
+          other.observacoes == this.observacoes &&
+          other.duracaoMin == this.duracaoMin &&
+          other.checkinEm == this.checkinEm &&
+          other.checkoutEm == this.checkoutEm &&
+          other.chaveAgenda == this.chaveAgenda);
 }
 
 class ServicosCompanion extends UpdateCompanion<ServicoRow> {
@@ -28697,6 +28986,10 @@ class ServicosCompanion extends UpdateCompanion<ServicoRow> {
   final Value<String?> tecnicoId;
   final Value<String> situacao;
   final Value<String?> observacoes;
+  final Value<int?> duracaoMin;
+  final Value<DateTime?> checkinEm;
+  final Value<DateTime?> checkoutEm;
+  final Value<String?> chaveAgenda;
   final Value<int> rowid;
   const ServicosCompanion({
     this.id = const Value.absent(),
@@ -28719,6 +29012,10 @@ class ServicosCompanion extends UpdateCompanion<ServicoRow> {
     this.tecnicoId = const Value.absent(),
     this.situacao = const Value.absent(),
     this.observacoes = const Value.absent(),
+    this.duracaoMin = const Value.absent(),
+    this.checkinEm = const Value.absent(),
+    this.checkoutEm = const Value.absent(),
+    this.chaveAgenda = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ServicosCompanion.insert({
@@ -28742,6 +29039,10 @@ class ServicosCompanion extends UpdateCompanion<ServicoRow> {
     this.tecnicoId = const Value.absent(),
     this.situacao = const Value.absent(),
     this.observacoes = const Value.absent(),
+    this.duracaoMin = const Value.absent(),
+    this.checkinEm = const Value.absent(),
+    this.checkoutEm = const Value.absent(),
+    this.chaveAgenda = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        criadoEm = Value(criadoEm),
@@ -28771,6 +29072,10 @@ class ServicosCompanion extends UpdateCompanion<ServicoRow> {
     Expression<String>? tecnicoId,
     Expression<String>? situacao,
     Expression<String>? observacoes,
+    Expression<int>? duracaoMin,
+    Expression<DateTime>? checkinEm,
+    Expression<DateTime>? checkoutEm,
+    Expression<String>? chaveAgenda,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -28794,6 +29099,10 @@ class ServicosCompanion extends UpdateCompanion<ServicoRow> {
       if (tecnicoId != null) 'tecnico_id': tecnicoId,
       if (situacao != null) 'situacao': situacao,
       if (observacoes != null) 'observacoes': observacoes,
+      if (duracaoMin != null) 'duracao_min': duracaoMin,
+      if (checkinEm != null) 'checkin_em': checkinEm,
+      if (checkoutEm != null) 'checkout_em': checkoutEm,
+      if (chaveAgenda != null) 'chave_agenda': chaveAgenda,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -28819,6 +29128,10 @@ class ServicosCompanion extends UpdateCompanion<ServicoRow> {
     Value<String?>? tecnicoId,
     Value<String>? situacao,
     Value<String?>? observacoes,
+    Value<int?>? duracaoMin,
+    Value<DateTime?>? checkinEm,
+    Value<DateTime?>? checkoutEm,
+    Value<String?>? chaveAgenda,
     Value<int>? rowid,
   }) {
     return ServicosCompanion(
@@ -28842,6 +29155,10 @@ class ServicosCompanion extends UpdateCompanion<ServicoRow> {
       tecnicoId: tecnicoId ?? this.tecnicoId,
       situacao: situacao ?? this.situacao,
       observacoes: observacoes ?? this.observacoes,
+      duracaoMin: duracaoMin ?? this.duracaoMin,
+      checkinEm: checkinEm ?? this.checkinEm,
+      checkoutEm: checkoutEm ?? this.checkoutEm,
+      chaveAgenda: chaveAgenda ?? this.chaveAgenda,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -28909,6 +29226,18 @@ class ServicosCompanion extends UpdateCompanion<ServicoRow> {
     if (observacoes.present) {
       map['observacoes'] = Variable<String>(observacoes.value);
     }
+    if (duracaoMin.present) {
+      map['duracao_min'] = Variable<int>(duracaoMin.value);
+    }
+    if (checkinEm.present) {
+      map['checkin_em'] = Variable<DateTime>(checkinEm.value);
+    }
+    if (checkoutEm.present) {
+      map['checkout_em'] = Variable<DateTime>(checkoutEm.value);
+    }
+    if (chaveAgenda.present) {
+      map['chave_agenda'] = Variable<String>(chaveAgenda.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -28938,6 +29267,10 @@ class ServicosCompanion extends UpdateCompanion<ServicoRow> {
           ..write('tecnicoId: $tecnicoId, ')
           ..write('situacao: $situacao, ')
           ..write('observacoes: $observacoes, ')
+          ..write('duracaoMin: $duracaoMin, ')
+          ..write('checkinEm: $checkinEm, ')
+          ..write('checkoutEm: $checkoutEm, ')
+          ..write('chaveAgenda: $chaveAgenda, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -48019,6 +48352,10 @@ abstract class _$AquaplinDb extends GeneratedDatabase {
     'idx_servicos_cliente',
     'CREATE INDEX idx_servicos_cliente ON servicos (cliente_id)',
   );
+  late final Index idxServicosData = Index(
+    'idx_servicos_data',
+    'CREATE INDEX idx_servicos_data ON servicos (data)',
+  );
   late final Index idxServicoEquipamentos = Index(
     'idx_servico_equipamentos',
     'CREATE INDEX idx_servico_equipamentos ON servico_equipamentos (servico_id)',
@@ -48171,6 +48508,7 @@ abstract class _$AquaplinDb extends GeneratedDatabase {
     idxMovimentacaoLotesMov,
     idxPendenciasCliente,
     idxServicosCliente,
+    idxServicosData,
     idxServicoEquipamentos,
     idxServicoMateriais,
     idxAplicacoesServico,
@@ -52442,6 +52780,8 @@ typedef $$ClientesTableCreateCompanionBuilder = ClientesCompanion Function({
   Value<String?> email,
   Value<String?> observacoes,
   Value<String?> diasAtendimento,
+  Value<String?> frequenciaVisita,
+  Value<DateTime?> referenciaVisita,
   Value<int?> diaVencimento,
   Value<String?> motivoArquivamento,
   required String indiceBusca,
@@ -52468,6 +52808,8 @@ typedef $$ClientesTableUpdateCompanionBuilder = ClientesCompanion Function({
   Value<String?> email,
   Value<String?> observacoes,
   Value<String?> diasAtendimento,
+  Value<String?> frequenciaVisita,
+  Value<DateTime?> referenciaVisita,
   Value<int?> diaVencimento,
   Value<String?> motivoArquivamento,
   Value<String> indiceBusca,
@@ -52870,6 +53212,16 @@ class $$ClientesTableFilterComposer
 
   ColumnFilters<String> get diasAtendimento => $composableBuilder(
     column: $table.diasAtendimento,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get frequenciaVisita => $composableBuilder(
+    column: $table.frequenciaVisita,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get referenciaVisita => $composableBuilder(
+    column: $table.referenciaVisita,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -53373,6 +53725,16 @@ class $$ClientesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get frequenciaVisita => $composableBuilder(
+    column: $table.frequenciaVisita,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get referenciaVisita => $composableBuilder(
+    column: $table.referenciaVisita,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get diaVencimento => $composableBuilder(
     column: $table.diaVencimento,
     builder: (column) => ColumnOrderings(column),
@@ -53471,6 +53833,16 @@ class $$ClientesTableAnnotationComposer
 
   GeneratedColumn<String> get diasAtendimento => $composableBuilder(
     column: $table.diasAtendimento,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get frequenciaVisita => $composableBuilder(
+    column: $table.frequenciaVisita,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get referenciaVisita => $composableBuilder(
+    column: $table.referenciaVisita,
     builder: (column) => column,
   );
 
@@ -53933,6 +54305,8 @@ class $$ClientesTableTableManager
                 Value<String?> email = const Value.absent(),
                 Value<String?> observacoes = const Value.absent(),
                 Value<String?> diasAtendimento = const Value.absent(),
+                Value<String?> frequenciaVisita = const Value.absent(),
+                Value<DateTime?> referenciaVisita = const Value.absent(),
                 Value<int?> diaVencimento = const Value.absent(),
                 Value<String?> motivoArquivamento = const Value.absent(),
                 Value<String> indiceBusca = const Value.absent(),
@@ -53958,6 +54332,8 @@ class $$ClientesTableTableManager
                 email: email,
                 observacoes: observacoes,
                 diasAtendimento: diasAtendimento,
+                frequenciaVisita: frequenciaVisita,
+                referenciaVisita: referenciaVisita,
                 diaVencimento: diaVencimento,
                 motivoArquivamento: motivoArquivamento,
                 indiceBusca: indiceBusca,
@@ -53985,6 +54361,8 @@ class $$ClientesTableTableManager
                 Value<String?> email = const Value.absent(),
                 Value<String?> observacoes = const Value.absent(),
                 Value<String?> diasAtendimento = const Value.absent(),
+                Value<String?> frequenciaVisita = const Value.absent(),
+                Value<DateTime?> referenciaVisita = const Value.absent(),
                 Value<int?> diaVencimento = const Value.absent(),
                 Value<String?> motivoArquivamento = const Value.absent(),
                 required String indiceBusca,
@@ -54010,6 +54388,8 @@ class $$ClientesTableTableManager
                 email: email,
                 observacoes: observacoes,
                 diasAtendimento: diasAtendimento,
+                frequenciaVisita: frequenciaVisita,
+                referenciaVisita: referenciaVisita,
                 diaVencimento: diaVencimento,
                 motivoArquivamento: motivoArquivamento,
                 indiceBusca: indiceBusca,
@@ -68725,6 +69105,10 @@ typedef $$ServicosTableCreateCompanionBuilder = ServicosCompanion Function({
   Value<String?> tecnicoId,
   Value<String> situacao,
   Value<String?> observacoes,
+  Value<int?> duracaoMin,
+  Value<DateTime?> checkinEm,
+  Value<DateTime?> checkoutEm,
+  Value<String?> chaveAgenda,
   Value<int> rowid,
 });
 typedef $$ServicosTableUpdateCompanionBuilder = ServicosCompanion Function({
@@ -68748,6 +69132,10 @@ typedef $$ServicosTableUpdateCompanionBuilder = ServicosCompanion Function({
   Value<String?> tecnicoId,
   Value<String> situacao,
   Value<String?> observacoes,
+  Value<int?> duracaoMin,
+  Value<DateTime?> checkinEm,
+  Value<DateTime?> checkoutEm,
+  Value<String?> chaveAgenda,
   Value<int> rowid,
 });
 
@@ -69018,6 +69406,26 @@ class $$ServicosTableFilterComposer
 
   ColumnFilters<String> get observacoes => $composableBuilder(
     column: $table.observacoes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get duracaoMin => $composableBuilder(
+    column: $table.duracaoMin,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get checkinEm => $composableBuilder(
+    column: $table.checkinEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get checkoutEm => $composableBuilder(
+    column: $table.checkoutEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get chaveAgenda => $composableBuilder(
+    column: $table.chaveAgenda,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -69335,6 +69743,26 @@ class $$ServicosTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get duracaoMin => $composableBuilder(
+    column: $table.duracaoMin,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get checkinEm => $composableBuilder(
+    column: $table.checkinEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get checkoutEm => $composableBuilder(
+    column: $table.checkoutEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get chaveAgenda => $composableBuilder(
+    column: $table.chaveAgenda,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ClientesTableOrderingComposer get clienteId {
     final $$ClientesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -69476,6 +69904,24 @@ class $$ServicosTableAnnotationComposer
 
   GeneratedColumn<String> get observacoes => $composableBuilder(
     column: $table.observacoes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get duracaoMin => $composableBuilder(
+    column: $table.duracaoMin,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get checkinEm =>
+      $composableBuilder(column: $table.checkinEm, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get checkoutEm => $composableBuilder(
+    column: $table.checkoutEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get chaveAgenda => $composableBuilder(
+    column: $table.chaveAgenda,
     builder: (column) => column,
   );
 
@@ -69760,6 +70206,10 @@ class $$ServicosTableTableManager
                 Value<String?> tecnicoId = const Value.absent(),
                 Value<String> situacao = const Value.absent(),
                 Value<String?> observacoes = const Value.absent(),
+                Value<int?> duracaoMin = const Value.absent(),
+                Value<DateTime?> checkinEm = const Value.absent(),
+                Value<DateTime?> checkoutEm = const Value.absent(),
+                Value<String?> chaveAgenda = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ServicosCompanion(
                 id: id,
@@ -69782,6 +70232,10 @@ class $$ServicosTableTableManager
                 tecnicoId: tecnicoId,
                 situacao: situacao,
                 observacoes: observacoes,
+                duracaoMin: duracaoMin,
+                checkinEm: checkinEm,
+                checkoutEm: checkoutEm,
+                chaveAgenda: chaveAgenda,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -69806,6 +70260,10 @@ class $$ServicosTableTableManager
                 Value<String?> tecnicoId = const Value.absent(),
                 Value<String> situacao = const Value.absent(),
                 Value<String?> observacoes = const Value.absent(),
+                Value<int?> duracaoMin = const Value.absent(),
+                Value<DateTime?> checkinEm = const Value.absent(),
+                Value<DateTime?> checkoutEm = const Value.absent(),
+                Value<String?> chaveAgenda = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ServicosCompanion.insert(
                 id: id,
@@ -69828,6 +70286,10 @@ class $$ServicosTableTableManager
                 tecnicoId: tecnicoId,
                 situacao: situacao,
                 observacoes: observacoes,
+                duracaoMin: duracaoMin,
+                checkinEm: checkinEm,
+                checkoutEm: checkoutEm,
+                chaveAgenda: chaveAgenda,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

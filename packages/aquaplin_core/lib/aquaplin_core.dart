@@ -4,6 +4,7 @@
 /// Windows e pelo aplicativo Android do técnico.
 library;
 
+export 'src/agenda/servico_agenda.dart';
 export 'src/atualizacao/servico_atualizacao.dart';
 export 'src/auditoria/servico_auditoria.dart';
 export 'src/backup/servico_backup.dart';

@@ -91,6 +91,20 @@ const List<DescritorModulo> modulosRegistrados = [
     ],
   ),
   DescritorModulo(
+    codigo: 'agenda',
+    nome: 'Agenda',
+    situacao: SituacaoModulo.disponivel,
+    etapa: 2,
+    itens: [
+      ItemMenu(
+        codigo: 'agenda.calendario',
+        rotulo: 'Agenda de serviços',
+        permissao: P.clientesVer,
+        situacao: SituacaoModulo.disponivel,
+      ),
+    ],
+  ),
+  DescritorModulo(
     codigo: 'produtos',
     nome: 'Produtos',
     situacao: SituacaoModulo.disponivel,
@@ -204,12 +218,6 @@ const List<DescritorModulo> modulosRegistrados = [
     ],
   ),
   // Módulos de etapas futuras: registrados, mas fora do menu.
-  DescritorModulo(
-    codigo: 'agenda',
-    nome: 'Agenda de Serviços',
-    situacao: SituacaoModulo.futuro,
-    etapa: 2,
-  ),
   DescritorModulo(
     codigo: 'ordens_servico',
     nome: 'Ordens de Serviço',

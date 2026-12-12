@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 
 import 'package:drift/drift.dart';
 
+import '../agenda/servico_agenda.dart';
 import '../banco/banco.dart';
 import '../estoque/servico_estoque.dart';
 import '../financeiro/catalogo_financeiro.dart';
@@ -22,6 +23,9 @@ abstract final class TipoOperacao {
   static const saidaEstoque = 'estoque.saida';
   static const adicionarAnexo = 'anexo.adicionar';
   static const registrarDespesa = 'despesa.registrar';
+  static const agendaCheckin = 'agenda.checkin';
+  static const agendaCheckout = 'agenda.checkout';
+  static const agendaConcluir = 'agenda.concluir';
 }
 
 /// Uma operação na fila (ou recebida pelo PC).
@@ -193,6 +197,11 @@ class ExecutorOperacoes {
          relogio: relogio,
          dispositivoId: dispositivoId,
        ),
+       _agenda = ServicoAgenda(
+         db,
+         relogio: relogio,
+         dispositivoId: dispositivoId,
+       ),
        _anexos = ServicoAnexos(
          db,
          pasta: pastaAnexos,
@@ -203,6 +212,7 @@ class ExecutorOperacoes {
   final ServicoAtendimentos _atendimentos;
   final ServicoFinanceiro _financeiro;
   final ServicoEstoque _estoque;
+  final ServicoAgenda _agenda;
   final ServicoAnexos _anexos;
 
   ServicoAnexos get anexos => _anexos;
@@ -285,6 +295,32 @@ class ExecutorOperacoes {
           u,
           dadosDespesaDeJson(d, comprovante: comprovante),
           id: d['id']! as String,
+        );
+      case TipoOperacao.agendaCheckin:
+        await _agenda.checkin(
+          u,
+          d['servicoId']! as String,
+          em: DateTime.parse(d['em']! as String),
+        );
+      case TipoOperacao.agendaCheckout:
+        await _agenda.checkout(
+          u,
+          d['servicoId']! as String,
+          em: DateTime.parse(d['em']! as String),
+        );
+      case TipoOperacao.agendaConcluir:
+        await _agenda.concluir(
+          u,
+          d['servicoId']! as String,
+          dadosServicoDeJson((d['dados']! as Map).cast()),
+          aplicacoes: [
+            for (final a in (d['aplicacoes']! as List).cast<Map>())
+              AplicacaoDados(
+                produtoId: a['produtoId'] as String,
+                quantidade: (a['quantidade'] as num).toDouble(),
+              ),
+          ],
+          em: DateTime.parse(d['em']! as String),
         );
       default:
         throw ArgumentError('Operação desconhecida: ${op.tipo}');
@@ -593,6 +629,71 @@ class DespesasTecnicoComFila {
         ...dadosDespesaParaJson(d, comprovante: comprovante),
       }, opId: novo);
       return novo;
+    });
+  }
+}
+
+/// Agenda no celular: check-in, check-out e conclusão gravam no aparelho
+/// e vão para a fila de envio ao PC (com o horário do aparelho).
+class ServicoAgendaComFila extends ServicoAgenda {
+  ServicoAgendaComFila(this._banco, {super.relogio, super.dispositivoId})
+    : _fila = FilaOperacoes(_banco, relogio: relogio),
+      super(_banco);
+
+  final AquaplinDb _banco;
+  final FilaOperacoes _fila;
+
+  @override
+  Future<void> checkin(String executorId, String servicoId, {DateTime? em}) {
+    final quando = em ?? agora();
+    return _banco.transaction(() async {
+      await super.checkin(executorId, servicoId, em: quando);
+      await _fila.enfileirar(TipoOperacao.agendaCheckin, executorId, {
+        'servicoId': servicoId,
+        'em': quando.toIso8601String(),
+      });
+    });
+  }
+
+  @override
+  Future<void> checkout(String executorId, String servicoId, {DateTime? em}) {
+    final quando = em ?? agora();
+    return _banco.transaction(() async {
+      await super.checkout(executorId, servicoId, em: quando);
+      await _fila.enfileirar(TipoOperacao.agendaCheckout, executorId, {
+        'servicoId': servicoId,
+        'em': quando.toIso8601String(),
+      });
+    });
+  }
+
+  @override
+  Future<int> concluir(
+    String executorId,
+    String servicoId,
+    DadosServico dados, {
+    List<AplicacaoDados> aplicacoes = const [],
+    DateTime? em,
+  }) {
+    final quando = em ?? agora();
+    return _banco.transaction(() async {
+      final r = await super.concluir(
+        executorId,
+        servicoId,
+        dados,
+        aplicacoes: aplicacoes,
+        em: quando,
+      );
+      await _fila.enfileirar(TipoOperacao.agendaConcluir, executorId, {
+        'servicoId': servicoId,
+        'dados': dadosServicoParaJson(dados),
+        'aplicacoes': [
+          for (final a in aplicacoes)
+            {'produtoId': a.produtoId, 'quantidade': a.quantidade},
+        ],
+        'em': quando.toIso8601String(),
+      });
+      return r;
     });
   }
 }
