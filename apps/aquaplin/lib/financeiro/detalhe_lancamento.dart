@@ -162,6 +162,42 @@ class _DetalheLancamentoDialogoState
     if (ok == true) await _carregar();
   }
 
+  /// Agilidade: abre um lançamento novo já preenchido como este.
+  Future<void> _lancarParecido() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => DialogoLancamento(tipo: _d!.tipo, modelo: _d),
+    );
+    if (ok == true && mounted) {
+      mostrarAviso(context, 'Lançamento parecido registrado.');
+    }
+  }
+
+  Future<void> _mudarFatura(ParcelaRow p) async {
+    final atual = inicioDoMes(p.vencimento);
+    final escolhido = await showDialog<DateTime>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(
+          'Mudar a parcela ${p.numero}/${p.totalParcelas} para a fatura de:',
+        ),
+        children: [
+          for (final m in [-2, -1, 1, 2, 3])
+            SimpleDialogOption(
+              onPressed: () =>
+                  Navigator.pop(context, somarMeses(atual, m, dia: 1)),
+              child: Text(mesAno(somarMeses(atual, m, dia: 1))),
+            ),
+        ],
+      ),
+    );
+    if (escolhido == null) return;
+    await _acao(
+      () => _fin.moverParcelaDeFatura(_sessao.usuarioId, p.id, escolhido),
+      'Parcela passada para a fatura de ${mesAno(escolhido)}.',
+    );
+  }
+
   Future<void> _anexar() async {
     final arquivos = await ref.read(escolherAnexosProvider)();
     if (arquivos.isEmpty || !mounted) return;
@@ -227,6 +263,14 @@ class _DetalheLancamentoDialogoState
     final l = d.lancamento;
     final cancelado = l.canceladoEm != null;
     return [
+      if (s.pode(P.financeiroLancar) &&
+          OrigemLancamento.doCodigo(l.origem) != OrigemLancamento.mensalidade)
+        TextButton.icon(
+          key: const ValueKey('detalhe.parecido'),
+          onPressed: _lancarParecido,
+          icon: const Icon(Icons.copy_all_outlined, size: 18),
+          label: const Text('Lançar parecido'),
+        ),
       if (!cancelado && s.pode(P.financeiroLancar))
         TextButton.icon(
           key: const ValueKey('detalhe.anexar'),
@@ -330,7 +374,10 @@ class _DetalheLancamentoDialogoState
                     LinhaInfo('Data da operação', formatarData(l.dataOperacao)),
                     LinhaInfo('Competência', mesAno(l.competencia)),
                     LinhaInfo('Forma', n['forma'] ?? '—'),
-                    LinhaInfo('Conta', n['conta'] ?? '—'),
+                    if (n['cartao'] != null)
+                      LinhaInfo('Cartão', n['cartao']!)
+                    else
+                      LinhaInfo('Conta', n['conta'] ?? '—'),
                     LinhaInfo(
                       'Conciliação',
                       'Ainda não conciliado (Entrega F5)',
@@ -474,7 +521,11 @@ class _DetalheLancamentoDialogoState
               SizedBox(width: 110, child: Text(formatarDinheiro(p.valor))),
               SizedBox(
                 width: 150,
-                child: Text('Vence ${formatarData(p.vencimento)}'),
+                child: Text(
+                  p.faturaId != null
+                      ? 'Fatura ${mesAno(p.vencimento)}'
+                      : 'Vence ${formatarData(p.vencimento)}',
+                ),
               ),
               SizedBox(
                 width: 160,
@@ -482,7 +533,20 @@ class _DetalheLancamentoDialogoState
               ),
               EtiquetaSituacao(texto, cor),
               const Spacer(),
-              if (ativo && aberta && s.pode(P.financeiroLancar)) ...[
+              if (ativo &&
+                  aberta &&
+                  p.faturaId != null &&
+                  p.valorPago == 0 &&
+                  s.pode(P.financeiroLancar))
+                TextButton(
+                  key: ValueKey('detalhe.mudarFatura.${p.numero}'),
+                  onPressed: () => _mudarFatura(p),
+                  child: const Text('Mudar de fatura'),
+                ),
+              if (ativo &&
+                  aberta &&
+                  p.faturaId == null &&
+                  s.pode(P.financeiroLancar)) ...[
                 IconButton(
                   tooltip: 'Ajustar vencimento',
                   icon: const Icon(Icons.edit_calendar_outlined, size: 18),
@@ -521,6 +585,7 @@ class _DetalheLancamentoDialogoState
                         ?d.nomes['conta:${b.id}'],
                         if (d.nomes['baixa:${b.id}'] != null)
                           'por ${d.nomes['baixa:${b.id}']}',
+                        if (b.pagamentoFaturaId != null) 'pago na fatura',
                         if (b.estornadaEm != null)
                           'ESTORNADO: ${b.motivoEstorno ?? ''}',
                       ].join(' · '),
@@ -533,6 +598,7 @@ class _DetalheLancamentoDialogoState
                     ),
                   ),
                   if (b.estornadaEm == null &&
+                      b.pagamentoFaturaId == null &&
                       ativo &&
                       s.pode(P.financeiroLancar))
                     TextButton(

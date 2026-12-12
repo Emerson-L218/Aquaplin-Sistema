@@ -1,6 +1,7 @@
 import 'package:aquaplin_core/aquaplin_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 
 import '../dados/servicos.dart';
 import '../tema.dart';
@@ -311,4 +312,33 @@ Future<String?> pedirMotivo(
       ],
     ),
   );
+}
+
+/// Agilidade: F7 lança receita e F8 lança despesa nas telas do Financeiro (F2, F3 e F4
+/// continuam sendo os atalhos gerais de clientes).
+class AtalhosLancamento extends StatelessWidget {
+  const AtalhosLancamento({
+    super.key,
+    required this.ativo,
+    required this.aoLancar,
+    required this.child,
+  });
+
+  final bool ativo;
+  final void Function(TipoLancamento) aoLancar;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!ativo) return child;
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.f7): () =>
+            aoLancar(TipoLancamento.receita),
+        const SingleActivator(LogicalKeyboardKey.f8): () =>
+            aoLancar(TipoLancamento.despesa),
+      },
+      child: Focus(autofocus: true, child: child),
+    );
+  }
 }

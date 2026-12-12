@@ -23,17 +23,71 @@ class TelaPainelFinanceiro extends ConsumerStatefulWidget {
 class _TelaPainelFinanceiroState extends ConsumerState<TelaPainelFinanceiro> {
   DateTime _mes = inicioDoMes(DateTime.now());
   ResumoFinanceiro? _resumo;
+  List<ResumoCartao> _cartoes = const [];
   Object? _erro;
   int _versaoCarregada = -1;
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _oferecerMensalidades(),
+    );
+  }
+
+  /// Agilidade: na primeira abertura do mês, oferece gerar as mensalidades
+  /// (com prévia). Pergunta só uma vez por mês.
+  Future<void> _oferecerMensalidades() async {
+    final int n;
+    try {
+      n = await ref
+          .read(servicoFinanceiroProvider)
+          .mensalidadesParaOferecer(ref.read(sessaoProvider)!.usuarioId);
+    } on Object {
+      return;
+    }
+    if (n == 0 || !mounted) return;
+    final ver = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Mensalidades de ${mesAno(DateTime.now())}'),
+        content: Text(
+          n == 1
+              ? 'Falta gerar a mensalidade de 1 cliente neste mês. Quer ver '
+                    'a prévia agora?'
+              : 'Falta gerar as mensalidades de $n clientes neste mês. Quer '
+                    'ver a prévia agora?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Agora não'),
+          ),
+          FilledButton(
+            key: const ValueKey('painel.oferta.ver'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Ver a prévia'),
+          ),
+        ],
+      ),
+    );
+    if (ver == true && mounted) {
+      ref
+          .read(paginaAtivaProvider.notifier)
+          .abrir(Paginas.financeiroMensalidades);
+    }
+  }
+
   Future<void> _carregar() async {
     try {
-      final r = await ref
-          .read(servicoFinanceiroProvider)
-          .resumo(ref.read(sessaoProvider)!.usuarioId, _mes);
+      final fin = ref.read(servicoFinanceiroProvider);
+      final u = ref.read(sessaoProvider)!.usuarioId;
+      final r = await fin.resumo(u, _mes);
+      final cartoes = await fin.resumoCartoes(u);
       if (mounted) {
         setState(() {
           _resumo = r;
+          _cartoes = cartoes;
           _erro = null;
         });
       }
@@ -59,61 +113,65 @@ class _TelaPainelFinanceiroState extends ConsumerState<TelaPainelFinanceiro> {
     }
     final sessao = ref.watch(sessaoProvider)!;
     final r = _resumo;
-    return Padding(
-      padding: const EdgeInsets.all(12),
-      child: Painel(
-        titulo: 'Painel financeiro',
-        icone: Icons.account_balance_wallet_outlined,
-        preencher: true,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                SeletorMes(
-                  mes: _mes,
-                  aoMudar: (m) {
-                    setState(() => _mes = m);
-                    _carregar();
-                  },
-                ),
-                if (sessao.pode(P.financeiroLancar)) ...[
-                  OutlinedButton.icon(
-                    key: const ValueKey('painel.receita'),
-                    onPressed: () => _lancar(TipoLancamento.receita),
-                    icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Lançar receita'),
+    return AtalhosLancamento(
+      ativo: sessao.pode(P.financeiroLancar),
+      aoLancar: _lancar,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Painel(
+          titulo: 'Painel financeiro',
+          icone: Icons.account_balance_wallet_outlined,
+          preencher: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  SeletorMes(
+                    mes: _mes,
+                    aoMudar: (m) {
+                      setState(() => _mes = m);
+                      _carregar();
+                    },
                   ),
-                  OutlinedButton.icon(
-                    key: const ValueKey('painel.despesa'),
-                    onPressed: () => _lancar(TipoLancamento.despesa),
-                    icon: const Icon(Icons.remove, size: 18),
-                    label: const Text('Lançar despesa'),
-                  ),
+                  if (sessao.pode(P.financeiroLancar)) ...[
+                    OutlinedButton.icon(
+                      key: const ValueKey('painel.receita'),
+                      onPressed: () => _lancar(TipoLancamento.receita),
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Lançar receita (F7)'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey('painel.despesa'),
+                      onPressed: () => _lancar(TipoLancamento.despesa),
+                      icon: const Icon(Icons.remove, size: 18),
+                      label: const Text('Lançar despesa (F8)'),
+                    ),
+                  ],
+                  if (sessao.pode(P.mensalidadesGerenciar)) ...[
+                    OutlinedButton.icon(
+                      onPressed: () => ref
+                          .read(paginaAtivaProvider.notifier)
+                          .abrir(Paginas.financeiroMensalidades),
+                      icon: const Icon(Icons.event_repeat, size: 18),
+                      label: const Text('Gerar mensalidades'),
+                    ),
+                  ],
                 ],
-                if (sessao.pode(P.mensalidadesGerenciar)) ...[
-                  OutlinedButton.icon(
-                    onPressed: () => ref
-                        .read(paginaAtivaProvider.notifier)
-                        .abrir(Paginas.financeiroMensalidades),
-                    icon: const Icon(Icons.event_repeat, size: 18),
-                    label: const Text('Gerar mensalidades'),
-                  ),
-                ],
-              ],
-            ),
-            const SizedBox(height: 8),
-            Expanded(
-              child: _erro != null
-                  ? Text('Não foi possível carregar: $_erro')
-                  : r == null
-                  ? const Center(child: CircularProgressIndicator())
-                  : SingleChildScrollView(child: _conteudo(r)),
-            ),
-          ],
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: _erro != null
+                    ? Text('Não foi possível carregar: $_erro')
+                    : r == null
+                    ? const Center(child: CircularProgressIndicator())
+                    : SingleChildScrollView(child: _conteudo(r)),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -215,6 +273,28 @@ class _TelaPainelFinanceiroState extends ConsumerState<TelaPainelFinanceiro> {
               ),
           ],
         ),
+        if (_cartoes.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          _Grupo(
+            titulo: 'Cartões de crédito',
+            explicacao:
+                'Próxima fatura a pagar de cada cartão. As compras já estão '
+                'nas despesas: pagar a fatura não lança a despesa de novo.',
+            cartoes: [
+              for (final c in _cartoes)
+                if (c.proximaAPagar ?? c.atual case final f?)
+                  _Cartao(
+                    '${c.cartao.nome} · fatura ${mesAno(f.fatura.referencia)} '
+                        '· ${f.situacao.nome.toLowerCase()}',
+                    f.emAberto,
+                    f.situacao == SituacaoFatura.vencida
+                        ? CoresAquaplin.erro
+                        : CoresAquaplin.medio,
+                    'painel.cartao.${c.cartao.id}',
+                  ),
+            ],
+          ),
+        ],
         const SizedBox(height: 10),
         LinhaAdaptavel(
           children: [

@@ -133,6 +133,10 @@ class Lancamentos extends Table with ColunasPadrao {
 
   /// Ordem de Serviço relacionada (serviço do cliente).
   TextColumn get servicoId => text().nullable().references(Servicos, #id)();
+
+  /// Compra no cartão de crédito (F2): as parcelas vão para as faturas.
+  TextColumn get cartaoId =>
+      text().nullable().references(CartoesCredito, #id)();
   TextColumn get finalidade => text().nullable()();
   TextColumn get observacoes => text().nullable()();
 
@@ -154,6 +158,7 @@ class Lancamentos extends Table with ColunasPadrao {
 @DataClassName('ParcelaRow')
 @TableIndex(name: 'idx_parcelas_lancamento', columns: {#lancamentoId})
 @TableIndex(name: 'idx_parcelas_vencimento', columns: {#vencimento})
+@TableIndex(name: 'idx_parcelas_fatura', columns: {#faturaId})
 class LancamentoParcelas extends Table with ColunasPadrao {
   TextColumn get lancamentoId => text().references(Lancamentos, #id)();
   IntColumn get numero => integer()();
@@ -174,6 +179,9 @@ class LancamentoParcelas extends Table with ColunasPadrao {
 
   /// Data do último pagamento/recebimento (quando quitada).
   DateTimeColumn get quitadaEm => dateTime().nullable()();
+
+  /// Fatura do cartão em que a parcela cai (compras no cartão, F2).
+  TextColumn get faturaId => text().nullable().references(FaturasCartao, #id)();
 }
 
 /// Pagamento ou recebimento (total ou parcial) de uma parcela.
@@ -188,6 +196,11 @@ class Baixas extends Table with ColunasPadrao {
   TextColumn get formaPagamentoId =>
       text().nullable().references(FormasPagamento, #id)();
   TextColumn get observacoes => text().nullable()();
+
+  /// Pagamento de fatura que gerou esta baixa (F2). A fatura paga só
+  /// liquida as parcelas: não é uma despesa nova.
+  TextColumn get pagamentoFaturaId =>
+      text().nullable().references(PagamentosFatura, #id)();
 
   /// Estorno (a baixa continua guardada, mas deixa de valer).
   DateTimeColumn get estornadaEm => dateTime().nullable()();
@@ -209,4 +222,61 @@ class ComprovantesFinanceiros extends Table with ColunasPadrao {
   TextColumn get extensao => text()();
   IntColumn get tamanho => integer()();
   TextColumn get legenda => text().nullable()();
+}
+
+/// Cartão de crédito da empresa (F2). Só os 4 últimos dígitos, nunca o
+/// número completo.
+@DataClassName('CartaoCreditoRow')
+class CartoesCredito extends Table with ColunasPadrao {
+  TextColumn get nome => text().withLength(min: 1, max: 80)();
+
+  /// Banco ou instituição que emite o cartão.
+  TextColumn get instituicao => text().nullable()();
+  TextColumn get finalDigitos => text().nullable()();
+
+  /// Limite em centavos (opcional).
+  IntColumn get limite => integer().nullable()();
+
+  /// Dia em que a fatura fecha (compras desse dia em diante vão para a
+  /// fatura seguinte) e dia em que vence.
+  IntColumn get diaFechamento => integer()();
+  IntColumn get diaVencimento => integer()();
+
+  /// Conta de onde sai o pagamento da fatura.
+  TextColumn get contaPagamentoId =>
+      text().nullable().references(ContasFinanceiras, #id)();
+  BoolColumn get ativo => boolean().withDefault(const Constant(true))();
+}
+
+/// Fatura mensal de um cartão. Criada quando a primeira parcela cai nela.
+@DataClassName('FaturaCartaoRow')
+@TableIndex(name: 'idx_faturas_cartao', columns: {#cartaoId})
+class FaturasCartao extends Table with ColunasPadrao {
+  TextColumn get cartaoId => text().references(CartoesCredito, #id)();
+
+  /// Mês da fatura (dia 1 do mês do vencimento).
+  DateTimeColumn get referencia => dateTime()();
+  DateTimeColumn get fechamento => dateTime()();
+  DateTimeColumn get vencimento => dateTime()();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {cartaoId, referencia},
+  ];
+}
+
+/// Pagamento (total ou parcial) de uma fatura: sai da conta e liquida as
+/// parcelas da fatura, sem criar despesa nova.
+@DataClassName('PagamentoFaturaRow')
+@TableIndex(name: 'idx_pagamentos_fatura', columns: {#faturaId})
+class PagamentosFatura extends Table with ColunasPadrao {
+  TextColumn get faturaId => text().references(FaturasCartao, #id)();
+  DateTimeColumn get data => dateTime()();
+  IntColumn get valor => integer()();
+  TextColumn get contaId =>
+      text().nullable().references(ContasFinanceiras, #id)();
+  TextColumn get observacoes => text().nullable()();
+  DateTimeColumn get estornadoEm => dateTime().nullable()();
+  TextColumn get estornadoPor => text().nullable()();
+  TextColumn get motivoEstorno => text().nullable()();
 }

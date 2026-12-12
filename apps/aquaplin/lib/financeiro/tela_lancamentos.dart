@@ -99,40 +99,78 @@ class _TelaLancamentosState extends ConsumerState<TelaLancamentos> {
       WidgetsBinding.instance.addPostFrameCallback((_) => _carregar());
     }
     final sessao = ref.watch(sessaoProvider)!;
-    return Padding(
-      padding: const EdgeInsets.all(12),
-      child: Painel(
-        titulo: 'Lançamentos · contas a pagar e a receber',
-        icone: Icons.receipt_long_outlined,
-        preencher: true,
-        acoes: [
-          if (sessao.pode(P.financeiroLancar)) ...[
-            _BotaoCabecalho(
-              chave: 'lancamentos.receita',
-              icone: Icons.add_circle_outline,
-              texto: 'Lançar receita',
-              onPressed: () => _lancar(TipoLancamento.receita),
-            ),
-            const SizedBox(width: 6),
-            _BotaoCabecalho(
-              chave: 'lancamentos.despesa',
-              icone: Icons.remove_circle_outline,
-              texto: 'Lançar despesa',
-              onPressed: () => _lancar(TipoLancamento.despesa),
-            ),
+    return AtalhosLancamento(
+      ativo: sessao.pode(P.financeiroLancar),
+      aoLancar: _lancar,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Painel(
+          titulo: 'Lançamentos · contas a pagar e a receber',
+          icone: Icons.receipt_long_outlined,
+          preencher: true,
+          acoes: [
+            if (sessao.pode(P.financeiroLancar)) ...[
+              _BotaoCabecalho(
+                chave: 'lancamentos.receita',
+                icone: Icons.add_circle_outline,
+                texto: 'Lançar receita (F7)',
+                onPressed: () => _lancar(TipoLancamento.receita),
+              ),
+              const SizedBox(width: 6),
+              _BotaoCabecalho(
+                chave: 'lancamentos.despesa',
+                icone: Icons.remove_circle_outline,
+                texto: 'Lançar despesa (F8)',
+                onPressed: () => _lancar(TipoLancamento.despesa),
+              ),
+            ],
           ],
-        ],
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _filtros(),
-            const SizedBox(height: 8),
-            if (_linhas != null) _Resumo(linhas: _linhas!),
-            const SizedBox(height: 8),
-            Expanded(child: _tabela()),
-          ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _filtros(),
+              const SizedBox(height: 8),
+              if (_linhas != null) _Resumo(linhas: _linhas!),
+              const SizedBox(height: 8),
+              Expanded(child: _tabela()),
+            ],
+          ),
         ),
       ),
+    );
+  }
+
+  /// Agilidade: pagar ou receber direto da lista, sem abrir o detalhe.
+  Future<void> _quitar(LinhaFinanceira l) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => DialogoBaixa(parcela: l.parcela, tipo: l.tipo),
+    );
+    if (ok == true) ref.read(versaoFinanceiroProvider.notifier).alterou();
+  }
+
+  Widget _celulaAcao(LinhaFinanceira l, bool podeLancar) {
+    if (l.parcela.faturaId != null) {
+      return Text(
+        'Fatura ${mesAno(l.parcela.vencimento)}',
+        style: const TextStyle(
+          fontSize: 12,
+          color: CoresAquaplin.textoSecundario,
+        ),
+      );
+    }
+    final ativo =
+        !l.cancelado &&
+        l.lancamento.aprovacao != AprovacaoLancamento.recusado.codigo;
+    if (!podeLancar || !ativo || l.emAberto <= 0) return const SizedBox();
+    return TextButton(
+      key: ValueKey('lancamentos.quitar.${l.parcela.id}'),
+      style: TextButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+      ),
+      onPressed: () => _quitar(l),
+      child: Text(l.tipo == TipoLancamento.receita ? 'Receber' : 'Pagar'),
     );
   }
 
@@ -271,6 +309,7 @@ class _TelaLancamentosState extends ConsumerState<TelaLancamentos> {
       );
     }
     final hoje = DateTime.now();
+    final podeLancar = ref.read(sessaoProvider)!.pode(P.financeiroLancar);
     const cab = TextStyle(fontWeight: FontWeight.w700, fontSize: 12);
     return LayoutBuilder(
       builder: (context, limites) => SingleChildScrollView(
@@ -311,6 +350,7 @@ class _TelaLancamentosState extends ConsumerState<TelaLancamentos> {
                   numeric: true,
                 ),
                 const DataColumn(label: Text('Situação', style: cab)),
+                const DataColumn(label: Text('Ação', style: cab)),
               ],
               rows: [
                 for (final l in linhas)
@@ -384,6 +424,7 @@ class _TelaLancamentosState extends ConsumerState<TelaLancamentos> {
                         final (t, c) = situacaoParcela(l, hoje);
                         return EtiquetaSituacao(t, c);
                       }()),
+                      DataCell(_celulaAcao(l, podeLancar)),
                     ],
                   ),
               ],
