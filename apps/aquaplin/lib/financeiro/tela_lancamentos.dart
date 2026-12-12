@@ -113,14 +113,14 @@ class _TelaLancamentosState extends ConsumerState<TelaLancamentos> {
               _BotaoCabecalho(
                 chave: 'lancamentos.receita',
                 icone: Icons.add_circle_outline,
-                texto: 'Lançar receita (F2)',
+                texto: 'Lançar receita (F7)',
                 onPressed: () => _lancar(TipoLancamento.receita),
               ),
               const SizedBox(width: 6),
               _BotaoCabecalho(
                 chave: 'lancamentos.despesa',
                 icone: Icons.remove_circle_outline,
-                texto: 'Lançar despesa (F3)',
+                texto: 'Lançar despesa (F8)',
                 onPressed: () => _lancar(TipoLancamento.despesa),
               ),
             ],

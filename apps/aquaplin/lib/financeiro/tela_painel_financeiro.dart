@@ -142,13 +142,13 @@ class _TelaPainelFinanceiroState extends ConsumerState<TelaPainelFinanceiro> {
                       key: const ValueKey('painel.receita'),
                       onPressed: () => _lancar(TipoLancamento.receita),
                       icon: const Icon(Icons.add, size: 18),
-                      label: const Text('Lançar receita (F2)'),
+                      label: const Text('Lançar receita (F7)'),
                     ),
                     OutlinedButton.icon(
                       key: const ValueKey('painel.despesa'),
                       onPressed: () => _lancar(TipoLancamento.despesa),
                       icon: const Icon(Icons.remove, size: 18),
-                      label: const Text('Lançar despesa (F3)'),
+                      label: const Text('Lançar despesa (F8)'),
                     ),
                   ],
                   if (sessao.pode(P.mensalidadesGerenciar)) ...[

@@ -398,6 +398,7 @@ class _MenuAjuda extends ConsumerWidget {
                   'F2 — cadastrar cliente novo\n'
                   'F3 ou Ctrl+F — pesquisar cliente\n'
                   'F4 — lista de clientes\n'
+                  'F7 / F8 — lançar receita / despesa (telas do Financeiro)\n'
                   'Ctrl+S — salvar o cadastro do cliente\n'
                   'Enter — passar para o próximo campo\n'
                   'Tab / Shift+Tab — próximo / campo anterior',

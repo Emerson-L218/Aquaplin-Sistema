@@ -314,7 +314,8 @@ Future<String?> pedirMotivo(
   );
 }
 
-/// Agilidade: F2 lança receita e F3 lança despesa nas telas do Financeiro.
+/// Agilidade: F7 lança receita e F8 lança despesa nas telas do Financeiro (F2, F3 e F4
+/// continuam sendo os atalhos gerais de clientes).
 class AtalhosLancamento extends StatelessWidget {
   const AtalhosLancamento({
     super.key,
@@ -332,9 +333,9 @@ class AtalhosLancamento extends StatelessWidget {
     if (!ativo) return child;
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.f2): () =>
+        const SingleActivator(LogicalKeyboardKey.f7): () =>
             aoLancar(TipoLancamento.receita),
-        const SingleActivator(LogicalKeyboardKey.f3): () =>
+        const SingleActivator(LogicalKeyboardKey.f8): () =>
             aoLancar(TipoLancamento.despesa),
       },
       child: Focus(autofocus: true, child: child),

@@ -101,7 +101,7 @@ class _TelaCartoesState extends ConsumerState<TelaCartoes> {
                 style: TextButton.styleFrom(foregroundColor: Colors.white),
                 onPressed: _lancarCompra,
                 icon: const Icon(Icons.add_shopping_cart, size: 18),
-                label: const Text('Lançar compra no cartão (F3)'),
+                label: const Text('Lançar compra no cartão (F8)'),
               ),
             if (sessao.pode(P.financeiroContas))
               TextButton.icon(

@@ -68,7 +68,7 @@ Abra o cliente e use as abas:
   ou se repete todo mês. Clique numa linha para ver tudo sobre o
   lançamento, registrar pagamentos, anexar o comprovante, corrigir ou
   cancelar (com motivo).
-- **Atalhos**: nas telas do Financeiro, **F2** lança receita e **F3** lança
+- **Atalhos**: nas telas do Financeiro, **F7** lança receita e **F8** lança
   despesa. Na lista, o botão *Pagar*/*Receber* registra o pagamento sem
   abrir o detalhe. No detalhe, *Lançar parecido* copia o lançamento.
 - **Cartões de crédito e faturas**: o administrador cadastra o cartão (nome,
