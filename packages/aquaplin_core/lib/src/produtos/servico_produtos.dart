@@ -649,6 +649,45 @@ class ServicoProdutos {
     });
   }
 
+  /// Define a dose usual por m³ de água (na unidade do produto), usada
+  /// para sugerir a quantidade no serviço. `null` apaga a dose.
+  Future<void> definirDose(
+    String executorId,
+    String produtoId,
+    double? dosePorM3,
+  ) async {
+    await _permissoes.exigir(executorId, P.produtosCadastrar);
+    if (dosePorM3 != null && (dosePorM3.isNaN || dosePorM3 <= 0)) {
+      throw ErroRegra('A dose deve ser maior que zero.');
+    }
+    await _db.transaction(() async {
+      final p = await _porId(produtoId);
+      if (p == null) throw ErroRegra('Produto não encontrado.');
+      if (p.produto.unidadeMedida == null && dosePorM3 != null) {
+        throw ErroRegra('Defina primeiro a unidade do produto.');
+      }
+      if (p.produto.dosePorM3 == dosePorM3) return;
+      await (_db.update(
+        _db.produtos,
+      )..where((t) => t.id.equals(produtoId))).write(
+        ProdutosCompanion(
+          dosePorM3: Value(dosePorM3),
+          atualizadoEm: Value(_agora()),
+          atualizadoPor: Value(executorId),
+          versao: Value(p.produto.versao + 1),
+        ),
+      );
+      await _auditoria.registrarAlteracoes(
+        tabela: _tabela,
+        registroId: produtoId,
+        antes: {'dose_por_m3': p.produto.dosePorM3},
+        depois: {'dose_por_m3': dosePorM3},
+        usuarioId: executorId,
+        dispositivoId: dispositivoId,
+      );
+    });
+  }
+
   /// Desativa (some das pesquisas) ou reativa um produto. Nada é apagado:
   /// estoques e históricos continuam apontando para ele.
   Future<void> definirAtivo(

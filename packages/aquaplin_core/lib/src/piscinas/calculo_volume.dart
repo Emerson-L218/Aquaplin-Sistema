@@ -280,3 +280,10 @@ String _maiuscula(String s) {
   final sem = s.replaceFirst(RegExp('^(o|a) '), '');
   return sem[0].toUpperCase() + sem.substring(1);
 }
+
+/// Quantidade sugerida de um produto para a piscina: dose por m³ × volume,
+/// arredondada em 3 casas. `null` se faltar a dose ou o volume.
+double? quantidadeSugerida({double? dosePorM3, double? volumeM3}) {
+  if (dosePorM3 == null || volumeM3 == null || volumeM3 <= 0) return null;
+  return (dosePorM3 * volumeM3 * 1000).roundToDouble() / 1000;
+}
