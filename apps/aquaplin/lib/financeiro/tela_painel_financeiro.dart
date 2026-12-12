@@ -693,15 +693,19 @@ class _TabelaCategorias extends StatelessWidget {
     }
     final subiu = pct > 0;
     final bom = subiu == maiorEhMelhor;
+    final cor = bom ? CoresAquaplin.sucesso : CoresAquaplin.erro;
     return Tooltip(
       message: 'Período anterior: ${formatarDinheiro(l.anterior)}',
-      child: Text(
-        '${subiu ? '▲' : '▼'} ${pct.abs()}%',
-        textAlign: TextAlign.right,
-        style: TextStyle(
-          fontSize: 11,
-          color: bom ? CoresAquaplin.sucesso : CoresAquaplin.erro,
-        ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          Icon(
+            subiu ? Icons.arrow_upward : Icons.arrow_downward,
+            size: 12,
+            color: cor,
+          ),
+          Text('${pct.abs()}%', style: TextStyle(fontSize: 11, color: cor)),
+        ],
       ),
     );
   }
