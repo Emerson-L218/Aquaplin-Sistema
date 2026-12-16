@@ -24,6 +24,11 @@ class _TelaPainelFinanceiroState extends ConsumerState<TelaPainelFinanceiro> {
   DateTime _mes = inicioDoMes(DateTime.now());
   ResumoFinanceiro? _resumo;
   List<ResumoCartao> _cartoes = const [];
+  List<MesFinanceiro> _evolucao = const [];
+  ResumoCategorias? _categorias;
+
+  /// Meses do resumo por categoria (terminando no mês escolhido).
+  int _mesesCategorias = 1;
   Object? _erro;
   int _versaoCarregada = -1;
 
@@ -84,10 +89,18 @@ class _TelaPainelFinanceiroState extends ConsumerState<TelaPainelFinanceiro> {
       final u = ref.read(sessaoProvider)!.usuarioId;
       final r = await fin.resumo(u, _mes);
       final cartoes = await fin.resumoCartoes(u);
+      final evolucao = await fin.evolucaoMensal(u, _mes);
+      final categorias = await fin.resumoPorCategoria(
+        u,
+        DateTime(_mes.year, _mes.month - _mesesCategorias + 1),
+        DateTime(_mes.year, _mes.month + 1),
+      );
       if (mounted) {
         setState(() {
           _resumo = r;
           _cartoes = cartoes;
+          _evolucao = evolucao;
+          _categorias = categorias;
           _erro = null;
         });
       }
@@ -352,7 +365,348 @@ class _TelaPainelFinanceiroState extends ConsumerState<TelaPainelFinanceiro> {
             ),
           ],
         ),
+        const SizedBox(height: 10),
+        Secao(
+          titulo: 'Mês a mês (últimos 12 meses)',
+          child: _GraficoMeses(_evolucao),
+        ),
+        const SizedBox(height: 10),
+        Secao(titulo: 'Resumo por categoria', child: _resumoCategorias()),
       ],
+    );
+  }
+
+  Widget _resumoCategorias() {
+    final c = _categorias;
+    final periodo = _mesesCategorias == 1
+        ? mesAno(_mes)
+        : '${mesAno(DateTime(_mes.year, _mes.month - _mesesCategorias + 1))} '
+              'a ${mesAno(_mes)}';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            SegmentedButton<int>(
+              key: const ValueKey('painel.categorias.periodo'),
+              segments: const [
+                ButtonSegment(value: 1, label: Text('Mês')),
+                ButtonSegment(value: 3, label: Text('3 meses')),
+                ButtonSegment(value: 6, label: Text('6 meses')),
+                ButtonSegment(value: 12, label: Text('12 meses')),
+              ],
+              selected: {_mesesCategorias},
+              showSelectedIcon: false,
+              onSelectionChanged: (v) {
+                setState(() => _mesesCategorias = v.first);
+                _carregar();
+              },
+            ),
+            Text(
+              '$periodo · comparado com o período anterior de mesmo tamanho',
+              style: const TextStyle(
+                fontSize: 11,
+                color: CoresAquaplin.textoSecundario,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (c == null)
+          const SizedBox.shrink()
+        else
+          LinhaAdaptavel(
+            children: [
+              Expanded(
+                child: _TabelaCategorias(
+                  'Receitas',
+                  c.receitas,
+                  c.totalReceitas,
+                  CoresAquaplin.sucesso,
+                  maiorEhMelhor: true,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _TabelaCategorias(
+                  'Despesas',
+                  c.despesas,
+                  c.totalDespesas,
+                  CoresAquaplin.erro,
+                  maiorEhMelhor: false,
+                ),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/// Gráfico de colunas: receitas e despesas (competência) de cada mês.
+class _GraficoMeses extends StatelessWidget {
+  const _GraficoMeses(this.meses);
+
+  final List<MesFinanceiro> meses;
+
+  @override
+  Widget build(BuildContext context) {
+    final maior = meses.fold(
+      0,
+      (m, x) => [m, x.receitas, x.despesas].reduce((a, b) => a > b ? a : b),
+    );
+    if (maior == 0) {
+      return const Text(
+        'Ainda não há lançamentos nestes meses.',
+        style: TextStyle(color: CoresAquaplin.textoSecundario),
+      );
+    }
+    Widget coluna(int valor, Color cor) => Container(
+      width: 12,
+      height: valor <= 0 ? 0 : (130 * valor / maior).clamp(2, 130).toDouble(),
+      color: cor.withValues(alpha: 0.8),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Wrap(
+          spacing: 14,
+          children: [
+            _Legenda('Receitas', CoresAquaplin.sucesso),
+            _Legenda('Despesas', CoresAquaplin.erro),
+          ],
+        ),
+        const SizedBox(height: 6),
+        SizedBox(
+          height: 180,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (final m in meses)
+                Expanded(
+                  child: Tooltip(
+                    message:
+                        '${mesAno(m.mes)}\n'
+                        'Receitas: ${formatarDinheiro(m.receitas)}\n'
+                        'Despesas: ${formatarDinheiro(m.despesas)}\n'
+                        'Resultado: ${formatarDinheiro(m.resultado)}\n'
+                        'Entrou de fato: ${formatarDinheiro(m.recebido)}\n'
+                        'Saiu de fato: ${formatarDinheiro(m.pago)}',
+                    child: Column(
+                      key: ValueKey('painel.mes.${mesAno(m.mes)}'),
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Text(
+                          _curto(m.resultado),
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: m.resultado >= 0
+                                ? CoresAquaplin.marinho
+                                : CoresAquaplin.erro,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            coluna(m.receitas, CoresAquaplin.sucesso),
+                            const SizedBox(width: 2),
+                            coluna(m.despesas, CoresAquaplin.erro),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${m.mes.month.toString().padLeft(2, '0')}/'
+                          '${(m.mes.year % 100).toString().padLeft(2, '0')}',
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const Padding(
+          padding: EdgeInsets.only(top: 4),
+          child: Text(
+            'Valores pela competência (o mês a que o lançamento pertence). '
+            'O número em cima é o resultado do mês (receitas − despesas). '
+            'Pare o mouse sobre um mês para ver também o que entrou e saiu '
+            'de fato.',
+            style: TextStyle(
+              fontSize: 11,
+              color: CoresAquaplin.textoSecundario,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Valor curto para caber em cima da coluna (ex.: 1,2 mil).
+  static String _curto(int centavos) {
+    final reais = centavos / 100;
+    final abs = reais.abs();
+    final sinal = reais < 0 ? '−' : '';
+    if (abs >= 1000) {
+      return '$sinal${(abs / 1000).toStringAsFixed(1).replaceAll('.', ',')} mil';
+    }
+    return '$sinal${abs.toStringAsFixed(0)}';
+  }
+}
+
+class _Legenda extends StatelessWidget {
+  const _Legenda(this.texto, this.cor);
+
+  final String texto;
+  final Color cor;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(width: 10, height: 10, color: cor),
+      const SizedBox(width: 4),
+      Text(texto, style: const TextStyle(fontSize: 12)),
+    ],
+  );
+}
+
+/// Tabela do resumo por categoria: total, % do total, comparação com o
+/// período anterior e subcategorias.
+class _TabelaCategorias extends StatelessWidget {
+  const _TabelaCategorias(
+    this.titulo,
+    this.linhas,
+    this.total,
+    this.cor, {
+    required this.maiorEhMelhor,
+  });
+
+  final String titulo;
+  final List<LinhaCategoria> linhas;
+  final int total;
+  final Color cor;
+
+  /// Receita que sobe é boa; despesa que sobe é ruim (muda a cor da seta).
+  final bool maiorEhMelhor;
+
+  @override
+  Widget build(BuildContext context) {
+    const pequeno = TextStyle(
+      fontSize: 11,
+      color: CoresAquaplin.textoSecundario,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          '$titulo · ${formatarDinheiro(total)}',
+          style: TextStyle(fontWeight: FontWeight.w600, color: cor),
+        ),
+        const SizedBox(height: 4),
+        if (linhas.isEmpty)
+          const Text('Nada neste período.', style: pequeno)
+        else
+          for (final l in linhas) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                key: ValueKey('painel.categoria.${l.categoria}'),
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${l.categoria} (${l.quantidade})',
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 44,
+                    child: Text(
+                      total == 0 ? '' : '${(l.total * 100 / total).round()}%',
+                      textAlign: TextAlign.right,
+                      style: pequeno,
+                    ),
+                  ),
+                  SizedBox(
+                    width: 100,
+                    child: Text(
+                      formatarDinheiro(l.total),
+                      textAlign: TextAlign.right,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  SizedBox(width: 70, child: _variacao(l)),
+                ],
+              ),
+            ),
+            for (final (sub, v) in l.subcategorias)
+              Padding(
+                padding: const EdgeInsets.only(left: 14, top: 1),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '· $sub',
+                        overflow: TextOverflow.ellipsis,
+                        style: pequeno,
+                      ),
+                    ),
+                    SizedBox(
+                      width: 100,
+                      child: Text(
+                        formatarDinheiro(v),
+                        textAlign: TextAlign.right,
+                        style: pequeno,
+                      ),
+                    ),
+                    const SizedBox(width: 70),
+                  ],
+                ),
+              ),
+          ],
+      ],
+    );
+  }
+
+  Widget _variacao(LinhaCategoria l) {
+    if (l.anterior == 0) {
+      return const Text(
+        'novo',
+        textAlign: TextAlign.right,
+        style: TextStyle(fontSize: 11, color: CoresAquaplin.textoSecundario),
+      );
+    }
+    final pct = ((l.total - l.anterior) * 100 / l.anterior).round();
+    if (pct == 0) {
+      return const Text(
+        '= igual',
+        textAlign: TextAlign.right,
+        style: TextStyle(fontSize: 11, color: CoresAquaplin.textoSecundario),
+      );
+    }
+    final subiu = pct > 0;
+    final bom = subiu == maiorEhMelhor;
+    final cor = bom ? CoresAquaplin.sucesso : CoresAquaplin.erro;
+    return Tooltip(
+      message: 'Período anterior: ${formatarDinheiro(l.anterior)}',
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          Icon(
+            subiu ? Icons.arrow_upward : Icons.arrow_downward,
+            size: 12,
+            color: cor,
+          ),
+          Text('${pct.abs()}%', style: TextStyle(fontSize: 11, color: cor)),
+        ],
+      ),
     );
   }
 }

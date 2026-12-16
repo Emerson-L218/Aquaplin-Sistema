@@ -28,6 +28,52 @@ enum TipoCliente {
       values.firstWhere((t) => t.codigo == codigo);
 }
 
+/// De quanto em quanto tempo o cliente é visitado (nos dias de
+/// atendimento).
+enum FrequenciaVisita {
+  semanal('SEMANAL', 'Toda semana'),
+  quinzenal('QUINZENAL', 'A cada 15 dias (semana sim, semana não)'),
+  mensal('MENSAL', 'Uma vez por mês');
+
+  const FrequenciaVisita(this.codigo, this.nome);
+  final String codigo;
+  final String nome;
+
+  static FrequenciaVisita doCodigo(String? c) =>
+      values.where((f) => f.codigo == c).firstOrNull ?? semanal;
+}
+
+/// Se o cliente tem visita prevista em [dia]: o dia da semana tem de ser
+/// um dos dias de atendimento e, na quinzenal, a semana tem de ser a da
+/// referência (ou 2, 4, 6… semanas depois/antes); na mensal, a mesma
+/// semana do mês da referência (1ª, 2ª, 3ª ou 4ª; dia 29 a 31 = última).
+/// Sem referência, quinzenal e mensal valem toda semana (até informar).
+bool visitaPrevistaNoDia(
+  String? diasAtendimento,
+  String? frequencia,
+  DateTime? referencia,
+  DateTime dia,
+) {
+  if (!DiaSemana.lerTexto(diasAtendimento).contains(DiaSemana.daData(dia))) {
+    return false;
+  }
+  final f = FrequenciaVisita.doCodigo(frequencia);
+  if (f == FrequenciaVisita.semanal || referencia == null) return true;
+  if (f == FrequenciaVisita.quinzenal) {
+    DateTime segunda(DateTime d) =>
+        DateTime.utc(d.year, d.month, d.day - (d.weekday - 1));
+    final semanas = segunda(dia).difference(segunda(referencia)).inDays ~/ 7;
+    return semanas.isEven;
+  }
+  int semanaDoMes(DateTime d) => ((d.day - 1) ~/ 7) + 1;
+  final alvo = semanaDoMes(referencia);
+  if (alvo >= 5) {
+    // Última semana do mês.
+    return DateTime(dia.year, dia.month, dia.day + 7).month != dia.month;
+  }
+  return semanaDoMes(dia) == alvo;
+}
+
 /// Dia da semana de atendimento.
 enum DiaSemana {
   seg('SEG', 'Seg', 'Segunda'),
@@ -97,6 +143,8 @@ class DadosCliente {
     this.uf,
     this.referencia,
     this.diasAtendimento,
+    this.frequenciaVisita,
+    this.referenciaVisita,
   });
 
   final String nome;
@@ -119,6 +167,12 @@ class DadosCliente {
   /// Dias de atendimento. Nulo = não mexer nos dias já gravados (ex.: na
   /// importação de planilha).
   final Set<DiaSemana>? diasAtendimento;
+
+  /// Frequência da visita. Nulo = não mexer (como os dias).
+  final FrequenciaVisita? frequenciaVisita;
+
+  /// Data que marca a semana da visita quinzenal/mensal.
+  final DateTime? referenciaVisita;
 
   /// Telefones informados, só com dígitos.
   Iterable<String> get telefones => [
@@ -182,10 +236,14 @@ class FichaCliente {
     uf: endereco?.uf,
     referencia: endereco?.referencia,
     diasAtendimento: diasAtendimento,
+    frequenciaVisita: FrequenciaVisita.doCodigo(cliente.frequenciaVisita),
+    referenciaVisita: cliente.referenciaVisita,
   );
 
   Set<DiaSemana> get diasAtendimento =>
       DiaSemana.lerTexto(cliente.diasAtendimento);
+  FrequenciaVisita get frequenciaVisita =>
+      FrequenciaVisita.doCodigo(cliente.frequenciaVisita);
 }
 
 /// Linha da lista de clientes.
@@ -203,6 +261,16 @@ class ResumoCliente {
       cliente.telefone1 ?? cliente.whatsapp ?? cliente.telefone2;
   Set<DiaSemana> get diasAtendimento =>
       DiaSemana.lerTexto(cliente.diasAtendimento);
+  FrequenciaVisita get frequenciaVisita =>
+      FrequenciaVisita.doCodigo(cliente.frequenciaVisita);
+
+  /// Visita prevista nesta data (dias + frequência).
+  bool visitaNoDia(DateTime d) => visitaPrevistaNoDia(
+    cliente.diasAtendimento,
+    cliente.frequenciaVisita,
+    cliente.referenciaVisita,
+    d,
+  );
 }
 
 enum SituacaoFiltro { ativos, arquivados, todos }
@@ -218,6 +286,7 @@ class FiltroClientes {
     this.limite = 50,
     this.deslocamento = 0,
     this.dia,
+    this.data,
   });
 
   final String texto;
@@ -225,6 +294,10 @@ class FiltroClientes {
 
   /// Só clientes atendidos neste dia da semana.
   final DiaSemana? dia;
+
+  /// Só clientes com visita prevista nesta data (dia da semana e
+  /// frequência: quinzenal/mensal só na semana certa).
+  final DateTime? data;
   final SituacaoFiltro situacao;
   final OrdemClientes ordem;
   final int limite;
@@ -368,7 +441,7 @@ class ServicoClientes {
     FiltroClientes filtro = const FiltroClientes(),
   ]) async {
     await _permissoes.exigir(executorId, P.clientesVer);
-    Expression<bool> condicao($ClientesTable c) {
+    Expression<bool> condicaoBase($ClientesTable c) {
       Expression<bool> e = c.excluidoEm.isNull();
       switch (filtro.situacao) {
         case SituacaoFiltro.ativos:
@@ -379,8 +452,11 @@ class ServicoClientes {
           break;
       }
       if (filtro.tipo != null) e = e & c.tipo.equals(filtro.tipo!.codigo);
-      if (filtro.dia != null) {
-        e = e & c.diasAtendimento.like('%${filtro.dia!.codigo}%');
+      final dia = filtro.data == null
+          ? filtro.dia
+          : DiaSemana.daData(filtro.data!);
+      if (dia != null) {
+        e = e & c.diasAtendimento.like('%${dia.codigo}%');
       }
       for (final termo in _termos(filtro.texto)) {
         e = e & c.indiceBusca.like('%$termo%');
@@ -388,7 +464,28 @@ class ServicoClientes {
       return e;
     }
 
-    final total = await _db.clientes.count(where: condicao).getSingle();
+    var condicao = condicaoBase;
+    final data = filtro.data;
+    var total = await _db.clientes.count(where: condicao).getSingle();
+    if (data != null) {
+      // Frequência: quinzenal e mensal só na semana certa.
+      final candidatos = await (_db.select(
+        _db.clientes,
+      )..where(condicao)).get();
+      final fora = {
+        for (final c in candidatos)
+          if (!visitaPrevistaNoDia(
+            c.diasAtendimento,
+            c.frequenciaVisita,
+            c.referenciaVisita,
+            data,
+          ))
+            c.id,
+      };
+      total -= fora.length;
+      condicao = ($ClientesTable c) =>
+          fora.isEmpty ? condicaoBase(c) : condicaoBase(c) & c.id.isNotIn(fora);
+    }
     final consulta =
         _db.select(_db.clientes).join([
             leftOuterJoin(
@@ -723,6 +820,17 @@ class ServicoClientes {
 
   static DateTime _dia(DateTime d) => DateTime(d.year, d.month, d.day);
 
+  /// Semanal grava nulo (o padrão).
+  static String? _frequencia(FrequenciaVisita? f) =>
+      f == null || f == FrequenciaVisita.semanal ? null : f.codigo;
+
+  static DateTime? _dataRef(DadosCliente d) =>
+      d.frequenciaVisita == null ||
+          d.frequenciaVisita == FrequenciaVisita.semanal ||
+          d.referenciaVisita == null
+      ? null
+      : _dia(d.referenciaVisita!);
+
   /// Cadastra um cliente e devolve o ID. Temporários entram na temporada
   /// vigente (ou na próxima, se cadastrados fora da temporada).
   Future<String> criar(String executorId, DadosCliente dados) async {
@@ -755,6 +863,8 @@ class ServicoClientes {
               diasAtendimento: Value(
                 DiaSemana.paraTexto(dados.diasAtendimento ?? const {}),
               ),
+              frequenciaVisita: Value(_frequencia(dados.frequenciaVisita)),
+              referenciaVisita: Value(_dataRef(dados)),
               indiceBusca: _indice(codigo, dados),
             ),
           );
@@ -821,6 +931,12 @@ class ServicoClientes {
           diasAtendimento: dados.diasAtendimento == null
               ? const Value.absent()
               : Value(DiaSemana.paraTexto(dados.diasAtendimento!)),
+          frequenciaVisita: dados.frequenciaVisita == null
+              ? const Value.absent()
+              : Value(_frequencia(dados.frequenciaVisita)),
+          referenciaVisita: dados.frequenciaVisita == null
+              ? const Value.absent()
+              : Value(_dataRef(dados)),
           indiceBusca: Value(_indice(c.codigo, dados)),
           atualizadoEm: Value(agora),
           atualizadoPor: Value(executorId),
@@ -1337,6 +1453,11 @@ class ServicoClientes {
       'email': c.email,
       'observacoes': c.observacoes,
       'dias_atendimento': c.diasAtendimento,
+      'frequencia_visita': c.frequenciaVisita,
+      'referencia_visita': c.referenciaVisita?.toIso8601String().substring(
+        0,
+        10,
+      ),
       'cep': e?.cep,
       'logradouro': e?.logradouro,
       'numero': e?.numero,

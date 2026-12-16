@@ -322,9 +322,11 @@ class ServicoAtendimentos {
                 _db.servicos.excluidoEm.isNull() &
                     _db.servicos.data.isBiggerOrEqualValue(inicio) &
                     _db.servicos.data.isSmallerThanValue(fim) &
-                    _db.servicos.situacao
-                        .equals(SituacaoServico.cancelado.codigo)
-                        .not(),
+                    _db.servicos.situacao.isNotIn([
+                      SituacaoServico.cancelado.codigo,
+                      SituacaoServico.agendado.codigo,
+                      SituacaoServico.emAndamento.codigo,
+                    ]),
               ))
             .get();
     return {for (final l in linhas) l.read(_db.servicos.clienteId)!};
@@ -400,40 +402,13 @@ class ServicoAtendimentos {
           );
         }
       }
-      for (final a in aplicacoes) {
-        final aplId = novoId();
-        final r = await _estoque.registrarSaida(
-          executorId,
-          clienteId,
-          a.produtoId,
-          MotivoMovimentacao.aplicacao,
-          a.quantidade,
-          data: dados.data,
-          origemTipo: 'SERVICO',
-          origemId: servicoId,
-          id: aplId,
-        );
-        if (r.gerouPendencia) pendencias++;
-        await _db
-            .into(_db.aplicacoesProduto)
-            .insert(
-              AplicacoesProdutoCompanion.insert(
-                id: aplId,
-                criadoEm: agora,
-                criadoPor: Value(executorId),
-                atualizadoEm: agora,
-                atualizadoPor: Value(executorId),
-                dispositivoOrigem: Value(dispositivoId),
-                servicoId: servicoId,
-                clienteId: clienteId,
-                produtoId: a.produtoId,
-                quantidade: a.quantidade,
-                data: dados.data,
-                tecnicoId: Value(dados.tecnicoId),
-                movimentacaoId: aplId,
-              ),
-            );
-      }
+      pendencias = await _aplicar(
+        executorId,
+        clienteId,
+        servicoId,
+        dados,
+        aplicacoes,
+      );
       await _auditoria.registrarOperacao(
         tabela: _tabela,
         registroId: servicoId,
@@ -443,6 +418,75 @@ class ServicoAtendimentos {
       );
     });
     return ResultadoServico(servicoId, pendencias);
+  }
+
+  Future<int> _aplicar(
+    String executorId,
+    String clienteId,
+    String servicoId,
+    DadosServico dados,
+    List<AplicacaoDados> aplicacoes,
+  ) async {
+    var pendencias = 0;
+    final agora = _agora();
+    for (final a in aplicacoes) {
+      final aplId = novoId();
+      final r = await _estoque.registrarSaida(
+        executorId,
+        clienteId,
+        a.produtoId,
+        MotivoMovimentacao.aplicacao,
+        a.quantidade,
+        data: dados.data,
+        origemTipo: 'SERVICO',
+        origemId: servicoId,
+        id: aplId,
+      );
+      if (r.gerouPendencia) pendencias++;
+      await _db
+          .into(_db.aplicacoesProduto)
+          .insert(
+            AplicacoesProdutoCompanion.insert(
+              id: aplId,
+              criadoEm: agora,
+              criadoPor: Value(executorId),
+              atualizadoEm: agora,
+              atualizadoPor: Value(executorId),
+              dispositivoOrigem: Value(dispositivoId),
+              servicoId: servicoId,
+              clienteId: clienteId,
+              produtoId: a.produtoId,
+              quantidade: a.quantidade,
+              data: dados.data,
+              tecnicoId: Value(dados.tecnicoId),
+              movimentacaoId: aplId,
+            ),
+          );
+    }
+    return pendencias;
+  }
+
+  /// Conclui um serviço agendado (Agenda, F4): grava os dados do serviço
+  /// feito no mesmo registro e aplica os produtos. Use pela `ServicoAgenda`.
+  Future<int> concluirAgendado(
+    String executorId,
+    String servicoId,
+    DadosServico dados,
+    List<AplicacaoDados> aplicacoes,
+  ) async {
+    if (aplicacoes.isNotEmpty) {
+      await _permissoes.exigir(executorId, P.estoqueAplicar);
+    }
+    for (final a in aplicacoes) {
+      if (!(a.quantidade > 0)) {
+        throw ErroRegra('Informe a quantidade de cada produto aplicado.');
+      }
+    }
+    final s = await _servicoRow(servicoId);
+    await alterar(executorId, servicoId, dados);
+    return _db.transaction(
+      () => _aplicar(executorId, s.clienteId, servicoId, dados, aplicacoes),
+    );
   }
 
   /// Altera os dados do serviço (tipo, data, descrição, situação,

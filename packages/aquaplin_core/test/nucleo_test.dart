@@ -288,12 +288,13 @@ void main() {
       final menu = modulosDoMenu.map((m) => m.codigo).toList();
       expect(menu, [
         'cadastro',
+        'agenda',
         'produtos',
         'financeiro',
         'relatorios',
         'configuracoes',
       ]);
-      expect(menu, isNot(contains('agenda')));
+      expect(menu, isNot(contains('orcamentos')));
     });
 
     test('menu Cadastro tem exatamente Clientes e Histórico', () {

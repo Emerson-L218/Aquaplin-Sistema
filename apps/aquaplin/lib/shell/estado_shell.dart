@@ -21,6 +21,7 @@ abstract final class Paginas {
   static const financeiroCartoes = 'financeiro.cartoes';
   static const fornecedores = 'financeiro.fornecedores';
   static const financeiroCadastros = 'financeiro.cadastros';
+  static const agenda = 'agenda.calendario';
 }
 
 /// Página aberta na área central de trabalho.

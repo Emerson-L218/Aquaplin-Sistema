@@ -1,6 +1,6 @@
 # Estrutura do banco de dados
 
-Gerado automaticamente a partir do banco real (esquema 13, versão 0.16.0) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
+Gerado automaticamente a partir do banco real (esquema 14, versão 0.17.0) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
 
 ## Regras comuns
 
@@ -164,6 +164,8 @@ Além das colunas padrão:
 | `email` | TEXT | não |  |
 | `observacoes` | TEXT | não |  |
 | `dias_atendimento` | TEXT | não |  |
+| `frequencia_visita` | TEXT | não |  |
+| `referencia_visita` | INTEGER | não |  |
 | `dia_vencimento` | INTEGER | não |  |
 | `motivo_arquivamento` | TEXT | não |  |
 | `indice_busca` | TEXT | sim |  |
@@ -736,6 +738,10 @@ Além das colunas padrão:
 | `tecnico_id` | TEXT | não |  |
 | `situacao` | TEXT | sim |  |
 | `observacoes` | TEXT | não |  |
+| `duracao_min` | INTEGER | não |  |
+| `checkin_em` | INTEGER | não |  |
+| `checkout_em` | INTEGER | não |  |
+| `chave_agenda` | TEXT | não |  |
 
 ### `sessoes`
 

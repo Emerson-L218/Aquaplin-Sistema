@@ -137,6 +137,23 @@ void main() {
       find.byKey(const ValueKey('painel.recebido')),
     );
     expect(recebido.data, 'R\$ 0,00'); // previsto não é recebido
+
+    // Mês a mês e resumo por categoria.
+    expect(
+      find.byKey(ValueKey('painel.mes.${mesAno(DateTime.now())}')),
+      findsOneWidget,
+    );
+    final categoria = find.byWidgetPredicate(
+      (w) =>
+          w.key is ValueKey<String> &&
+          (w.key! as ValueKey<String>).value.startsWith('painel.categoria.'),
+    );
+    expect(categoria, findsOneWidget);
+    await tester.ensureVisible(find.text('3 meses'));
+    await tocarEsperando(tester, find.text('3 meses'));
+    await esperar(tester);
+    expect(categoria, findsOneWidget);
+    expect(find.text('novo'), findsOneWidget); // não havia no período anterior
   });
 
   testWidgets('fornecedores: cadastro pela tela', (tester) async {

@@ -672,6 +672,10 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
   /// Último serviço do cliente (para "Repetir último serviço").
   ServicoDetalhe? _ultimo;
 
+  /// Visita agendada para hoje deste cliente: salvar conclui essa visita
+  /// (mesma OS) em vez de criar outro serviço.
+  ItemAgenda? _agendado;
+
   /// Muda ao repetir o último serviço: recria as listas de escolha.
   int _versaoForm = 0;
 
@@ -732,9 +736,23 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
             natureza: widget.natureza,
           )
         : null;
+    final agendado = _novo
+        ? await ref
+              .read(servicoAgendaProvider)
+              .agendadaDoCliente(_executor, widget.clienteId, DateTime.now())
+        : null;
     if (!mounted) return;
     setState(() {
       _ultimo = ultimo;
+      _agendado = agendado;
+      if (agendado != null) {
+        _tipoId ??= agendado.servico.tipoId;
+        _piscinaId ??= agendado.servico.piscinaId;
+        if ((agendado.servico.descricao ?? '').isNotEmpty &&
+            _descricao.text.isEmpty) {
+          _descricao.text = agendado.servico.descricao!;
+        }
+      }
       _tipos = tipos;
       _responsaveis = responsaveis;
       _piscinas = [
@@ -919,7 +937,18 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
     setState(() => _salvando = true);
     try {
       final ResultadoServico r;
-      if (_novo) {
+      final agendado = _agendado;
+      if (_novo && agendado != null && _situacao == SituacaoServico.concluido) {
+        final pend = await ref
+            .read(servicoAgendaProvider)
+            .concluir(
+              _executor,
+              agendado.servico.id,
+              dados,
+              aplicacoes: aplicacoes,
+            );
+        r = ResultadoServico(agendado.servico.id, pend);
+      } else if (_novo) {
         r = await _servico.registrar(
           _executor,
           widget.clienteId,
@@ -975,6 +1004,20 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
                   key: ValueKey('servico.form.$_versaoForm'),
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (_agendado case final a?)
+                      Container(
+                        key: const ValueKey('servico.agendado'),
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.all(8),
+                        color: const Color(0xFFE8EEF8),
+                        child: Text(
+                          'Visita agendada para hoje '
+                          '(${formatarNumeroOs(a.servico.numeroOs)}, ${a.tipo}). '
+                          'Ao salvar como concluído, esta visita é concluída — '
+                          'não é criado outro serviço.',
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                      ),
                     if (_ultimo case final u?)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),

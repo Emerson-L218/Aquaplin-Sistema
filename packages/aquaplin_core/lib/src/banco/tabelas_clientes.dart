@@ -32,6 +32,13 @@ class Clientes extends Table with ColunasPadrao {
   /// (ex.: `SEG,QUI`). Nulo quando não informado.
   TextColumn get diasAtendimento => text().nullable()();
 
+  /// Frequência da visita (F4): `SEMANAL` (nulo), `QUINZENAL` ou `MENSAL`.
+  TextColumn get frequenciaVisita => text().nullable()();
+
+  /// Data de uma visita (a próxima ou a última) que marca a semana certa
+  /// das visitas quinzenais e mensais.
+  DateTimeColumn get referenciaVisita => dateTime().nullable()();
+
   /// Dia do mês de vencimento da mensalidade (1 a 31; nulo = dia 10).
   IntColumn get diaVencimento => integer().nullable()();
 

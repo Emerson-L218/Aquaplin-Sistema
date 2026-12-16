@@ -60,6 +60,8 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
   List<ItemHistorico> _historico = const [];
   TipoCliente? _tipo;
   Set<DiaSemana> _dias = {};
+  FrequenciaVisita _frequencia = FrequenciaVisita.semanal;
+  DateTime? _referenciaVisita;
   bool _tipoFaltando = false;
   bool _carregando = true;
   bool _salvando = false;
@@ -142,6 +144,8 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
   void _preencher(DadosCliente d) {
     _tipo = d.tipo;
     _dias = {...?d.diasAtendimento};
+    _frequencia = d.frequenciaVisita ?? FrequenciaVisita.semanal;
+    _referenciaVisita = d.referenciaVisita;
     _c['nome']!.text = d.nome;
     _c['documento']!.text = formatarDocumento(d.documento);
     _c['telefone1']!.text = formatarTelefone(d.telefone1);
@@ -167,6 +171,8 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
       }
       _tipo = null;
       _dias = {};
+      _frequencia = FrequenciaVisita.semanal;
+      _referenciaVisita = null;
       _tipoFaltando = false;
       _mensagemCep = null;
       _ultimoCepBuscado = '';
@@ -196,6 +202,8 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
       uf: t('uf'),
       referencia: t('referencia'),
       diasAtendimento: _dias,
+      frequenciaVisita: _frequencia,
+      referenciaVisita: _referenciaVisita,
     );
   }
 
@@ -996,6 +1004,17 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
     );
   }
 
+  /// Próximo dia (a partir de hoje) que bate com os dias marcados.
+  DateTime? _proximoDiaMarcado() {
+    if (_dias.isEmpty) return null;
+    final hoje = DateTime.now();
+    for (var i = 0; i < 7; i++) {
+      final d = DateTime(hoje.year, hoje.month, hoje.day + i);
+      if (_dias.contains(DiaSemana.daData(d))) return d;
+    }
+    return null;
+  }
+
   /// Dias de atendimento e mensalidade (o valor só para admin e gestor).
   Widget _secaoAtendimento(SessaoAtiva sessao, bool editavel) {
     final verValor = sessao.pode(P.mensalidadesGerenciar);
@@ -1031,6 +1050,61 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
                         v ? _dias.add(d) : _dias.remove(d);
                       })
                     : null,
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            SizedBox(
+              width: 260,
+              child: DropdownButtonFormField<FrequenciaVisita>(
+                key: const ValueKey('ficha.frequencia'),
+                initialValue: _frequencia,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Frequência da visita',
+                  isDense: true,
+                ),
+                items: [
+                  for (final f in FrequenciaVisita.values)
+                    DropdownMenuItem(value: f, child: Text(f.nome)),
+                ],
+                onChanged: editavel
+                    ? (v) => setState(() {
+                        _frequencia = v ?? FrequenciaVisita.semanal;
+                        if (_frequencia != FrequenciaVisita.semanal) {
+                          _referenciaVisita ??= _proximoDiaMarcado();
+                        }
+                      })
+                    : null,
+              ),
+            ),
+            if (_frequencia != FrequenciaVisita.semanal)
+              OutlinedButton.icon(
+                key: const ValueKey('ficha.referenciaVisita'),
+                onPressed: !editavel
+                    ? null
+                    : () async {
+                        final d = await showDatePicker(
+                          context: context,
+                          initialDate: _referenciaVisita ?? DateTime.now(),
+                          firstDate: DateTime(2020),
+                          lastDate: DateTime(DateTime.now().year + 2),
+                          helpText:
+                              'Data de uma visita (a próxima ou a última)',
+                        );
+                        if (d != null) setState(() => _referenciaVisita = d);
+                      },
+                icon: const Icon(Icons.event, size: 18),
+                label: Text(
+                  _referenciaVisita == null
+                      ? 'Informar a data de uma visita'
+                      : 'Visita de referência: ${formatarData(_referenciaVisita!)}',
+                ),
               ),
           ],
         ),
@@ -1200,6 +1274,8 @@ class _HistoricoAlteracoes extends StatelessWidget {
 
   static const _nomesCampos = {
     'nome': 'Nome',
+    'frequencia_visita': 'Frequência da visita',
+    'referencia_visita': 'Visita de referência',
     'documento': 'CPF/CNPJ',
     'tipo': 'Tipo',
     'telefone1': 'Telefone principal',

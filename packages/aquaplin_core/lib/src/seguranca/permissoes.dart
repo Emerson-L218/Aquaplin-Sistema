@@ -64,6 +64,9 @@ abstract final class P {
   static const equipamentosEditar = 'cadastro.equipamentos.editar';
   static const servicosRegistrar = 'cadastro.servicos.registrar';
 
+  // Agenda (F4)
+  static const agendaGerenciar = 'agenda.gerenciar';
+
   // Produtos e estoque
   static const produtosVer = 'produtos.ver';
   static const produtosImportar = 'produtos.importar';
@@ -301,6 +304,12 @@ const List<DefinicaoPermissao> catalogoPermissoes = [
     descricao: 'Cadastrar categorias e subcategorias financeiras',
     perfisPadrao: _adm,
     restrita: true,
+  ),
+  DefinicaoPermissao(
+    codigo: P.agendaGerenciar,
+    modulo: 'agenda',
+    descricao: 'Agendar, reagendar e cancelar visitas e gerar a agenda do mês',
+    perfisPadrao: _admGes,
   ),
   DefinicaoPermissao(
     codigo: P.despesasProprias,
