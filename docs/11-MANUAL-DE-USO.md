@@ -114,6 +114,17 @@ Abra o cliente e use as abas:
   (filtro da lista e aviso no Painel). Abra, confira o cupom e clique em
   *Aprovar* ou *Recusar* (com motivo). Se foi no cartão de crédito da
   empresa, use *Passar para o cartão* para mandá-la às faturas.
+- **Extratos e conciliação** (administrador): no site ou aplicativo do
+  banco, exporte o extrato em **OFX** (ou CSV). Aqui, escolha a **Conta** e
+  clique em **Importar extrato**; confira a prévia e confirme. A tabela
+  mostra entradas e saídas em colunas separadas. Clique numa movimentação:
+  - se aparecer uma **sugestão**, confira e clique em **Confirmar** (se for
+    uma conta em aberto, ela fica paga/recebida com a data do banco);
+  - se não houver, use **Lançar receita/despesa** e escolha a categoria;
+  - transferência entre contas da empresa: **Sem efeito**.
+  O botão **Confirmar sugestões seguras** faz de uma vez as que só têm uma
+  correspondência certa. No alto aparece o saldo do banco comparado com o
+  do sistema.
 - **Gerar mensalidades do mês**: na primeira vez que abrir o Painel no mês,
   o programa pergunta se quer ver a prévia. Confira a lista e clique
   em *Gerar contas a receber*. O dia de vencimento de cada cliente fica na

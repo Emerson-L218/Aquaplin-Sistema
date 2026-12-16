@@ -160,3 +160,25 @@ concluir" e o arrastar/Desfazer em "agenda: gerar visitas do mês…"
 Desfazer devolve; o aviso mostra só as visitas do próprio técnico (ou as sem
 técnico em que ele marcou "Cheguei"), não mostra as de hoje, e concluir pelo
 aviso conclui a visita daquele dia sem criar outro serviço.
+
+## Financeiro — Entrega F5 (versão 0.18.0): extratos e conciliação
+
+Testes novos: `packages/aquaplin_core/test/extratos_test.dart` (12) e o
+teste de tela `apps/aquaplin/test/extratos_widget_test.dart`.
+
+| Teste do pedido (item 15) | Onde é testado | Resultado |
+|---|---|---|
+| 6 — extrato com entrada de R$ 500,00 e saída de R$ 250,00: valores em colunas separadas | `extratos_test`: "TESTE 6 e 7"; tela: "extrato: importar, colunas separadas…" | ✔ |
+| 7 — importar de novo o mesmo extrato: sem duplicidade | `extratos_test`: "TESTE 6 e 7" (mesmo arquivo recusado; arquivo com o mesmo período só traz a linha nova) | ✔ |
+| 8 — despesa manual e depois a transação do banco: identifica e permite conciliar | `extratos_test`: "TESTE 8"; tela: confirmar a sugestão | ✔ |
+| 10 — receita de serviço: relação com cliente, OS e extrato | `extratos_test`: "TESTE 10" (a sugestão mostra cliente e OS; conciliada, a receita continua ligada a eles e mostra o extrato) | ✔ |
+
+Também testado: leitura de OFX (SGML) e de CSV com ponto e vírgula/vírgula
+decimal/"Saldo anterior", com colunas Crédito e Débito e ordem do mais novo
+ao mais antigo; aviso de arquivo de outra conta; só o administrador importa;
+receita em aberto recebida pela conciliação (sem receita duplicada); pagamento
+de fatura sugerido para a saída do banco (sem despesa nova); lançar a partir
+do extrato (valor, data e conta do banco; tipo coerente com entrada/saída);
+sem efeito e voltar para conferência; desfazer com motivo guardado; saldo do
+banco igual ao do sistema; atualização de um banco da versão 0.17 (esquema
+14 → 15).

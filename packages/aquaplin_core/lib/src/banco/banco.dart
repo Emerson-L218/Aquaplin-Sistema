@@ -76,6 +76,9 @@ part 'banco.g.dart';
     FaturasCartao,
     PagamentosFatura,
     LancamentoRateios,
+    ExtratosImportados,
+    ExtratoTransacoes,
+    Conciliacoes,
   ],
 )
 class AquaplinDb extends _$AquaplinDb {
@@ -295,6 +298,21 @@ class AquaplinDb extends _$AquaplinDb {
           );
         }
       }
+      if (from < 15) {
+        // Extratos e conciliação (Entrega F5). Só acrescenta.
+        await m.createTable(extratosImportados);
+        await m.createTable(extratoTransacoes);
+        await m.createTable(conciliacoes);
+        for (final i in [
+          idxExtratosConta,
+          idxExtratoTransacoesContaData,
+          idxExtratoTransacoesExtrato,
+          idxConciliacoesTransacao,
+          idxConciliacoesBaixa,
+        ]) {
+          await _criarIndice(i);
+        }
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -471,7 +489,7 @@ class AquaplinDb extends _$AquaplinDb {
 }
 
 /// Versão atual da estrutura do banco (gravada em `PRAGMA user_version`).
-const versaoEsquemaAtual = 14;
+const versaoEsquemaAtual = 15;
 
 /// Chaves conhecidas da tabela de configurações.
 abstract final class ChavesConfig {
