@@ -633,11 +633,17 @@ class DialogoServico extends ConsumerStatefulWidget {
     required this.natureza,
     this.existente,
     this.repetirUltimo = false,
+    this.visita,
   });
 
   final String clienteId;
   final NaturezaServico natureza;
   final ServicoDetalhe? existente;
+
+  /// Visita agendada que este registro conclui (ex.: uma visita de dia
+  /// anterior que o técnico esqueceu de concluir). Sem ela, procura a
+  /// visita agendada de hoje do cliente.
+  final ItemAgenda? visita;
 
   /// Já abre preenchido com o último serviço do cliente (botão "Atendido"
   /// da rota do dia no celular).
@@ -736,15 +742,23 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
             natureza: widget.natureza,
           )
         : null;
-    final agendado = _novo
-        ? await ref
-              .read(servicoAgendaProvider)
-              .agendadaDoCliente(_executor, widget.clienteId, DateTime.now())
-        : null;
+    final agendado = !_novo
+        ? null
+        : widget.visita ??
+              await ref
+                  .read(servicoAgendaProvider)
+                  .agendadaDoCliente(
+                    _executor,
+                    widget.clienteId,
+                    DateTime.now(),
+                  );
     if (!mounted) return;
     setState(() {
       _ultimo = ultimo;
       _agendado = agendado;
+      if (widget.visita case final v?) {
+        _data.text = formatarData(v.servico.data);
+      }
       if (agendado != null) {
         _tipoId ??= agendado.servico.tipoId;
         _piscinaId ??= agendado.servico.piscinaId;

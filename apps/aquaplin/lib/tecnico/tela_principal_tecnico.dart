@@ -91,7 +91,7 @@ class _TelaPrincipalTecnicoState extends ConsumerState<TelaPrincipalTecnico> {
 
   /// Botão "Atendido" da rota do dia: abre o registro já preenchido com o
   /// último serviço do cliente; é só conferir e salvar.
-  Future<void> _marcarAtendido(String clienteId) async {
+  Future<void> _marcarAtendido(String clienteId, {ItemAgenda? visita}) async {
     final r = await showDialog<ResultadoServico>(
       context: context,
       barrierDismissible: false,
@@ -99,6 +99,7 @@ class _TelaPrincipalTecnicoState extends ConsumerState<TelaPrincipalTecnico> {
         clienteId: clienteId,
         natureza: NaturezaServico.rotina,
         repetirUltimo: true,
+        visita: visita,
       ),
     );
     if (r == null || !mounted) return;
@@ -165,7 +166,9 @@ class _TelaPrincipalTecnicoState extends ConsumerState<TelaPrincipalTecnico> {
           children: [
             const CartaoSincronizacao(),
             const SizedBox(height: 8),
-            AgendaDeHoje(aoConcluir: _marcarAtendido),
+            AgendaDeHoje(
+              aoConcluir: (v) => _marcarAtendido(v.cliente.id, visita: v),
+            ),
             if (sessao.pode(P.despesasProprias)) ...[
               const SizedBox(height: 8),
               OutlinedButton.icon(

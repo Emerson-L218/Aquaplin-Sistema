@@ -159,7 +159,10 @@ void main() {
         unidade: 'kg',
       ),
     );
-    await ServicoEstoque(db).registrarEstoqueInicial(adm, ana, cloro, 5);
+    await ServicoEstoque(
+      db,
+      relogio: () => agora,
+    ).registrarEstoqueInicial(adm, ana, cloro, 5, data: DateTime(2026, 12));
     await agenda.gerarRotina(
       adm,
       DateTime(2026, 12),
@@ -227,6 +230,48 @@ void main() {
       DateTime(2026, 12, 15),
     );
     expect(doDia, hasLength(1));
+  });
+
+  test('aviso: visitas de dias anteriores que ficaram sem concluir', () async {
+    Future<String> marcar(String cli, int dia, {String? tec}) => agenda.agendar(
+      adm,
+      cli,
+      DadosAgendamento(
+        tipoId: limpeza,
+        dataHora: DateTime(2026, 12, dia, 9),
+        tecnicoId: tec,
+      ),
+    );
+    final v15 = await marcar(ana, 15, tec: tecnico);
+    await marcar(bruno, 17, tec: tecnico);
+    final semTecnico = await marcar(bruno, 16);
+    await marcar(ana, 18, tec: tecnico); // hoje: não é pendência
+    expect(await agenda.pendentesDeConcluir(tecnico, agora), isEmpty);
+
+    agora = DateTime(2026, 12, 18, 8);
+    var pend = await agenda.pendentesDeConcluir(tecnico, agora);
+    expect(pend.map((i) => i.servico.data.day), [15, 17]);
+
+    // Sem técnico só conta se ele marcou "Cheguei" (vira dele).
+    await agenda.checkin(tecnico, semTecnico, em: DateTime(2026, 12, 16, 9));
+    pend = await agenda.pendentesDeConcluir(tecnico, agora);
+    expect(pend.map((i) => i.servico.data.day), [15, 16, 17]);
+
+    // Concluir a visita de um dia passado tira o aviso.
+    await agenda.concluir(
+      tecnico,
+      v15,
+      DadosServico(
+        tipoId: limpeza,
+        natureza: NaturezaServico.rotina,
+        data: DateTime(2026, 12, 15, 9),
+        tecnicoId: tecnico,
+      ),
+    );
+    pend = await agenda.pendentesDeConcluir(tecnico, agora);
+    expect(pend.map((i) => i.servico.data.day), [16, 17]);
+    final outro = await criarUsuario(db, Perfil.tecnico, login: 'outro2');
+    expect(await agenda.pendentesDeConcluir(outro, agora), isEmpty);
   });
 
   test('banco da versão 0.16 ganha a agenda sem perder dados', () async {

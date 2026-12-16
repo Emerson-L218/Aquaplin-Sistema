@@ -67,7 +67,9 @@ Abra o cliente e use as abas:
   Cada dia mostra quantos serviços tem; a cor indica a situação (agendado,
   em andamento, concluído, cancelado). Filtre por técnico e situação.
   Clique no dia para ver a lista; no menu de cada serviço: *Reagendar*,
-  *Cancelar* (pede o motivo) ou *Abrir ficha*.
+  *Cancelar* (pede o motivo) ou *Abrir ficha*. Para mudar o dia de uma
+  visita, **arraste-a** com o mouse para o novo dia (a hora não muda); se
+  errar, clique em *Desfazer* na mensagem que aparece embaixo.
 - **Gerar visitas do mês**: o programa mostra a prévia das visitas de rotina
   de cada cliente (pelos dias de atendimento e pela frequência). Escolha o
   tipo de serviço, o técnico e a hora e clique em *Gerar*. Pode gerar de
@@ -138,7 +140,9 @@ produto e o período do comparativo.
    **Adicionar produto aplicado** com a quantidade. Salve.
    Na tela inicial, **Agenda de hoje** mostra as visitas marcadas: toque em
    **Cheguei** ao chegar e em **Concluir** ao terminar (o registro abre já
-   preenchido).
+   preenchido). Se ficou alguma visita de dias anteriores sem concluir,
+   aparece o aviso vermelho **Esqueceu de concluir**: toque em *Concluir* e
+   registre o que foi feito (se a visita não aconteceu, avise o escritório).
 4. Para fotos: abra o serviço na lista › **Tirar foto** ou **Da galeria**.
 5. **Aplicar produto** (sem serviço): escolha o produto e a quantidade.
 6. **Minhas despesas** (botão na tela inicial) › **Nova despesa**: toque em

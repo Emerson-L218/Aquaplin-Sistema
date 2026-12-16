@@ -150,3 +150,13 @@ saindo do estoque uma vez só, e chegada ao PC na sincronização sem duplicar;
 atualização de um banco da versão 0.16 (esquema 13 → 14) sem perder dados;
 gráfico mês a mês (competência e caixa) e resumo por categoria com
 subcategorias e comparação com o período anterior.
+
+### Versão 0.17.1: arrastar visita e aviso de visita sem concluir
+
+Testes novos: "aviso: visitas de dias anteriores que ficaram sem concluir"
+(`agenda_test.dart`), "celular avisa a visita de ontem que ficou sem
+concluir" e o arrastar/Desfazer em "agenda: gerar visitas do mês…"
+(`agenda_widget_test.dart`). Testado: arrastar muda o dia e mantém a hora,
+Desfazer devolve; o aviso mostra só as visitas do próprio técnico (ou as sem
+técnico em que ele marcou "Cheguei"), não mostra as de hoje, e concluir pelo
+aviso conclui a visita daquele dia sem criar outro serviço.
