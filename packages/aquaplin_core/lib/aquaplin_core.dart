@@ -29,6 +29,7 @@ export 'src/financeiro/calculos_financeiros.dart';
 export 'src/financeiro/catalogo_financeiro.dart';
 export 'src/financeiro/leitor_cupom.dart';
 export 'src/financeiro/leitor_extrato.dart';
+export 'src/financeiro/leitor_nfe.dart';
 export 'src/financeiro/servico_financeiro.dart';
 export 'src/financeiro/servico_fornecedores.dart';
 export 'src/ids.dart';

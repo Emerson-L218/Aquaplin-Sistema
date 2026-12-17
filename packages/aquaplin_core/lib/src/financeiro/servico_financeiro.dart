@@ -10,15 +10,21 @@ import '../ids.dart';
 import '../seguranca/permissoes.dart';
 import '../seguranca/servico_autenticacao.dart';
 import '../seguranca/servico_permissoes.dart';
+import '../estoque/servico_estoque.dart'
+    show MotivoMovimentacao, ServicoEstoque;
+import '../produtos/servico_produtos.dart';
 import '../servicos/servico_atendimentos.dart' show formatarNumeroOs;
 import 'calculos_financeiros.dart';
 import 'catalogo_financeiro.dart';
 import 'leitor_extrato.dart';
+import 'leitor_nfe.dart';
+import 'servico_fornecedores.dart';
 
 part 'servico_cartoes.dart';
 part 'servico_os_financeiro.dart';
 part 'servico_painel_financeiro.dart';
 part 'servico_extratos.dart';
+part 'servico_estoque_empresa.dart';
 
 /// Número legível do lançamento, ex.: LAN-000042.
 String formatarNumeroLancamento(int? numero) => numero == null

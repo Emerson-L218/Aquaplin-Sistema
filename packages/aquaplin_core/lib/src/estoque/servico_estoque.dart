@@ -18,6 +18,11 @@ enum MotivoMovimentacao {
   compra('COMPRA', 'Compra', entrada: true),
   reposicao('REPOSICAO', 'Reposição', entrada: true),
   ajustePositivo('AJUSTE_POSITIVO', 'Ajuste positivo', entrada: true),
+  transferenciaEmpresa(
+    'TRANSFERENCIA_EMPRESA',
+    'Vindo do estoque da AquaPlin',
+    entrada: true,
+  ),
   aplicacao('APLICACAO', 'Aplicação', entrada: false),
   perda('PERDA', 'Perda', entrada: false),
   vencido('VENCIDO', 'Produto vencido', entrada: false),
@@ -36,6 +41,7 @@ enum MotivoMovimentacao {
     estoqueInicial => 'ESTOQUE_INICIAL',
     compra => 'COMPRA',
     reposicao => 'REPOSICAO',
+    transferenciaEmpresa => 'TRANSFERENCIA',
     _ => 'AJUSTE',
   };
 }
@@ -197,7 +203,7 @@ class LinhaEstoque {
   final double estoqueInicial;
   final double comprado;
 
-  /// Reposições e ajustes positivos.
+  /// Reposições, ajustes positivos e o que veio do estoque da AquaPlin.
   final double outrasEntradas;
 
   /// Todas as saídas confirmadas (aplicações, perdas, vencidos, ajustes).
@@ -442,7 +448,10 @@ class ServicoEstoque {
           comprado: soma(dosLotes.where((l) => l.lote.origem == 'COMPRA')),
           outrasEntradas: soma(
             dosLotes.where(
-              (l) => l.lote.origem == 'REPOSICAO' || l.lote.origem == 'AJUSTE',
+              (l) =>
+                  l.lote.origem == 'REPOSICAO' ||
+                  l.lote.origem == 'AJUSTE' ||
+                  l.lote.origem == 'TRANSFERENCIA',
             ),
           ),
           saidas: _r(dasSaidas.fold(0.0, (t, s) => t + s.quantidade)),

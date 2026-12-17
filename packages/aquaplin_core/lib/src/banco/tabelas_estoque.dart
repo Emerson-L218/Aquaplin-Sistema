@@ -35,6 +35,15 @@ class Compras extends Table with ColunasPadrao {
   TextColumn get fornecedor => text().nullable()();
   RealColumn get valorTotal => real().nullable()();
   TextColumn get observacoes => text().nullable()();
+
+  /// Despesa do Financeiro desta compra, quando a AquaPlin pagou
+  /// (vinculada depois, na Entrega F6). Sem chave estrangeira para não
+  /// ligar o estoque ao Financeiro.
+  TextColumn get lancamentoId => text().nullable()();
+
+  /// Quem pagou a compra, quando já informado na tela "Compras dos
+  /// clientes": `AQUAPLIN` (vira despesa) ou `CLIENTE` (não é despesa).
+  TextColumn get pagoPor => text().nullable()();
 }
 
 /// Item de uma compra. Cada item gera um lote de estoque.

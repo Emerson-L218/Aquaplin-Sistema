@@ -1,10 +1,21 @@
 name: Testes e builds
 
+# Para economizar a cota gratuita do GitHub Actions:
+# - nos pedidos de revisão (PR) roda só o job leve de testes, em Linux;
+# - o instalador do Windows e o app do celular só são montados quando uma
+#   etapa entra na versão oficial (push na main) ou por disparo manual;
+# - mudanças só em documentos não disparam nada.
 on:
   push:
-    branches: [main, master, 'claude/**']
+    branches: [main]
+    paths-ignore: ['docs/**', '**/*.md']
   pull_request:
+    paths-ignore: ['docs/**', '**/*.md']
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   FLUTTER_VERSION: '3.50.1'
@@ -54,6 +65,7 @@ jobs:
   windows:
     name: Programa Windows + instalador
     needs: testes
+    if: github.event_name != 'pull_request'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -101,6 +113,7 @@ jobs:
   android:
     name: Aplicativo Android (técnico)
     needs: testes
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
