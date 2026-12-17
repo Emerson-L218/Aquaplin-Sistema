@@ -125,6 +125,18 @@ Abra o cliente e use as abas:
   O botão **Confirmar sugestões seguras** faz de uma vez as que só têm uma
   correspondência certa. No alto aparece o saldo do banco comparado com o
   do sistema.
+- **Estoque da AquaPlin e compras** (menu Produtos): para lançar uma
+  compra de fornecedor, clique em **Importar nota (XML)** e escolha o
+  arquivo .xml que o fornecedor manda por e-mail (ou use **Nova compra** e
+  preencha à mão). Confira o produto de cada item e a **quantidade na
+  unidade do produto** (ex.: 2 baldes de 10 kg = 20 kg; o valor é por kg).
+  Escolha se já foi paga, se é boleto ou cartão, e clique em **Lançar
+  compra**: a despesa vai para o Financeiro e os produtos para o depósito.
+  Na tabela, use os botões de cada produto para **entregar ao cliente**
+  (vai para o estoque dele), **aplicar direto numa OS** ou **ajustar**.
+  Se aparecer o aviso de **compras dos clientes**, clique em *Ver compras
+  dos clientes*, marque as que a AquaPlin pagou e clique em *A AquaPlin
+  pagou* (ou *O cliente pagou*).
 - **Gerar mensalidades do mês**: na primeira vez que abrir o Painel no mês,
   o programa pergunta se quer ver a prévia. Confira a lista e clique
   em *Gerar contas a receber*. O dia de vencimento de cada cliente fica na

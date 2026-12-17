@@ -32,7 +32,10 @@
   (a foto vai primeiro); o número da despesa e o da OS são dados pelo
   computador.
 - Extratos do banco e conciliações ficam **só no computador** (não vão
-  para o celular).
+  para o celular). O **estoque da AquaPlin** (depósito, compras de
+  fornecedor) também; produto entregue a um cliente aparece no celular no
+  estoque daquele cliente (*Vindo do estoque da AquaPlin*). Quem pagou as
+  compras dos clientes (e a despesa ligada) não vai para o celular.
 - Da **Agenda**, o celular recebe as visitas agendadas e manda de volta
   **Cheguei** (`agenda.checkin`), a saída (`agenda.checkout`) e a
   **conclusão** com os produtos aplicados (`agenda.concluir`). Cada uma

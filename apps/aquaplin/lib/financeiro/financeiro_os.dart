@@ -22,6 +22,7 @@ class SecaoFinanceiroOs extends ConsumerStatefulWidget {
 class _SecaoFinanceiroOsState extends ConsumerState<SecaoFinanceiroOs> {
   FinanceiroOs? _f;
   OpcaoOs? _os;
+  List<MovimentacaoEmpresaDetalhe> _doDeposito = const [];
 
   @override
   void initState() {
@@ -40,10 +41,17 @@ class _SecaoFinanceiroOsState extends ConsumerState<SecaoFinanceiroOs> {
         '${f.servico.numeroOs}',
       )).where((o) => o.servico.id == widget.servicoId).firstOrNull;
     }
+    // Produtos tirados do depósito para esta OS (os comprados já para ela
+    // estão na despesa da compra).
+    final deposito = (await fin.produtosDaEmpresaNaOs(
+      sessao.usuarioId,
+      widget.servicoId,
+    )).where((m) => m.mov.compraItemId == null).toList();
     if (mounted) {
       setState(() {
         _f = f;
         _os = os;
+        _doDeposito = deposito;
       });
     }
   }
@@ -110,6 +118,19 @@ class _SecaoFinanceiroOsState extends ConsumerState<SecaoFinanceiroOs> {
               'Custos indiretos, investimentos e despesas aguardando aprovação '
               'aparecem na lista, mas não entram no resultado.',
               style: TextStyle(
+                fontSize: 12,
+                color: CoresAquaplin.textoSecundario,
+              ),
+            ),
+          ),
+        if (_doDeposito.isNotEmpty)
+          Padding(
+            key: const ValueKey('os.deposito'),
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              'Do estoque da AquaPlin: ${[for (final m in _doDeposito) '${m.produto} ${formatarQuantidade(-m.mov.quantidade)} (custo ${formatarDinheiro(((m.mov.custoUnitario ?? 0) * -m.mov.quantidade).round())})'].join(' · ')}. '
+              'Esse custo já foi lançado na compra; não entra de novo no resultado.',
+              style: const TextStyle(
                 fontSize: 12,
                 color: CoresAquaplin.textoSecundario,
               ),

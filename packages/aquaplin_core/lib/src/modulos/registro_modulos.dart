@@ -127,6 +127,12 @@ const List<DescritorModulo> modulosRegistrados = [
         permissao: P.estoqueAjustar,
         situacao: SituacaoModulo.disponivel,
       ),
+      ItemMenu(
+        codigo: 'produtos.empresa',
+        rotulo: 'Estoque da AquaPlin e compras',
+        permissao: P.estoqueEmpresa,
+        situacao: SituacaoModulo.disponivel,
+      ),
     ],
   ),
   DescritorModulo(

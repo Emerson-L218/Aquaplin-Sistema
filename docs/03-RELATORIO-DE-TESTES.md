@@ -182,3 +182,26 @@ do extrato (valor, data e conta do banco; tipo coerente com entrada/saída);
 sem efeito e voltar para conferência; desfazer com motivo guardado; saldo do
 banco igual ao do sistema; atualização de um banco da versão 0.17 (esquema
 14 → 15).
+
+## Financeiro — Entrega F6 (versão 0.19.0): estoque da empresa e compras
+
+Testes novos: `packages/aquaplin_core/test/estoque_empresa_test.dart` (12) e
+o teste de tela `apps/aquaplin/test/estoque_empresa_widget_test.dart` (2).
+
+| Teste do pedido (item 15) | Onde é testado | Resultado |
+|---|---|---|
+| 9 — compra de produtos para uma OS: integração fornecedor, estoque e financeiro | `estoque_empresa_test`: "TESTE 9" (despesa de custo direto na OS, do fornecedor e do cliente da OS; produtos entram e saem do depósito para a OS sem criar saldo no estoque do cliente; rastreável pela compra; cancelar devolve tudo) | ✔ |
+
+Também testado: exemplo da Decisão 2 do pedido (20 kg comprados, 5 kg para
+o cliente: uma despesa só, 15 kg no depósito, 5 kg no estoque do cliente);
+custo médio ponderado; saldo nunca negativo; perda e ajuste com motivo;
+técnico sem acesso; compra parcelada em boletos com total diferente da soma
+(frete); cancelar compra (exige estornar o pagamento e que os produtos ainda
+estejam no depósito); leitura do XML da NF-e (chave, número, emissão,
+fornecedor, itens, total, boletos) e arquivo que não é NF-e; prévia com
+produto sugerido pelo nome e, na segunda vez, pelo histórico; fornecedor
+criado pelo CNPJ e reaproveitado; a mesma nota recusada; aplicar do
+depósito na OS sem despesa nova; compras antigas dos clientes (uma a uma,
+em lote, sem valor pede o valor, o cliente pagou, não lança duas vezes);
+quem pagou não vai para o celular; atualização de um banco da versão 0.18
+(esquema 15 → 16).

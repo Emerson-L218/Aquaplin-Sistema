@@ -1,6 +1,6 @@
 # Estrutura do banco de dados
 
-Gerado automaticamente a partir do banco real (esquema 15, versão 0.18.0) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
+Gerado automaticamente a partir do banco real (esquema 16, versão 0.19.0) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
 
 ## Regras comuns
 
@@ -9,7 +9,7 @@ Gerado automaticamente a partir do banco real (esquema 15, versão 0.18.0) com `
 - Toda alteração relevante grava a tabela `auditoria` (quem, quando, campo, valor anterior e novo).
 - Estoque é controlado por **movimentações** (entradas e saídas com lotes), nunca por alteração direta da quantidade.
 
-## Tabelas (55)
+## Tabelas (58)
 
 ### `anexos`
 
@@ -170,6 +170,21 @@ Além das colunas padrão:
 | `motivo_arquivamento` | TEXT | não |  |
 | `indice_busca` | TEXT | sim |  |
 
+### `compra_empresa_itens`
+
+Item da compra (na unidade do produto).
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `compra_id` | TEXT | sim | `compras_empresa` |
+| `produto_id` | TEXT | sim | `produtos` |
+| `quantidade` | REAL | sim |  |
+| `valor_unitario` | INTEGER | sim |  |
+| `validade` | INTEGER | não |  |
+| `descricao_nota` | TEXT | não |  |
+
 ### `compra_itens`
 
 Item de uma compra. Cada item gera um lote de estoque.
@@ -199,6 +214,24 @@ Além das colunas padrão:
 | `data` | INTEGER | sim |  |
 | `fornecedor` | TEXT | não |  |
 | `valor_total` | REAL | não |  |
+| `observacoes` | TEXT | não |  |
+| `lancamento_id` | TEXT | não |  |
+| `pago_por` | TEXT | não |  |
+
+### `compras_empresa`
+
+Compra da AquaPlin num fornecedor (pode vir do XML da NF-e). Gera a despesa no Financeiro e a entrada no estoque da empresa.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `fornecedor_id` | TEXT | não | `fornecedores` |
+| `data` | INTEGER | sim |  |
+| `numero_nota` | TEXT | não |  |
+| `chave_nfe` | TEXT | não |  |
+| `valor_total` | INTEGER | sim |  |
+| `lancamento_id` | TEXT | não | `lancamentos` |
 | `observacoes` | TEXT | não |  |
 
 ### `comprovantes_financeiros`
@@ -579,6 +612,25 @@ Além das colunas padrão:
 | `movimentacao_id` | TEXT | sim | `movimentacoes_estoque` |
 | `lote_id` | TEXT | sim | `lotes_estoque` |
 | `quantidade` | REAL | sim |  |
+
+### `movimentacoes_empresa`
+
+Movimentação do estoque da empresa (depósito da AquaPlin). O saldo é a soma das movimentações; nada é apagado.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `produto_id` | TEXT | sim | `produtos` |
+| `motivo` | TEXT | sim |  |
+| `quantidade` | REAL | sim |  |
+| `data` | INTEGER | sim |  |
+| `custo_unitario` | INTEGER | não |  |
+| `compra_item_id` | TEXT | não | `compra_empresa_itens` |
+| `cliente_id` | TEXT | não | `clientes` |
+| `servico_id` | TEXT | não | `servicos` |
+| `movimentacao_cliente_id` | TEXT | não |  |
+| `observacoes` | TEXT | não |  |
 
 ### `movimentacoes_estoque`
 
