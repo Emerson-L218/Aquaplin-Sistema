@@ -208,10 +208,17 @@ quem pagou não vai para o celular; atualização de um banco da versão 0.18
 
 ## Orçamentos — Entrega F7 (versão 0.20.0)
 
-Testes novos: `packages/aquaplin_core/test/orcamentos_test.dart` (8) e o
-teste de tela `apps/aquaplin/test/orcamentos_widget_test.dart` (2).
+Testes novos: `packages/aquaplin_core/test/orcamentos_test.dart` (13) e o
+teste de tela `apps/aquaplin/test/orcamentos_widget_test.dart` (3).
 
-Testado: número ORC-00001 sequencial; subtotal, desconto, total, custo e
+Testado: número ORC-0001 sequencial e **continuar a numeração do papel**
+(próximo número definido pelo administrador, sem repetir); piscina do
+serviço (a única do cliente entra sozinha; piscina de outro cliente é
+recusada); nome do arquivo `Orcam_0017_Ana_Castro.pdf` e mensagem pronta do
+WhatsApp; textos padrão do orçamento novo (validade 7 dias, prazo,
+condições); **modelos prontos** (salvar, mesmo nome atualiza, usar,
+excluir; técnico sem acesso); **aviso de vencendo** (só em aberto, até 3
+dias); PDF no modelo da AquaPlin (Space Grotesk, logo, assinatura); subtotal, desconto, total, custo e
 resultado previstos; vencido pela validade; regras (título, itens,
 desconto maior que o total, validade antes da data, técnico sem acesso);
 enviar, alterar antes da decisão (itens antigos não aparecem), recusar com
@@ -223,4 +230,6 @@ Financeiro da OS com o previsto × realizado, não aprova duas vezes; aprovar
 sem receita com tipo e técnico escolhidos; cancelar; orçamentos não vão
 para o celular; PDF gerado com os dados da empresa; atualização de um banco
 da versão 0.19 (esquema 16 → 17). Na tela: gerar o PDF marca como enviado,
-aprovar cria a OS e a receita, editar a quantidade recalcula, duplicar.
+aprovar cria a OS e a receita, editar a quantidade recalcula, duplicar,
+aviso de vencendo, enviar pelo WhatsApp (abre a conversa com a mensagem e
+guarda o PDF) e novo orçamento a partir de um modelo.

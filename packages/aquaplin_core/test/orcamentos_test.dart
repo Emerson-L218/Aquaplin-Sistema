@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:aquaplin_core/aquaplin_core.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
@@ -7,6 +8,10 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
 import 'nucleo_test.dart' show criarUsuario;
+
+const _fontes = '../../apps/aquaplin/assets/fontes';
+ByteData _ler(String nome) =>
+    File('$_fontes/$nome').readAsBytesSync().buffer.asByteData();
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -72,7 +77,7 @@ void main() {
   test('elaborar: número, totais, custo e resultado previstos', () async {
     final id = await orc.criar(gestor, troca(desconto: 3000));
     final d = await orc.detalhe(gestor, id);
-    expect(d.numero, 'ORC-00001');
+    expect(d.numero, 'ORC-0001');
     expect(d.situacao, SituacaoOrcamento.rascunho);
     expect(d.subtotal, 173000);
     expect(d.total, 170000);
@@ -81,8 +86,8 @@ void main() {
     expect(d.itens.map((i) => i.ordem), [1, 2, 3]);
     expect(await orc.criar(gestor, troca()), isNotEmpty);
     expect(
-      (await orc.pesquisar(gestor, texto: 'orc-00002')).single.numero,
-      'ORC-00002',
+      (await orc.pesquisar(gestor, texto: 'orc-0002')).single.numero,
+      'ORC-0002',
     );
     expect(d.vencido(DateTime(2026, 12, 26)), isTrue);
     expect(d.vencido(DateTime(2026, 12, 25)), isFalse);
@@ -148,7 +153,7 @@ void main() {
     final copia = await orc.duplicar(gestor, id);
     final c = await orc.detalhe(gestor, copia);
     expect(c.situacao, SituacaoOrcamento.rascunho);
-    expect(c.numero, 'ORC-00002');
+    expect(c.numero, 'ORC-0002');
     expect(c.total, 163000);
     expect(c.orcamento.data, DateTime(2026, 12, 10));
     expect(c.orcamento.validoAte, DateTime(2026, 12, 25));
@@ -180,7 +185,7 @@ void main() {
     expect(s.situacao, SituacaoServico.agendado.codigo);
     expect(s.natureza, NaturezaServico.extra.codigo);
     expect(s.data, DateTime(2026, 12, 15, 8));
-    expect(s.descricao, contains('ORC-00001'));
+    expect(s.descricao, contains('ORC-0001'));
     final tipo = await (db.select(
       db.tiposServico,
     )..where((t) => t.id.equals(s.tipoId))).getSingle();
@@ -275,17 +280,173 @@ void main() {
     final pdf = await gerarPdfOrcamento(
       await orc.detalhe(gestor, id),
       empresa,
-      fonte:
-          File(
-            '/opt/flutter/bin/cache/artifacts/material_fonts/Roboto-Regular.ttf',
-          ).existsSync()
-          ? File(
-              '/opt/flutter/bin/cache/artifacts/material_fonts/Roboto-Regular.ttf',
-            ).readAsBytesSync().buffer.asByteData()
+      fontes: File('$_fontes/SpaceGrotesk-Regular.ttf').existsSync()
+          ? FontesPdf(
+              normal: _ler('SpaceGrotesk-Regular.ttf'),
+              media: _ler('SpaceGrotesk-Medium.ttf'),
+              negrito: _ler('SpaceGrotesk-Bold.ttf'),
+            )
           : null,
     );
     expect(String.fromCharCodes(pdf.take(5)), '%PDF-');
     expect(pdf.length, greaterThan(1000));
+  });
+
+  test('piscina do serviço, nome do arquivo e mensagem do WhatsApp', () async {
+    final piscinas = ServicoPiscinas(db);
+    final pa = await piscinas.criar(
+      adm,
+      cliente,
+      const DadosPiscina(
+        identificacao: 'Piscina principal',
+        medidas: MedidasPiscina(
+          formato: FormatoPiscina.retangular,
+          comprimento: 8,
+          largura: 4,
+          profundidadeMinima: 0.5,
+          profundidadeMaxima: 1.5,
+        ),
+        tipo: 'Residencial',
+        material: 'Fibra de vidro',
+      ),
+    );
+    // Uma piscina só: o PDF já usa essa.
+    final id = await orc.criar(gestor, troca());
+    var d = await orc.detalhe(gestor, id);
+    expect(d.piscina?.id, pa);
+    expect(d.nomeArquivoPdf, 'Orcam_0001_Ana_Souza.pdf');
+    expect(d.diasValidade, 15);
+    final msg = mensagemWhatsAppOrcamento(
+      d,
+      const DadosEmpresa(nome: 'AquaPlin Serviços em Piscinas'),
+    );
+    expect(msg, startsWith('Olá, Ana! Segue o orçamento nº 0001'));
+    expect(msg, contains('válido até 25/12/2026'));
+
+    // Piscina de outro cliente é recusada.
+    final outro = await ServicoClientes(
+      db,
+    ).criar(adm, const DadosCliente(nome: 'Bruno', tipo: TipoCliente.avulso));
+    final pb = await piscinas.criar(
+      adm,
+      outro,
+      const DadosPiscina(
+        identificacao: 'Piscina',
+        medidas: MedidasPiscina(
+          formato: FormatoPiscina.circular,
+          diametro: 3,
+          profundidadeMinima: 1,
+          profundidadeMaxima: 1,
+        ),
+      ),
+    );
+    final base = troca();
+    await expectLater(
+      orc.criar(
+        gestor,
+        DadosOrcamento(
+          clienteId: cliente,
+          piscinaId: pb,
+          tipo: base.tipo,
+          titulo: base.titulo,
+          data: base.data,
+          itens: base.itens,
+        ),
+      ),
+      throwsA(isA<ErroRegra>()),
+    );
+    d = await orc.detalhe(gestor, id);
+    expect(d.piscina?.material, 'Fibra de vidro');
+  });
+
+  test('numeração continua a do papel e não repete', () async {
+    expect(await orc.proximoNumero(), 1);
+    await orc.definirProximoNumero(gestor, 18);
+    final id = await orc.criar(gestor, troca());
+    expect((await orc.detalhe(gestor, id)).numeroCurto, '0018');
+    expect(await orc.proximoNumero(), 19);
+    await expectLater(
+      orc.definirProximoNumero(gestor, 18),
+      throwsA(isA<ErroRegra>()),
+    );
+    await expectLater(
+      orc.definirProximoNumero(tecnico, 30),
+      throwsA(isA<AcessoNegado>()),
+    );
+  });
+
+  test('padrões do orçamento novo nos dados da empresa', () async {
+    expect((await orc.dadosEmpresa()).validadeDias, 7);
+    expect(
+      (await orc.dadosEmpresa()).prazoPadrao,
+      'A combinar após aprovação do orçamento.',
+    );
+    await orc.salvarDadosEmpresa(
+      adm,
+      const DadosEmpresa(
+        nome: 'AquaPlin',
+        whatsapp: '48999404363',
+        instagram: '@aquaplin.piscinas',
+        responsavel: 'Emerson',
+        validadeDias: 10,
+        condicoesPadrao: 'Forma de pagamento: Pix',
+      ),
+    );
+    final e = await orc.dadosEmpresa();
+    expect(e.validadeDias, 10);
+    expect(e.instagram, '@aquaplin.piscinas');
+    expect(e.responsavel, 'Emerson');
+    expect(e.condicoesPadrao, 'Forma de pagamento: Pix');
+    await expectLater(
+      orc.salvarDadosEmpresa(
+        adm,
+        const DadosEmpresa(nome: 'AquaPlin', validadeDias: 0),
+      ),
+      throwsA(isA<ErroRegra>()),
+    );
+  });
+
+  test('modelos prontos: salvar, reaproveitar e excluir', () async {
+    final id = await orc.criar(gestor, troca(desconto: 3000));
+    final m1 = await orc.salvarComoModelo(gestor, id, 'Troca de bomba');
+    // Mesmo nome (sem acento/maiúscula) atualiza o mesmo modelo.
+    final m2 = await orc.salvarComoModelo(gestor, id, 'troca de BOMBA');
+    expect(m2, m1);
+    final modelos = await orc.modelos(gestor);
+    expect(modelos, hasLength(1));
+    final m = modelos.single;
+    expect(m.nome, 'troca de BOMBA');
+    expect(m.titulo, 'Troca da bomba e do filtro');
+    expect(m.itens, hasLength(3));
+    expect(m.itens.first.custoUnitario, 85000);
+    expect(m.total, 170000);
+    expect(m.condicoesPagamento, '50% na aprovação e 50% na entrega');
+    await orc.excluirModelo(gestor, m.id);
+    expect(await orc.modelos(gestor), isEmpty);
+    await expectLater(orc.modelos(tecnico), throwsA(isA<AcessoNegado>()));
+  });
+
+  test('aviso dos orçamentos que vencem nos próximos dias', () async {
+    final base = troca();
+    Future<String> com(DateTime validade) => orc.criar(
+      gestor,
+      DadosOrcamento(
+        clienteId: cliente,
+        tipo: base.tipo,
+        titulo: base.titulo,
+        data: base.data,
+        validoAte: validade,
+        itens: base.itens,
+      ),
+    );
+    final hojeVence = await com(DateTime(2026, 12, 10));
+    final em3 = await com(DateTime(2026, 12, 13));
+    await com(DateTime(2026, 12, 14)); // longe
+    final recusado = await com(DateTime(2026, 12, 11));
+    await orc.recusar(gestor, recusado, 'Achou caro');
+    final v = await orc.vencendo(gestor);
+    expect([for (final d in v) d.orcamento.id], [hojeVence, em3]);
+    expect(v.first.diasParaVencer(hoje), 0);
   });
 
   test('banco da versão 0.19 ganha os orçamentos', () async {
@@ -296,7 +457,7 @@ void main() {
     final a = await criarUsuario(banco, Perfil.administrador, login: 'emerson');
     final cli = await ServicoClientes(banco)
         .criar(a, const DadosCliente(nome: 'Bruno', tipo: TipoCliente.fixo));
-    for (final t in ['orcamento_itens', 'orcamentos']) {
+    for (final t in ['orcamento_modelos', 'orcamento_itens', 'orcamentos']) {
       await banco.customStatement('DROP TABLE $t');
     }
     await banco.customStatement('PRAGMA user_version = 16');

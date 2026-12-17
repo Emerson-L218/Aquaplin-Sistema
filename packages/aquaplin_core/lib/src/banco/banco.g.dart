@@ -55067,6 +55067,20 @@ class $OrcamentosTable extends Orcamentos
       'REFERENCES clientes (id)',
     ),
   );
+  static const VerificationMeta _piscinaIdMeta = const VerificationMeta(
+    'piscinaId',
+  );
+  @override
+  late final GeneratedColumn<String> piscinaId = GeneratedColumn<String>(
+    'piscina_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES piscinas (id)',
+    ),
+  );
   static const VerificationMeta _dataMeta = const VerificationMeta('data');
   @override
   late final GeneratedColumn<DateTime> data = GeneratedColumn<DateTime>(
@@ -55234,6 +55248,7 @@ class $OrcamentosTable extends Orcamentos
     seqServidor,
     numero,
     clienteId,
+    piscinaId,
     data,
     validoAte,
     tipo,
@@ -55352,6 +55367,12 @@ class $OrcamentosTable extends Orcamentos
       );
     } else if (isInserting) {
       context.missing(_clienteIdMeta);
+    }
+    if (data.containsKey('piscina_id')) {
+      context.handle(
+        _piscinaIdMeta,
+        piscinaId.isAcceptableOrUnknown(data['piscina_id']!, _piscinaIdMeta),
+      );
     }
     if (data.containsKey('data')) {
       context.handle(
@@ -55515,6 +55536,10 @@ class $OrcamentosTable extends Orcamentos
         DriftSqlType.string,
         data['${effectivePrefix}cliente_id'],
       )!,
+      piscinaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}piscina_id'],
+      ),
       data: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}data'],
@@ -55606,6 +55631,9 @@ class OrcamentoRow extends DataClass implements Insertable<OrcamentoRow> {
   /// Número legível (ORC-00012). Dado pelo PC.
   final int? numero;
   final String clienteId;
+
+  /// Piscina do serviço (sai em "Local do serviço" no PDF).
+  final String? piscinaId;
   final DateTime data;
 
   /// Até quando o preço vale.
@@ -55644,6 +55672,7 @@ class OrcamentoRow extends DataClass implements Insertable<OrcamentoRow> {
     this.seqServidor,
     this.numero,
     required this.clienteId,
+    this.piscinaId,
     required this.data,
     this.validoAte,
     required this.tipo,
@@ -55688,6 +55717,9 @@ class OrcamentoRow extends DataClass implements Insertable<OrcamentoRow> {
       map['numero'] = Variable<int>(numero);
     }
     map['cliente_id'] = Variable<String>(clienteId);
+    if (!nullToAbsent || piscinaId != null) {
+      map['piscina_id'] = Variable<String>(piscinaId);
+    }
     map['data'] = Variable<DateTime>(data);
     if (!nullToAbsent || validoAte != null) {
       map['valido_ate'] = Variable<DateTime>(validoAte);
@@ -55751,6 +55783,9 @@ class OrcamentoRow extends DataClass implements Insertable<OrcamentoRow> {
           ? const Value.absent()
           : Value(numero),
       clienteId: Value(clienteId),
+      piscinaId: piscinaId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(piscinaId),
       data: Value(data),
       validoAte: validoAte == null && nullToAbsent
           ? const Value.absent()
@@ -55806,6 +55841,7 @@ class OrcamentoRow extends DataClass implements Insertable<OrcamentoRow> {
       seqServidor: serializer.fromJson<int?>(json['seqServidor']),
       numero: serializer.fromJson<int?>(json['numero']),
       clienteId: serializer.fromJson<String>(json['clienteId']),
+      piscinaId: serializer.fromJson<String?>(json['piscinaId']),
       data: serializer.fromJson<DateTime>(json['data']),
       validoAte: serializer.fromJson<DateTime?>(json['validoAte']),
       tipo: serializer.fromJson<String>(json['tipo']),
@@ -55840,6 +55876,7 @@ class OrcamentoRow extends DataClass implements Insertable<OrcamentoRow> {
       'seqServidor': serializer.toJson<int?>(seqServidor),
       'numero': serializer.toJson<int?>(numero),
       'clienteId': serializer.toJson<String>(clienteId),
+      'piscinaId': serializer.toJson<String?>(piscinaId),
       'data': serializer.toJson<DateTime>(data),
       'validoAte': serializer.toJson<DateTime?>(validoAte),
       'tipo': serializer.toJson<String>(tipo),
@@ -55870,6 +55907,7 @@ class OrcamentoRow extends DataClass implements Insertable<OrcamentoRow> {
     Value<int?> seqServidor = const Value.absent(),
     Value<int?> numero = const Value.absent(),
     String? clienteId,
+    Value<String?> piscinaId = const Value.absent(),
     DateTime? data,
     Value<DateTime?> validoAte = const Value.absent(),
     String? tipo,
@@ -55901,6 +55939,7 @@ class OrcamentoRow extends DataClass implements Insertable<OrcamentoRow> {
     seqServidor: seqServidor.present ? seqServidor.value : this.seqServidor,
     numero: numero.present ? numero.value : this.numero,
     clienteId: clienteId ?? this.clienteId,
+    piscinaId: piscinaId.present ? piscinaId.value : this.piscinaId,
     data: data ?? this.data,
     validoAte: validoAte.present ? validoAte.value : this.validoAte,
     tipo: tipo ?? this.tipo,
@@ -55946,6 +55985,7 @@ class OrcamentoRow extends DataClass implements Insertable<OrcamentoRow> {
           : this.seqServidor,
       numero: data.numero.present ? data.numero.value : this.numero,
       clienteId: data.clienteId.present ? data.clienteId.value : this.clienteId,
+      piscinaId: data.piscinaId.present ? data.piscinaId.value : this.piscinaId,
       data: data.data.present ? data.data.value : this.data,
       validoAte: data.validoAte.present ? data.validoAte.value : this.validoAte,
       tipo: data.tipo.present ? data.tipo.value : this.tipo,
@@ -55990,6 +56030,7 @@ class OrcamentoRow extends DataClass implements Insertable<OrcamentoRow> {
           ..write('seqServidor: $seqServidor, ')
           ..write('numero: $numero, ')
           ..write('clienteId: $clienteId, ')
+          ..write('piscinaId: $piscinaId, ')
           ..write('data: $data, ')
           ..write('validoAte: $validoAte, ')
           ..write('tipo: $tipo, ')
@@ -56022,6 +56063,7 @@ class OrcamentoRow extends DataClass implements Insertable<OrcamentoRow> {
     seqServidor,
     numero,
     clienteId,
+    piscinaId,
     data,
     validoAte,
     tipo,
@@ -56053,6 +56095,7 @@ class OrcamentoRow extends DataClass implements Insertable<OrcamentoRow> {
           other.seqServidor == this.seqServidor &&
           other.numero == this.numero &&
           other.clienteId == this.clienteId &&
+          other.piscinaId == this.piscinaId &&
           other.data == this.data &&
           other.validoAte == this.validoAte &&
           other.tipo == this.tipo &&
@@ -56082,6 +56125,7 @@ class OrcamentosCompanion extends UpdateCompanion<OrcamentoRow> {
   final Value<int?> seqServidor;
   final Value<int?> numero;
   final Value<String> clienteId;
+  final Value<String?> piscinaId;
   final Value<DateTime> data;
   final Value<DateTime?> validoAte;
   final Value<String> tipo;
@@ -56110,6 +56154,7 @@ class OrcamentosCompanion extends UpdateCompanion<OrcamentoRow> {
     this.seqServidor = const Value.absent(),
     this.numero = const Value.absent(),
     this.clienteId = const Value.absent(),
+    this.piscinaId = const Value.absent(),
     this.data = const Value.absent(),
     this.validoAte = const Value.absent(),
     this.tipo = const Value.absent(),
@@ -56139,6 +56184,7 @@ class OrcamentosCompanion extends UpdateCompanion<OrcamentoRow> {
     this.seqServidor = const Value.absent(),
     this.numero = const Value.absent(),
     required String clienteId,
+    this.piscinaId = const Value.absent(),
     required DateTime data,
     this.validoAte = const Value.absent(),
     required String tipo,
@@ -56174,6 +56220,7 @@ class OrcamentosCompanion extends UpdateCompanion<OrcamentoRow> {
     Expression<int>? seqServidor,
     Expression<int>? numero,
     Expression<String>? clienteId,
+    Expression<String>? piscinaId,
     Expression<DateTime>? data,
     Expression<DateTime>? validoAte,
     Expression<String>? tipo,
@@ -56203,6 +56250,7 @@ class OrcamentosCompanion extends UpdateCompanion<OrcamentoRow> {
       if (seqServidor != null) 'seq_servidor': seqServidor,
       if (numero != null) 'numero': numero,
       if (clienteId != null) 'cliente_id': clienteId,
+      if (piscinaId != null) 'piscina_id': piscinaId,
       if (data != null) 'data': data,
       if (validoAte != null) 'valido_ate': validoAte,
       if (tipo != null) 'tipo': tipo,
@@ -56234,6 +56282,7 @@ class OrcamentosCompanion extends UpdateCompanion<OrcamentoRow> {
     Value<int?>? seqServidor,
     Value<int?>? numero,
     Value<String>? clienteId,
+    Value<String?>? piscinaId,
     Value<DateTime>? data,
     Value<DateTime?>? validoAte,
     Value<String>? tipo,
@@ -56263,6 +56312,7 @@ class OrcamentosCompanion extends UpdateCompanion<OrcamentoRow> {
       seqServidor: seqServidor ?? this.seqServidor,
       numero: numero ?? this.numero,
       clienteId: clienteId ?? this.clienteId,
+      piscinaId: piscinaId ?? this.piscinaId,
       data: data ?? this.data,
       validoAte: validoAte ?? this.validoAte,
       tipo: tipo ?? this.tipo,
@@ -56319,6 +56369,9 @@ class OrcamentosCompanion extends UpdateCompanion<OrcamentoRow> {
     }
     if (clienteId.present) {
       map['cliente_id'] = Variable<String>(clienteId.value);
+    }
+    if (piscinaId.present) {
+      map['piscina_id'] = Variable<String>(piscinaId.value);
     }
     if (data.present) {
       map['data'] = Variable<DateTime>(data.value);
@@ -56383,6 +56436,7 @@ class OrcamentosCompanion extends UpdateCompanion<OrcamentoRow> {
           ..write('seqServidor: $seqServidor, ')
           ..write('numero: $numero, ')
           ..write('clienteId: $clienteId, ')
+          ..write('piscinaId: $piscinaId, ')
           ..write('data: $data, ')
           ..write('validoAte: $validoAte, ')
           ..write('tipo: $tipo, ')
@@ -57525,6 +57579,1064 @@ class OrcamentoItensCompanion extends UpdateCompanion<OrcamentoItemRow> {
   }
 }
 
+class $OrcamentoModelosTable extends OrcamentoModelos
+    with TableInfo<$OrcamentoModelosTable, OrcamentoModeloRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OrcamentoModelosTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 36,
+      maxTextLength: 36,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _criadoEmMeta = const VerificationMeta(
+    'criadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> criadoEm = GeneratedColumn<DateTime>(
+    'criado_em',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _criadoPorMeta = const VerificationMeta(
+    'criadoPor',
+  );
+  @override
+  late final GeneratedColumn<String> criadoPor = GeneratedColumn<String>(
+    'criado_por',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _atualizadoEmMeta = const VerificationMeta(
+    'atualizadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> atualizadoEm = GeneratedColumn<DateTime>(
+    'atualizado_em',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _atualizadoPorMeta = const VerificationMeta(
+    'atualizadoPor',
+  );
+  @override
+  late final GeneratedColumn<String> atualizadoPor = GeneratedColumn<String>(
+    'atualizado_por',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _arquivadoEmMeta = const VerificationMeta(
+    'arquivadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> arquivadoEm = GeneratedColumn<DateTime>(
+    'arquivado_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _excluidoEmMeta = const VerificationMeta(
+    'excluidoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> excluidoEm = GeneratedColumn<DateTime>(
+    'excluido_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _versaoMeta = const VerificationMeta('versao');
+  @override
+  late final GeneratedColumn<int> versao = GeneratedColumn<int>(
+    'versao',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _dispositivoOrigemMeta = const VerificationMeta(
+    'dispositivoOrigem',
+  );
+  @override
+  late final GeneratedColumn<String> dispositivoOrigem =
+      GeneratedColumn<String>(
+        'dispositivo_origem',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _seqServidorMeta = const VerificationMeta(
+    'seqServidor',
+  );
+  @override
+  late final GeneratedColumn<int> seqServidor = GeneratedColumn<int>(
+    'seq_servidor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nomeMeta = const VerificationMeta('nome');
+  @override
+  late final GeneratedColumn<String> nome = GeneratedColumn<String>(
+    'nome',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _tipoMeta = const VerificationMeta('tipo');
+  @override
+  late final GeneratedColumn<String> tipo = GeneratedColumn<String>(
+    'tipo',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _tituloMeta = const VerificationMeta('titulo');
+  @override
+  late final GeneratedColumn<String> titulo = GeneratedColumn<String>(
+    'titulo',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _itensMeta = const VerificationMeta('itens');
+  @override
+  late final GeneratedColumn<String> itens = GeneratedColumn<String>(
+    'itens',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _descontoMeta = const VerificationMeta(
+    'desconto',
+  );
+  @override
+  late final GeneratedColumn<int> desconto = GeneratedColumn<int>(
+    'desconto',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _condicoesPagamentoMeta =
+      const VerificationMeta('condicoesPagamento');
+  @override
+  late final GeneratedColumn<String> condicoesPagamento =
+      GeneratedColumn<String>(
+        'condicoes_pagamento',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _prazoExecucaoMeta = const VerificationMeta(
+    'prazoExecucao',
+  );
+  @override
+  late final GeneratedColumn<String> prazoExecucao = GeneratedColumn<String>(
+    'prazo_execucao',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _observacoesMeta = const VerificationMeta(
+    'observacoes',
+  );
+  @override
+  late final GeneratedColumn<String> observacoes = GeneratedColumn<String>(
+    'observacoes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    criadoEm,
+    criadoPor,
+    atualizadoEm,
+    atualizadoPor,
+    arquivadoEm,
+    excluidoEm,
+    versao,
+    dispositivoOrigem,
+    seqServidor,
+    nome,
+    tipo,
+    titulo,
+    itens,
+    desconto,
+    condicoesPagamento,
+    prazoExecucao,
+    observacoes,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'orcamento_modelos';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OrcamentoModeloRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('criado_em')) {
+      context.handle(
+        _criadoEmMeta,
+        criadoEm.isAcceptableOrUnknown(data['criado_em']!, _criadoEmMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_criadoEmMeta);
+    }
+    if (data.containsKey('criado_por')) {
+      context.handle(
+        _criadoPorMeta,
+        criadoPor.isAcceptableOrUnknown(data['criado_por']!, _criadoPorMeta),
+      );
+    }
+    if (data.containsKey('atualizado_em')) {
+      context.handle(
+        _atualizadoEmMeta,
+        atualizadoEm.isAcceptableOrUnknown(
+          data['atualizado_em']!,
+          _atualizadoEmMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_atualizadoEmMeta);
+    }
+    if (data.containsKey('atualizado_por')) {
+      context.handle(
+        _atualizadoPorMeta,
+        atualizadoPor.isAcceptableOrUnknown(
+          data['atualizado_por']!,
+          _atualizadoPorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('arquivado_em')) {
+      context.handle(
+        _arquivadoEmMeta,
+        arquivadoEm.isAcceptableOrUnknown(
+          data['arquivado_em']!,
+          _arquivadoEmMeta,
+        ),
+      );
+    }
+    if (data.containsKey('excluido_em')) {
+      context.handle(
+        _excluidoEmMeta,
+        excluidoEm.isAcceptableOrUnknown(data['excluido_em']!, _excluidoEmMeta),
+      );
+    }
+    if (data.containsKey('versao')) {
+      context.handle(
+        _versaoMeta,
+        versao.isAcceptableOrUnknown(data['versao']!, _versaoMeta),
+      );
+    }
+    if (data.containsKey('dispositivo_origem')) {
+      context.handle(
+        _dispositivoOrigemMeta,
+        dispositivoOrigem.isAcceptableOrUnknown(
+          data['dispositivo_origem']!,
+          _dispositivoOrigemMeta,
+        ),
+      );
+    }
+    if (data.containsKey('seq_servidor')) {
+      context.handle(
+        _seqServidorMeta,
+        seqServidor.isAcceptableOrUnknown(
+          data['seq_servidor']!,
+          _seqServidorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('nome')) {
+      context.handle(
+        _nomeMeta,
+        nome.isAcceptableOrUnknown(data['nome']!, _nomeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nomeMeta);
+    }
+    if (data.containsKey('tipo')) {
+      context.handle(
+        _tipoMeta,
+        tipo.isAcceptableOrUnknown(data['tipo']!, _tipoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tipoMeta);
+    }
+    if (data.containsKey('titulo')) {
+      context.handle(
+        _tituloMeta,
+        titulo.isAcceptableOrUnknown(data['titulo']!, _tituloMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tituloMeta);
+    }
+    if (data.containsKey('itens')) {
+      context.handle(
+        _itensMeta,
+        itens.isAcceptableOrUnknown(data['itens']!, _itensMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_itensMeta);
+    }
+    if (data.containsKey('desconto')) {
+      context.handle(
+        _descontoMeta,
+        desconto.isAcceptableOrUnknown(data['desconto']!, _descontoMeta),
+      );
+    }
+    if (data.containsKey('condicoes_pagamento')) {
+      context.handle(
+        _condicoesPagamentoMeta,
+        condicoesPagamento.isAcceptableOrUnknown(
+          data['condicoes_pagamento']!,
+          _condicoesPagamentoMeta,
+        ),
+      );
+    }
+    if (data.containsKey('prazo_execucao')) {
+      context.handle(
+        _prazoExecucaoMeta,
+        prazoExecucao.isAcceptableOrUnknown(
+          data['prazo_execucao']!,
+          _prazoExecucaoMeta,
+        ),
+      );
+    }
+    if (data.containsKey('observacoes')) {
+      context.handle(
+        _observacoesMeta,
+        observacoes.isAcceptableOrUnknown(
+          data['observacoes']!,
+          _observacoesMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  OrcamentoModeloRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OrcamentoModeloRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      criadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}criado_em'],
+      )!,
+      criadoPor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}criado_por'],
+      ),
+      atualizadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}atualizado_em'],
+      )!,
+      atualizadoPor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}atualizado_por'],
+      ),
+      arquivadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}arquivado_em'],
+      ),
+      excluidoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}excluido_em'],
+      ),
+      versao: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}versao'],
+      )!,
+      dispositivoOrigem: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dispositivo_origem'],
+      ),
+      seqServidor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seq_servidor'],
+      ),
+      nome: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nome'],
+      )!,
+      tipo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tipo'],
+      )!,
+      titulo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}titulo'],
+      )!,
+      itens: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}itens'],
+      )!,
+      desconto: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}desconto'],
+      )!,
+      condicoesPagamento: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}condicoes_pagamento'],
+      ),
+      prazoExecucao: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}prazo_execucao'],
+      ),
+      observacoes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}observacoes'],
+      ),
+    );
+  }
+
+  @override
+  $OrcamentoModelosTable createAlias(String alias) {
+    return $OrcamentoModelosTable(attachedDatabase, alias);
+  }
+}
+
+class OrcamentoModeloRow extends DataClass
+    implements Insertable<OrcamentoModeloRow> {
+  /// Identificador universal (UUID v7) gerado onde o registro nasce.
+  final String id;
+  final DateTime criadoEm;
+  final String? criadoPor;
+  final DateTime atualizadoEm;
+  final String? atualizadoPor;
+
+  /// Registro arquivado continua existindo e pode ser restaurado.
+  final DateTime? arquivadoEm;
+
+  /// Exclusão lógica (lápide) — usada pela sincronização e auditoria.
+  final DateTime? excluidoEm;
+
+  /// Incrementada a cada alteração; base da detecção de conflitos.
+  final int versao;
+
+  /// Dispositivo onde o registro foi criado.
+  final String? dispositivoOrigem;
+
+  /// Ordem de gravação no banco central (preenchida pelo PC).
+  final int? seqServidor;
+  final String nome;
+  final String tipo;
+  final String titulo;
+  final String itens;
+  final int desconto;
+  final String? condicoesPagamento;
+  final String? prazoExecucao;
+  final String? observacoes;
+  const OrcamentoModeloRow({
+    required this.id,
+    required this.criadoEm,
+    this.criadoPor,
+    required this.atualizadoEm,
+    this.atualizadoPor,
+    this.arquivadoEm,
+    this.excluidoEm,
+    required this.versao,
+    this.dispositivoOrigem,
+    this.seqServidor,
+    required this.nome,
+    required this.tipo,
+    required this.titulo,
+    required this.itens,
+    required this.desconto,
+    this.condicoesPagamento,
+    this.prazoExecucao,
+    this.observacoes,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['criado_em'] = Variable<DateTime>(criadoEm);
+    if (!nullToAbsent || criadoPor != null) {
+      map['criado_por'] = Variable<String>(criadoPor);
+    }
+    map['atualizado_em'] = Variable<DateTime>(atualizadoEm);
+    if (!nullToAbsent || atualizadoPor != null) {
+      map['atualizado_por'] = Variable<String>(atualizadoPor);
+    }
+    if (!nullToAbsent || arquivadoEm != null) {
+      map['arquivado_em'] = Variable<DateTime>(arquivadoEm);
+    }
+    if (!nullToAbsent || excluidoEm != null) {
+      map['excluido_em'] = Variable<DateTime>(excluidoEm);
+    }
+    map['versao'] = Variable<int>(versao);
+    if (!nullToAbsent || dispositivoOrigem != null) {
+      map['dispositivo_origem'] = Variable<String>(dispositivoOrigem);
+    }
+    if (!nullToAbsent || seqServidor != null) {
+      map['seq_servidor'] = Variable<int>(seqServidor);
+    }
+    map['nome'] = Variable<String>(nome);
+    map['tipo'] = Variable<String>(tipo);
+    map['titulo'] = Variable<String>(titulo);
+    map['itens'] = Variable<String>(itens);
+    map['desconto'] = Variable<int>(desconto);
+    if (!nullToAbsent || condicoesPagamento != null) {
+      map['condicoes_pagamento'] = Variable<String>(condicoesPagamento);
+    }
+    if (!nullToAbsent || prazoExecucao != null) {
+      map['prazo_execucao'] = Variable<String>(prazoExecucao);
+    }
+    if (!nullToAbsent || observacoes != null) {
+      map['observacoes'] = Variable<String>(observacoes);
+    }
+    return map;
+  }
+
+  OrcamentoModelosCompanion toCompanion(bool nullToAbsent) {
+    return OrcamentoModelosCompanion(
+      id: Value(id),
+      criadoEm: Value(criadoEm),
+      criadoPor: criadoPor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(criadoPor),
+      atualizadoEm: Value(atualizadoEm),
+      atualizadoPor: atualizadoPor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(atualizadoPor),
+      arquivadoEm: arquivadoEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(arquivadoEm),
+      excluidoEm: excluidoEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(excluidoEm),
+      versao: Value(versao),
+      dispositivoOrigem: dispositivoOrigem == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dispositivoOrigem),
+      seqServidor: seqServidor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(seqServidor),
+      nome: Value(nome),
+      tipo: Value(tipo),
+      titulo: Value(titulo),
+      itens: Value(itens),
+      desconto: Value(desconto),
+      condicoesPagamento: condicoesPagamento == null && nullToAbsent
+          ? const Value.absent()
+          : Value(condicoesPagamento),
+      prazoExecucao: prazoExecucao == null && nullToAbsent
+          ? const Value.absent()
+          : Value(prazoExecucao),
+      observacoes: observacoes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(observacoes),
+    );
+  }
+
+  factory OrcamentoModeloRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OrcamentoModeloRow(
+      id: serializer.fromJson<String>(json['id']),
+      criadoEm: serializer.fromJson<DateTime>(json['criadoEm']),
+      criadoPor: serializer.fromJson<String?>(json['criadoPor']),
+      atualizadoEm: serializer.fromJson<DateTime>(json['atualizadoEm']),
+      atualizadoPor: serializer.fromJson<String?>(json['atualizadoPor']),
+      arquivadoEm: serializer.fromJson<DateTime?>(json['arquivadoEm']),
+      excluidoEm: serializer.fromJson<DateTime?>(json['excluidoEm']),
+      versao: serializer.fromJson<int>(json['versao']),
+      dispositivoOrigem: serializer.fromJson<String?>(
+        json['dispositivoOrigem'],
+      ),
+      seqServidor: serializer.fromJson<int?>(json['seqServidor']),
+      nome: serializer.fromJson<String>(json['nome']),
+      tipo: serializer.fromJson<String>(json['tipo']),
+      titulo: serializer.fromJson<String>(json['titulo']),
+      itens: serializer.fromJson<String>(json['itens']),
+      desconto: serializer.fromJson<int>(json['desconto']),
+      condicoesPagamento: serializer.fromJson<String?>(
+        json['condicoesPagamento'],
+      ),
+      prazoExecucao: serializer.fromJson<String?>(json['prazoExecucao']),
+      observacoes: serializer.fromJson<String?>(json['observacoes']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'criadoEm': serializer.toJson<DateTime>(criadoEm),
+      'criadoPor': serializer.toJson<String?>(criadoPor),
+      'atualizadoEm': serializer.toJson<DateTime>(atualizadoEm),
+      'atualizadoPor': serializer.toJson<String?>(atualizadoPor),
+      'arquivadoEm': serializer.toJson<DateTime?>(arquivadoEm),
+      'excluidoEm': serializer.toJson<DateTime?>(excluidoEm),
+      'versao': serializer.toJson<int>(versao),
+      'dispositivoOrigem': serializer.toJson<String?>(dispositivoOrigem),
+      'seqServidor': serializer.toJson<int?>(seqServidor),
+      'nome': serializer.toJson<String>(nome),
+      'tipo': serializer.toJson<String>(tipo),
+      'titulo': serializer.toJson<String>(titulo),
+      'itens': serializer.toJson<String>(itens),
+      'desconto': serializer.toJson<int>(desconto),
+      'condicoesPagamento': serializer.toJson<String?>(condicoesPagamento),
+      'prazoExecucao': serializer.toJson<String?>(prazoExecucao),
+      'observacoes': serializer.toJson<String?>(observacoes),
+    };
+  }
+
+  OrcamentoModeloRow copyWith({
+    String? id,
+    DateTime? criadoEm,
+    Value<String?> criadoPor = const Value.absent(),
+    DateTime? atualizadoEm,
+    Value<String?> atualizadoPor = const Value.absent(),
+    Value<DateTime?> arquivadoEm = const Value.absent(),
+    Value<DateTime?> excluidoEm = const Value.absent(),
+    int? versao,
+    Value<String?> dispositivoOrigem = const Value.absent(),
+    Value<int?> seqServidor = const Value.absent(),
+    String? nome,
+    String? tipo,
+    String? titulo,
+    String? itens,
+    int? desconto,
+    Value<String?> condicoesPagamento = const Value.absent(),
+    Value<String?> prazoExecucao = const Value.absent(),
+    Value<String?> observacoes = const Value.absent(),
+  }) => OrcamentoModeloRow(
+    id: id ?? this.id,
+    criadoEm: criadoEm ?? this.criadoEm,
+    criadoPor: criadoPor.present ? criadoPor.value : this.criadoPor,
+    atualizadoEm: atualizadoEm ?? this.atualizadoEm,
+    atualizadoPor: atualizadoPor.present
+        ? atualizadoPor.value
+        : this.atualizadoPor,
+    arquivadoEm: arquivadoEm.present ? arquivadoEm.value : this.arquivadoEm,
+    excluidoEm: excluidoEm.present ? excluidoEm.value : this.excluidoEm,
+    versao: versao ?? this.versao,
+    dispositivoOrigem: dispositivoOrigem.present
+        ? dispositivoOrigem.value
+        : this.dispositivoOrigem,
+    seqServidor: seqServidor.present ? seqServidor.value : this.seqServidor,
+    nome: nome ?? this.nome,
+    tipo: tipo ?? this.tipo,
+    titulo: titulo ?? this.titulo,
+    itens: itens ?? this.itens,
+    desconto: desconto ?? this.desconto,
+    condicoesPagamento: condicoesPagamento.present
+        ? condicoesPagamento.value
+        : this.condicoesPagamento,
+    prazoExecucao: prazoExecucao.present
+        ? prazoExecucao.value
+        : this.prazoExecucao,
+    observacoes: observacoes.present ? observacoes.value : this.observacoes,
+  );
+  OrcamentoModeloRow copyWithCompanion(OrcamentoModelosCompanion data) {
+    return OrcamentoModeloRow(
+      id: data.id.present ? data.id.value : this.id,
+      criadoEm: data.criadoEm.present ? data.criadoEm.value : this.criadoEm,
+      criadoPor: data.criadoPor.present ? data.criadoPor.value : this.criadoPor,
+      atualizadoEm: data.atualizadoEm.present
+          ? data.atualizadoEm.value
+          : this.atualizadoEm,
+      atualizadoPor: data.atualizadoPor.present
+          ? data.atualizadoPor.value
+          : this.atualizadoPor,
+      arquivadoEm: data.arquivadoEm.present
+          ? data.arquivadoEm.value
+          : this.arquivadoEm,
+      excluidoEm: data.excluidoEm.present
+          ? data.excluidoEm.value
+          : this.excluidoEm,
+      versao: data.versao.present ? data.versao.value : this.versao,
+      dispositivoOrigem: data.dispositivoOrigem.present
+          ? data.dispositivoOrigem.value
+          : this.dispositivoOrigem,
+      seqServidor: data.seqServidor.present
+          ? data.seqServidor.value
+          : this.seqServidor,
+      nome: data.nome.present ? data.nome.value : this.nome,
+      tipo: data.tipo.present ? data.tipo.value : this.tipo,
+      titulo: data.titulo.present ? data.titulo.value : this.titulo,
+      itens: data.itens.present ? data.itens.value : this.itens,
+      desconto: data.desconto.present ? data.desconto.value : this.desconto,
+      condicoesPagamento: data.condicoesPagamento.present
+          ? data.condicoesPagamento.value
+          : this.condicoesPagamento,
+      prazoExecucao: data.prazoExecucao.present
+          ? data.prazoExecucao.value
+          : this.prazoExecucao,
+      observacoes: data.observacoes.present
+          ? data.observacoes.value
+          : this.observacoes,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OrcamentoModeloRow(')
+          ..write('id: $id, ')
+          ..write('criadoEm: $criadoEm, ')
+          ..write('criadoPor: $criadoPor, ')
+          ..write('atualizadoEm: $atualizadoEm, ')
+          ..write('atualizadoPor: $atualizadoPor, ')
+          ..write('arquivadoEm: $arquivadoEm, ')
+          ..write('excluidoEm: $excluidoEm, ')
+          ..write('versao: $versao, ')
+          ..write('dispositivoOrigem: $dispositivoOrigem, ')
+          ..write('seqServidor: $seqServidor, ')
+          ..write('nome: $nome, ')
+          ..write('tipo: $tipo, ')
+          ..write('titulo: $titulo, ')
+          ..write('itens: $itens, ')
+          ..write('desconto: $desconto, ')
+          ..write('condicoesPagamento: $condicoesPagamento, ')
+          ..write('prazoExecucao: $prazoExecucao, ')
+          ..write('observacoes: $observacoes')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    criadoEm,
+    criadoPor,
+    atualizadoEm,
+    atualizadoPor,
+    arquivadoEm,
+    excluidoEm,
+    versao,
+    dispositivoOrigem,
+    seqServidor,
+    nome,
+    tipo,
+    titulo,
+    itens,
+    desconto,
+    condicoesPagamento,
+    prazoExecucao,
+    observacoes,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OrcamentoModeloRow &&
+          other.id == this.id &&
+          other.criadoEm == this.criadoEm &&
+          other.criadoPor == this.criadoPor &&
+          other.atualizadoEm == this.atualizadoEm &&
+          other.atualizadoPor == this.atualizadoPor &&
+          other.arquivadoEm == this.arquivadoEm &&
+          other.excluidoEm == this.excluidoEm &&
+          other.versao == this.versao &&
+          other.dispositivoOrigem == this.dispositivoOrigem &&
+          other.seqServidor == this.seqServidor &&
+          other.nome == this.nome &&
+          other.tipo == this.tipo &&
+          other.titulo == this.titulo &&
+          other.itens == this.itens &&
+          other.desconto == this.desconto &&
+          other.condicoesPagamento == this.condicoesPagamento &&
+          other.prazoExecucao == this.prazoExecucao &&
+          other.observacoes == this.observacoes);
+}
+
+class OrcamentoModelosCompanion extends UpdateCompanion<OrcamentoModeloRow> {
+  final Value<String> id;
+  final Value<DateTime> criadoEm;
+  final Value<String?> criadoPor;
+  final Value<DateTime> atualizadoEm;
+  final Value<String?> atualizadoPor;
+  final Value<DateTime?> arquivadoEm;
+  final Value<DateTime?> excluidoEm;
+  final Value<int> versao;
+  final Value<String?> dispositivoOrigem;
+  final Value<int?> seqServidor;
+  final Value<String> nome;
+  final Value<String> tipo;
+  final Value<String> titulo;
+  final Value<String> itens;
+  final Value<int> desconto;
+  final Value<String?> condicoesPagamento;
+  final Value<String?> prazoExecucao;
+  final Value<String?> observacoes;
+  final Value<int> rowid;
+  const OrcamentoModelosCompanion({
+    this.id = const Value.absent(),
+    this.criadoEm = const Value.absent(),
+    this.criadoPor = const Value.absent(),
+    this.atualizadoEm = const Value.absent(),
+    this.atualizadoPor = const Value.absent(),
+    this.arquivadoEm = const Value.absent(),
+    this.excluidoEm = const Value.absent(),
+    this.versao = const Value.absent(),
+    this.dispositivoOrigem = const Value.absent(),
+    this.seqServidor = const Value.absent(),
+    this.nome = const Value.absent(),
+    this.tipo = const Value.absent(),
+    this.titulo = const Value.absent(),
+    this.itens = const Value.absent(),
+    this.desconto = const Value.absent(),
+    this.condicoesPagamento = const Value.absent(),
+    this.prazoExecucao = const Value.absent(),
+    this.observacoes = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OrcamentoModelosCompanion.insert({
+    required String id,
+    required DateTime criadoEm,
+    this.criadoPor = const Value.absent(),
+    required DateTime atualizadoEm,
+    this.atualizadoPor = const Value.absent(),
+    this.arquivadoEm = const Value.absent(),
+    this.excluidoEm = const Value.absent(),
+    this.versao = const Value.absent(),
+    this.dispositivoOrigem = const Value.absent(),
+    this.seqServidor = const Value.absent(),
+    required String nome,
+    required String tipo,
+    required String titulo,
+    required String itens,
+    this.desconto = const Value.absent(),
+    this.condicoesPagamento = const Value.absent(),
+    this.prazoExecucao = const Value.absent(),
+    this.observacoes = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       criadoEm = Value(criadoEm),
+       atualizadoEm = Value(atualizadoEm),
+       nome = Value(nome),
+       tipo = Value(tipo),
+       titulo = Value(titulo),
+       itens = Value(itens);
+  static Insertable<OrcamentoModeloRow> custom({
+    Expression<String>? id,
+    Expression<DateTime>? criadoEm,
+    Expression<String>? criadoPor,
+    Expression<DateTime>? atualizadoEm,
+    Expression<String>? atualizadoPor,
+    Expression<DateTime>? arquivadoEm,
+    Expression<DateTime>? excluidoEm,
+    Expression<int>? versao,
+    Expression<String>? dispositivoOrigem,
+    Expression<int>? seqServidor,
+    Expression<String>? nome,
+    Expression<String>? tipo,
+    Expression<String>? titulo,
+    Expression<String>? itens,
+    Expression<int>? desconto,
+    Expression<String>? condicoesPagamento,
+    Expression<String>? prazoExecucao,
+    Expression<String>? observacoes,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (criadoEm != null) 'criado_em': criadoEm,
+      if (criadoPor != null) 'criado_por': criadoPor,
+      if (atualizadoEm != null) 'atualizado_em': atualizadoEm,
+      if (atualizadoPor != null) 'atualizado_por': atualizadoPor,
+      if (arquivadoEm != null) 'arquivado_em': arquivadoEm,
+      if (excluidoEm != null) 'excluido_em': excluidoEm,
+      if (versao != null) 'versao': versao,
+      if (dispositivoOrigem != null) 'dispositivo_origem': dispositivoOrigem,
+      if (seqServidor != null) 'seq_servidor': seqServidor,
+      if (nome != null) 'nome': nome,
+      if (tipo != null) 'tipo': tipo,
+      if (titulo != null) 'titulo': titulo,
+      if (itens != null) 'itens': itens,
+      if (desconto != null) 'desconto': desconto,
+      if (condicoesPagamento != null) 'condicoes_pagamento': condicoesPagamento,
+      if (prazoExecucao != null) 'prazo_execucao': prazoExecucao,
+      if (observacoes != null) 'observacoes': observacoes,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OrcamentoModelosCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? criadoEm,
+    Value<String?>? criadoPor,
+    Value<DateTime>? atualizadoEm,
+    Value<String?>? atualizadoPor,
+    Value<DateTime?>? arquivadoEm,
+    Value<DateTime?>? excluidoEm,
+    Value<int>? versao,
+    Value<String?>? dispositivoOrigem,
+    Value<int?>? seqServidor,
+    Value<String>? nome,
+    Value<String>? tipo,
+    Value<String>? titulo,
+    Value<String>? itens,
+    Value<int>? desconto,
+    Value<String?>? condicoesPagamento,
+    Value<String?>? prazoExecucao,
+    Value<String?>? observacoes,
+    Value<int>? rowid,
+  }) {
+    return OrcamentoModelosCompanion(
+      id: id ?? this.id,
+      criadoEm: criadoEm ?? this.criadoEm,
+      criadoPor: criadoPor ?? this.criadoPor,
+      atualizadoEm: atualizadoEm ?? this.atualizadoEm,
+      atualizadoPor: atualizadoPor ?? this.atualizadoPor,
+      arquivadoEm: arquivadoEm ?? this.arquivadoEm,
+      excluidoEm: excluidoEm ?? this.excluidoEm,
+      versao: versao ?? this.versao,
+      dispositivoOrigem: dispositivoOrigem ?? this.dispositivoOrigem,
+      seqServidor: seqServidor ?? this.seqServidor,
+      nome: nome ?? this.nome,
+      tipo: tipo ?? this.tipo,
+      titulo: titulo ?? this.titulo,
+      itens: itens ?? this.itens,
+      desconto: desconto ?? this.desconto,
+      condicoesPagamento: condicoesPagamento ?? this.condicoesPagamento,
+      prazoExecucao: prazoExecucao ?? this.prazoExecucao,
+      observacoes: observacoes ?? this.observacoes,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (criadoEm.present) {
+      map['criado_em'] = Variable<DateTime>(criadoEm.value);
+    }
+    if (criadoPor.present) {
+      map['criado_por'] = Variable<String>(criadoPor.value);
+    }
+    if (atualizadoEm.present) {
+      map['atualizado_em'] = Variable<DateTime>(atualizadoEm.value);
+    }
+    if (atualizadoPor.present) {
+      map['atualizado_por'] = Variable<String>(atualizadoPor.value);
+    }
+    if (arquivadoEm.present) {
+      map['arquivado_em'] = Variable<DateTime>(arquivadoEm.value);
+    }
+    if (excluidoEm.present) {
+      map['excluido_em'] = Variable<DateTime>(excluidoEm.value);
+    }
+    if (versao.present) {
+      map['versao'] = Variable<int>(versao.value);
+    }
+    if (dispositivoOrigem.present) {
+      map['dispositivo_origem'] = Variable<String>(dispositivoOrigem.value);
+    }
+    if (seqServidor.present) {
+      map['seq_servidor'] = Variable<int>(seqServidor.value);
+    }
+    if (nome.present) {
+      map['nome'] = Variable<String>(nome.value);
+    }
+    if (tipo.present) {
+      map['tipo'] = Variable<String>(tipo.value);
+    }
+    if (titulo.present) {
+      map['titulo'] = Variable<String>(titulo.value);
+    }
+    if (itens.present) {
+      map['itens'] = Variable<String>(itens.value);
+    }
+    if (desconto.present) {
+      map['desconto'] = Variable<int>(desconto.value);
+    }
+    if (condicoesPagamento.present) {
+      map['condicoes_pagamento'] = Variable<String>(condicoesPagamento.value);
+    }
+    if (prazoExecucao.present) {
+      map['prazo_execucao'] = Variable<String>(prazoExecucao.value);
+    }
+    if (observacoes.present) {
+      map['observacoes'] = Variable<String>(observacoes.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OrcamentoModelosCompanion(')
+          ..write('id: $id, ')
+          ..write('criadoEm: $criadoEm, ')
+          ..write('criadoPor: $criadoPor, ')
+          ..write('atualizadoEm: $atualizadoEm, ')
+          ..write('atualizadoPor: $atualizadoPor, ')
+          ..write('arquivadoEm: $arquivadoEm, ')
+          ..write('excluidoEm: $excluidoEm, ')
+          ..write('versao: $versao, ')
+          ..write('dispositivoOrigem: $dispositivoOrigem, ')
+          ..write('seqServidor: $seqServidor, ')
+          ..write('nome: $nome, ')
+          ..write('tipo: $tipo, ')
+          ..write('titulo: $titulo, ')
+          ..write('itens: $itens, ')
+          ..write('desconto: $desconto, ')
+          ..write('condicoesPagamento: $condicoesPagamento, ')
+          ..write('prazoExecucao: $prazoExecucao, ')
+          ..write('observacoes: $observacoes, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AquaplinDb extends GeneratedDatabase {
   _$AquaplinDb(QueryExecutor e) : super(e);
   $AquaplinDbManager get managers => $AquaplinDbManager(this);
@@ -57618,6 +58730,9 @@ abstract class _$AquaplinDb extends GeneratedDatabase {
       $MovimentacoesEmpresaTable(this);
   late final $OrcamentosTable orcamentos = $OrcamentosTable(this);
   late final $OrcamentoItensTable orcamentoItens = $OrcamentoItensTable(this);
+  late final $OrcamentoModelosTable orcamentoModelos = $OrcamentoModelosTable(
+    this,
+  );
   late final Index idxClientesBusca = Index(
     'idx_clientes_busca',
     'CREATE INDEX idx_clientes_busca ON clientes (indice_busca)',
@@ -57879,6 +58994,7 @@ abstract class _$AquaplinDb extends GeneratedDatabase {
     movimentacoesEmpresa,
     orcamentos,
     orcamentoItens,
+    orcamentoModelos,
     idxClientesBusca,
     idxEnderecosCliente,
     idxClienteTemporada,
@@ -66826,6 +67942,24 @@ final class $$PiscinasTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$OrcamentosTable, List<OrcamentoRow>>
+  _orcamentosRefsTable(_$AquaplinDb db) => MultiTypedResultKey.fromTable(
+    db.orcamentos,
+    aliasName: 'piscinas__id__orcamentos__piscina_id',
+  );
+
+  $$OrcamentosTableProcessedTableManager get orcamentosRefs {
+    final manager = $$OrcamentosTableTableManager(
+      $_db,
+      $_db.orcamentos,
+    ).filter((f) => f.piscinaId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_orcamentosRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$PiscinasTableFilterComposer
@@ -67109,6 +68243,31 @@ class $$PiscinasTableFilterComposer
           }) => $$ServicosTableFilterComposer(
             $db: $db,
             $table: $db.servicos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> orcamentosRefs(
+    Expression<bool> Function($$OrcamentosTableFilterComposer f) f,
+  ) {
+    final $$OrcamentosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.orcamentos,
+      getReferencedColumn: (t) => t.piscinaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OrcamentosTableFilterComposer(
+            $db: $db,
+            $table: $db.orcamentos,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -67619,6 +68778,31 @@ class $$PiscinasTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> orcamentosRefs<T extends Object>(
+    Expression<T> Function($$OrcamentosTableAnnotationComposer a) f,
+  ) {
+    final $$OrcamentosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.orcamentos,
+      getReferencedColumn: (t) => t.piscinaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OrcamentosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.orcamentos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$PiscinasTableTableManager
@@ -67639,6 +68823,7 @@ class $$PiscinasTableTableManager
             bool enderecoId,
             bool equipamentosRefs,
             bool servicosRefs,
+            bool orcamentosRefs,
           })
         > {
   $$PiscinasTableTableManager(_$AquaplinDb db, $PiscinasTable table)
@@ -67834,12 +69019,14 @@ class $$PiscinasTableTableManager
                 enderecoId = false,
                 equipamentosRefs = false,
                 servicosRefs = false,
+                orcamentosRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (equipamentosRefs) db.equipamentos,
                     if (servicosRefs) db.servicos,
+                    if (orcamentosRefs) db.orcamentos,
                   ],
                   addJoins:
                       <
@@ -67924,6 +69111,26 @@ class $$PiscinasTableTableManager
                           referencedColumn: 'piscina_id',
                           typedResults: items,
                         ),
+                      if (orcamentosRefs)
+                        await $_getPrefetchedDataByColumns<
+                          PiscinaRow,
+                          $PiscinasTable,
+                          OrcamentoRow,
+                          $OrcamentosTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PiscinasTableReferences
+                              ._orcamentosRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PiscinasTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).orcamentosRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'piscina_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -67949,6 +69156,7 @@ typedef $$PiscinasTableProcessedTableManager =
         bool enderecoId,
         bool equipamentosRefs,
         bool servicosRefs,
+        bool orcamentosRefs,
       })
     >;
 typedef $$CategoriasEquipamentoTableCreateCompanionBuilder =
@@ -99333,6 +100541,7 @@ typedef $$OrcamentosTableCreateCompanionBuilder = OrcamentosCompanion Function({
   Value<int?> seqServidor,
   Value<int?> numero,
   required String clienteId,
+  Value<String?> piscinaId,
   required DateTime data,
   Value<DateTime?> validoAte,
   required String tipo,
@@ -99362,6 +100571,7 @@ typedef $$OrcamentosTableUpdateCompanionBuilder = OrcamentosCompanion Function({
   Value<int?> seqServidor,
   Value<int?> numero,
   Value<String> clienteId,
+  Value<String?> piscinaId,
   Value<DateTime> data,
   Value<DateTime?> validoAte,
   Value<String> tipo,
@@ -99394,6 +100604,23 @@ final class $$OrcamentosTableReferences
       $_db.clientes,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_clienteIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $PiscinasTable _piscinaIdTable(_$AquaplinDb db) =>
+      db.piscinas.createAlias('orcamentos__piscina_id__piscinas__id');
+
+  $$PiscinasTableProcessedTableManager? get piscinaId {
+    final $_column = $_itemColumn<String>('piscina_id');
+    if ($_column == null) return null;
+    final manager = $$PiscinasTableTableManager(
+      $_db,
+      $_db.piscinas,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_piscinaIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -99579,6 +100806,29 @@ class $$OrcamentosTableFilterComposer
           }) => $$ClientesTableFilterComposer(
             $db: $db,
             $table: $db.clientes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PiscinasTableFilterComposer get piscinaId {
+    final $$PiscinasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.piscinaId,
+      referencedTable: $db.piscinas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PiscinasTableFilterComposer(
+            $db: $db,
+            $table: $db.piscinas,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -99789,6 +101039,29 @@ class $$OrcamentosTableOrderingComposer
     return composer;
   }
 
+  $$PiscinasTableOrderingComposer get piscinaId {
+    final $$PiscinasTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.piscinaId,
+      referencedTable: $db.piscinas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PiscinasTableOrderingComposer(
+            $db: $db,
+            $table: $db.piscinas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   $$ServicosTableOrderingComposer get servicoId {
     final $$ServicosTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -99941,6 +101214,29 @@ class $$OrcamentosTableAnnotationComposer
     return composer;
   }
 
+  $$PiscinasTableAnnotationComposer get piscinaId {
+    final $$PiscinasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.piscinaId,
+      referencedTable: $db.piscinas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PiscinasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.piscinas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   $$ServicosTableAnnotationComposer get servicoId {
     final $$ServicosTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -100005,6 +101301,7 @@ class $$OrcamentosTableTableManager
           OrcamentoRow,
           PrefetchHooks Function({
             bool clienteId,
+            bool piscinaId,
             bool servicoId,
             bool orcamentoItensRefs,
           })
@@ -100034,6 +101331,7 @@ class $$OrcamentosTableTableManager
                 Value<int?> seqServidor = const Value.absent(),
                 Value<int?> numero = const Value.absent(),
                 Value<String> clienteId = const Value.absent(),
+                Value<String?> piscinaId = const Value.absent(),
                 Value<DateTime> data = const Value.absent(),
                 Value<DateTime?> validoAte = const Value.absent(),
                 Value<String> tipo = const Value.absent(),
@@ -100062,6 +101360,7 @@ class $$OrcamentosTableTableManager
                 seqServidor: seqServidor,
                 numero: numero,
                 clienteId: clienteId,
+                piscinaId: piscinaId,
                 data: data,
                 validoAte: validoAte,
                 tipo: tipo,
@@ -100092,6 +101391,7 @@ class $$OrcamentosTableTableManager
                 Value<int?> seqServidor = const Value.absent(),
                 Value<int?> numero = const Value.absent(),
                 required String clienteId,
+                Value<String?> piscinaId = const Value.absent(),
                 required DateTime data,
                 Value<DateTime?> validoAte = const Value.absent(),
                 required String tipo,
@@ -100120,6 +101420,7 @@ class $$OrcamentosTableTableManager
                 seqServidor: seqServidor,
                 numero: numero,
                 clienteId: clienteId,
+                piscinaId: piscinaId,
                 data: data,
                 validoAte: validoAte,
                 tipo: tipo,
@@ -100147,6 +101448,7 @@ class $$OrcamentosTableTableManager
           prefetchHooksCallback:
               ({
                 clienteId = false,
+                piscinaId = false,
                 servicoId = false,
                 orcamentoItensRefs = false,
               }) {
@@ -100179,6 +101481,17 @@ class $$OrcamentosTableTableManager
                                 ._clienteIdTable(db),
                             referencedColumn: $$OrcamentosTableReferences
                                 ._clienteIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (piscinaId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.piscinaId,
+                            referencedTable: $$OrcamentosTableReferences
+                                ._piscinaIdTable(db),
+                            referencedColumn: $$OrcamentosTableReferences
+                                ._piscinaIdTable(db)
                                 .id,
                           ) as T;
                         }
@@ -100240,6 +101553,7 @@ typedef $$OrcamentosTableProcessedTableManager =
       OrcamentoRow,
       PrefetchHooks Function({
         bool clienteId,
+        bool piscinaId,
         bool servicoId,
         bool orcamentoItensRefs,
       })
@@ -100932,6 +102246,492 @@ typedef $$OrcamentoItensTableProcessedTableManager =
       OrcamentoItemRow,
       PrefetchHooks Function({bool orcamentoId, bool produtoId})
     >;
+typedef $$OrcamentoModelosTableCreateCompanionBuilder =
+    OrcamentoModelosCompanion Function({
+      required String id,
+      required DateTime criadoEm,
+      Value<String?> criadoPor,
+      required DateTime atualizadoEm,
+      Value<String?> atualizadoPor,
+      Value<DateTime?> arquivadoEm,
+      Value<DateTime?> excluidoEm,
+      Value<int> versao,
+      Value<String?> dispositivoOrigem,
+      Value<int?> seqServidor,
+      required String nome,
+      required String tipo,
+      required String titulo,
+      required String itens,
+      Value<int> desconto,
+      Value<String?> condicoesPagamento,
+      Value<String?> prazoExecucao,
+      Value<String?> observacoes,
+      Value<int> rowid,
+    });
+typedef $$OrcamentoModelosTableUpdateCompanionBuilder =
+    OrcamentoModelosCompanion Function({
+      Value<String> id,
+      Value<DateTime> criadoEm,
+      Value<String?> criadoPor,
+      Value<DateTime> atualizadoEm,
+      Value<String?> atualizadoPor,
+      Value<DateTime?> arquivadoEm,
+      Value<DateTime?> excluidoEm,
+      Value<int> versao,
+      Value<String?> dispositivoOrigem,
+      Value<int?> seqServidor,
+      Value<String> nome,
+      Value<String> tipo,
+      Value<String> titulo,
+      Value<String> itens,
+      Value<int> desconto,
+      Value<String?> condicoesPagamento,
+      Value<String?> prazoExecucao,
+      Value<String?> observacoes,
+      Value<int> rowid,
+    });
+
+class $$OrcamentoModelosTableFilterComposer
+    extends Composer<_$AquaplinDb, $OrcamentoModelosTable> {
+  $$OrcamentoModelosTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get criadoEm => $composableBuilder(
+    column: $table.criadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get criadoPor => $composableBuilder(
+    column: $table.criadoPor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get versao => $composableBuilder(
+    column: $table.versao,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nome => $composableBuilder(
+    column: $table.nome,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get titulo => $composableBuilder(
+    column: $table.titulo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get itens => $composableBuilder(
+    column: $table.itens,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get desconto => $composableBuilder(
+    column: $table.desconto,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get condicoesPagamento => $composableBuilder(
+    column: $table.condicoesPagamento,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get prazoExecucao => $composableBuilder(
+    column: $table.prazoExecucao,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get observacoes => $composableBuilder(
+    column: $table.observacoes,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$OrcamentoModelosTableOrderingComposer
+    extends Composer<_$AquaplinDb, $OrcamentoModelosTable> {
+  $$OrcamentoModelosTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get criadoEm => $composableBuilder(
+    column: $table.criadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get criadoPor => $composableBuilder(
+    column: $table.criadoPor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get versao => $composableBuilder(
+    column: $table.versao,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nome => $composableBuilder(
+    column: $table.nome,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get titulo => $composableBuilder(
+    column: $table.titulo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get itens => $composableBuilder(
+    column: $table.itens,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get desconto => $composableBuilder(
+    column: $table.desconto,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get condicoesPagamento => $composableBuilder(
+    column: $table.condicoesPagamento,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get prazoExecucao => $composableBuilder(
+    column: $table.prazoExecucao,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get observacoes => $composableBuilder(
+    column: $table.observacoes,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$OrcamentoModelosTableAnnotationComposer
+    extends Composer<_$AquaplinDb, $OrcamentoModelosTable> {
+  $$OrcamentoModelosTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get criadoEm =>
+      $composableBuilder(column: $table.criadoEm, builder: (column) => column);
+
+  GeneratedColumn<String> get criadoPor =>
+      $composableBuilder(column: $table.criadoPor, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get atualizadoPor => $composableBuilder(
+    column: $table.atualizadoPor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get arquivadoEm => $composableBuilder(
+    column: $table.arquivadoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get excluidoEm => $composableBuilder(
+    column: $table.excluidoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get versao =>
+      $composableBuilder(column: $table.versao, builder: (column) => column);
+
+  GeneratedColumn<String> get dispositivoOrigem => $composableBuilder(
+    column: $table.dispositivoOrigem,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get seqServidor => $composableBuilder(
+    column: $table.seqServidor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get nome =>
+      $composableBuilder(column: $table.nome, builder: (column) => column);
+
+  GeneratedColumn<String> get tipo =>
+      $composableBuilder(column: $table.tipo, builder: (column) => column);
+
+  GeneratedColumn<String> get titulo =>
+      $composableBuilder(column: $table.titulo, builder: (column) => column);
+
+  GeneratedColumn<String> get itens =>
+      $composableBuilder(column: $table.itens, builder: (column) => column);
+
+  GeneratedColumn<int> get desconto =>
+      $composableBuilder(column: $table.desconto, builder: (column) => column);
+
+  GeneratedColumn<String> get condicoesPagamento => $composableBuilder(
+    column: $table.condicoesPagamento,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get prazoExecucao => $composableBuilder(
+    column: $table.prazoExecucao,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get observacoes => $composableBuilder(
+    column: $table.observacoes,
+    builder: (column) => column,
+  );
+}
+
+class $$OrcamentoModelosTableTableManager
+    extends
+        RootTableManager<
+          _$AquaplinDb,
+          $OrcamentoModelosTable,
+          OrcamentoModeloRow,
+          $$OrcamentoModelosTableFilterComposer,
+          $$OrcamentoModelosTableOrderingComposer,
+          $$OrcamentoModelosTableAnnotationComposer,
+          $$OrcamentoModelosTableCreateCompanionBuilder,
+          $$OrcamentoModelosTableUpdateCompanionBuilder,
+          (
+            OrcamentoModeloRow,
+            BaseReferences<
+              _$AquaplinDb,
+              $OrcamentoModelosTable,
+              OrcamentoModeloRow
+            >,
+          ),
+          OrcamentoModeloRow,
+          PrefetchHooks Function()
+        > {
+  $$OrcamentoModelosTableTableManager(
+    _$AquaplinDb db,
+    $OrcamentoModelosTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OrcamentoModelosTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OrcamentoModelosTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OrcamentoModelosTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> criadoEm = const Value.absent(),
+                Value<String?> criadoPor = const Value.absent(),
+                Value<DateTime> atualizadoEm = const Value.absent(),
+                Value<String?> atualizadoPor = const Value.absent(),
+                Value<DateTime?> arquivadoEm = const Value.absent(),
+                Value<DateTime?> excluidoEm = const Value.absent(),
+                Value<int> versao = const Value.absent(),
+                Value<String?> dispositivoOrigem = const Value.absent(),
+                Value<int?> seqServidor = const Value.absent(),
+                Value<String> nome = const Value.absent(),
+                Value<String> tipo = const Value.absent(),
+                Value<String> titulo = const Value.absent(),
+                Value<String> itens = const Value.absent(),
+                Value<int> desconto = const Value.absent(),
+                Value<String?> condicoesPagamento = const Value.absent(),
+                Value<String?> prazoExecucao = const Value.absent(),
+                Value<String?> observacoes = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OrcamentoModelosCompanion(
+                id: id,
+                criadoEm: criadoEm,
+                criadoPor: criadoPor,
+                atualizadoEm: atualizadoEm,
+                atualizadoPor: atualizadoPor,
+                arquivadoEm: arquivadoEm,
+                excluidoEm: excluidoEm,
+                versao: versao,
+                dispositivoOrigem: dispositivoOrigem,
+                seqServidor: seqServidor,
+                nome: nome,
+                tipo: tipo,
+                titulo: titulo,
+                itens: itens,
+                desconto: desconto,
+                condicoesPagamento: condicoesPagamento,
+                prazoExecucao: prazoExecucao,
+                observacoes: observacoes,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime criadoEm,
+                Value<String?> criadoPor = const Value.absent(),
+                required DateTime atualizadoEm,
+                Value<String?> atualizadoPor = const Value.absent(),
+                Value<DateTime?> arquivadoEm = const Value.absent(),
+                Value<DateTime?> excluidoEm = const Value.absent(),
+                Value<int> versao = const Value.absent(),
+                Value<String?> dispositivoOrigem = const Value.absent(),
+                Value<int?> seqServidor = const Value.absent(),
+                required String nome,
+                required String tipo,
+                required String titulo,
+                required String itens,
+                Value<int> desconto = const Value.absent(),
+                Value<String?> condicoesPagamento = const Value.absent(),
+                Value<String?> prazoExecucao = const Value.absent(),
+                Value<String?> observacoes = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OrcamentoModelosCompanion.insert(
+                id: id,
+                criadoEm: criadoEm,
+                criadoPor: criadoPor,
+                atualizadoEm: atualizadoEm,
+                atualizadoPor: atualizadoPor,
+                arquivadoEm: arquivadoEm,
+                excluidoEm: excluidoEm,
+                versao: versao,
+                dispositivoOrigem: dispositivoOrigem,
+                seqServidor: seqServidor,
+                nome: nome,
+                tipo: tipo,
+                titulo: titulo,
+                itens: itens,
+                desconto: desconto,
+                condicoesPagamento: condicoesPagamento,
+                prazoExecucao: prazoExecucao,
+                observacoes: observacoes,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$OrcamentoModelosTable, OrcamentoModeloRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AquaplinDb,
+                    $OrcamentoModelosTable,
+                    OrcamentoModeloRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$OrcamentoModelosTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AquaplinDb,
+      $OrcamentoModelosTable,
+      OrcamentoModeloRow,
+      $$OrcamentoModelosTableFilterComposer,
+      $$OrcamentoModelosTableOrderingComposer,
+      $$OrcamentoModelosTableAnnotationComposer,
+      $$OrcamentoModelosTableCreateCompanionBuilder,
+      $$OrcamentoModelosTableUpdateCompanionBuilder,
+      (
+        OrcamentoModeloRow,
+        BaseReferences<
+          _$AquaplinDb,
+          $OrcamentoModelosTable,
+          OrcamentoModeloRow
+        >,
+      ),
+      OrcamentoModeloRow,
+      PrefetchHooks Function()
+    >;
 
 class $AquaplinDbManager {
   final _$AquaplinDb _db;
@@ -101059,4 +102859,6 @@ class $AquaplinDbManager {
       $$OrcamentosTableTableManager(_db, _db.orcamentos);
   $$OrcamentoItensTableTableManager get orcamentoItens =>
       $$OrcamentoItensTableTableManager(_db, _db.orcamentoItens);
+  $$OrcamentoModelosTableTableManager get orcamentoModelos =>
+      $$OrcamentoModelosTableTableManager(_db, _db.orcamentoModelos);
 }

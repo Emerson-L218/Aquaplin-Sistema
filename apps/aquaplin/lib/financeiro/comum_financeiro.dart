@@ -270,8 +270,9 @@ Future<String?> pedirMotivo(
   required String rotulo,
   String? explicacao,
   String confirmar = 'Confirmar',
+  String inicial = '',
 }) {
-  final c = TextEditingController();
+  final c = TextEditingController(text: inicial);
   return showDialog<String>(
     context: context,
     builder: (context) => AlertDialog(

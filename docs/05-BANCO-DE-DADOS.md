@@ -9,7 +9,7 @@ Gerado automaticamente a partir do banco real (esquema 17, versão 0.20.0) com `
 - Toda alteração relevante grava a tabela `auditoria` (quem, quando, campo, valor anterior e novo).
 - Estoque é controlado por **movimentações** (entradas e saídas com lotes), nunca por alteração direta da quantidade.
 
-## Tabelas (60)
+## Tabelas (61)
 
 ### `anexos`
 
@@ -683,6 +683,23 @@ Além das colunas padrão:
 | `valor_unitario` | INTEGER | sim |  |
 | `custo_unitario` | INTEGER | não |  |
 
+### `orcamento_modelos`
+
+Modelo pronto de orçamento (agilidade da F7): título, itens e textos que se repetem. Os itens ficam em JSON (lista de objetos).
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `nome` | TEXT | sim |  |
+| `tipo` | TEXT | sim |  |
+| `titulo` | TEXT | sim |  |
+| `itens` | TEXT | sim |  |
+| `desconto` | INTEGER | sim |  |
+| `condicoes_pagamento` | TEXT | não |  |
+| `prazo_execucao` | TEXT | não |  |
+| `observacoes` | TEXT | não |  |
+
 ### `orcamentos`
 
 Orçamento para um cliente (Entrega F7). Aprovado, vira uma Ordem de Serviço e a receita prevista; valores em centavos.
@@ -693,6 +710,7 @@ Além das colunas padrão:
 |---|---|---|---|
 | `numero` | INTEGER | não |  |
 | `cliente_id` | TEXT | sim | `clientes` |
+| `piscina_id` | TEXT | não | `piscinas` |
 | `data` | INTEGER | sim |  |
 | `valido_ate` | INTEGER | não |  |
 | `tipo` | TEXT | sim |  |

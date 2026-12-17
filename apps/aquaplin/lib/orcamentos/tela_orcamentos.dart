@@ -1,13 +1,17 @@
+import 'dart:io';
+
 import 'package:aquaplin_core/aquaplin_core.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../dados/servicos.dart';
 import '../financeiro/comum_financeiro.dart';
 import '../tema.dart';
+import '../ui/contato.dart';
 import '../ui/formatos.dart';
 import '../ui/painel.dart';
 
@@ -28,26 +32,78 @@ final salvarPdfProvider =
       },
     );
 
-/// Gera o PDF do orçamento com a marca e a fonte do aplicativo.
+/// Onde fica a imagem da assinatura (pasta de dados › marca). `null` nos
+/// testes. Fica fora do programa e do repositório: é pessoal.
+final arquivoAssinaturaProvider = Provider<String?>((ref) {
+  final anexos = ref.watch(pastaAnexosProvider);
+  return anexos.isEmpty
+      ? null
+      : p.join(p.dirname(anexos), 'marca', 'assinatura.png');
+});
+
+/// Lê a assinatura guardada (ou `null`).
+Future<Uint8List?> lerAssinatura(WidgetRef ref) async {
+  final caminho = ref.read(arquivoAssinaturaProvider);
+  if (caminho == null) return null;
+  final f = File(caminho);
+  return await f.exists() ? f.readAsBytes() : null;
+}
+
+/// Envia pelo WhatsApp: guarda o PDF na pasta de dados › orcamentos,
+/// mostra o arquivo no Explorador (para arrastar para a conversa) e abre
+/// a conversa do cliente com a mensagem pronta. Os testes substituem.
+final enviarWhatsAppProvider =
+    Provider<
+      Future<String?> Function(String nome, Uint8List bytes, Uri conversa)
+    >(
+      (ref) => (nome, bytes, conversa) async {
+        final anexos = ref.read(pastaAnexosProvider);
+        final pasta = Directory(
+          p.join(
+            anexos.isEmpty ? Directory.systemTemp.path : p.dirname(anexos),
+            'orcamentos',
+          ),
+        );
+        await pasta.create(recursive: true);
+        final arquivo = File(p.join(pasta.path, nome));
+        await arquivo.writeAsBytes(bytes, flush: true);
+        if (Platform.isWindows) {
+          await Process.run('explorer', ['/select,', arquivo.path]);
+        }
+        await launchUrl(conversa, mode: LaunchMode.externalApplication);
+        return arquivo.path;
+      },
+    );
+
+/// Gera o PDF do orçamento no modelo da AquaPlin (logo, fonte Space
+/// Grotesk e a assinatura, se cadastrada).
 Future<Uint8List> pdfDoOrcamento(WidgetRef ref, OrcamentoDetalhe d) async {
   final orc = ref.read(servicoOrcamentosProvider);
   Uint8List? logo;
-  ByteData? fonte;
-  ByteData? negrito;
+  FontesPdf? fontes;
   try {
-    logo = (await rootBundle.load('assets/marca/logo_azul.png')).buffer
+    logo = (await rootBundle.load('assets/marca/icone_ap.png')).buffer
         .asUint8List();
-    fonte = await rootBundle.load('assets/fontes/Roboto-Regular.ttf');
-    negrito = await rootBundle.load('assets/fontes/Roboto-Bold.ttf');
+    fontes = FontesPdf(
+      normal: await rootBundle.load('assets/fontes/SpaceGrotesk-Regular.ttf'),
+      media: await rootBundle.load('assets/fontes/SpaceGrotesk-Medium.ttf'),
+      negrito: await rootBundle.load('assets/fontes/SpaceGrotesk-Bold.ttf'),
+    );
   } on Object {
     // Sem os arquivos (não deve acontecer): PDF sem logo, fonte padrão.
+  }
+  Uint8List? assinatura;
+  try {
+    assinatura = await lerAssinatura(ref);
+  } on Object {
+    assinatura = null;
   }
   return gerarPdfOrcamento(
     d,
     await orc.dadosEmpresa(),
     logo: logo,
-    fonte: fonte,
-    fonteNegrito: negrito,
+    assinatura: assinatura,
+    fontes: fontes,
   );
 }
 
@@ -72,7 +128,9 @@ class TelaOrcamentos extends ConsumerStatefulWidget {
 
 class _TelaOrcamentosState extends ConsumerState<TelaOrcamentos> {
   List<OrcamentoDetalhe> _lista = const [];
+  List<OrcamentoDetalhe> _vencendo = const [];
   SituacaoOrcamento? _situacao;
+  bool _soVencendo = false;
   final _texto = TextEditingController();
   Object? _erro;
   int _versaoCarregada = -1;
@@ -87,12 +145,23 @@ class _TelaOrcamentosState extends ConsumerState<TelaOrcamentos> {
 
   Future<void> _carregar() async {
     try {
-      final lista = await ref
-          .read(servicoOrcamentosProvider)
-          .pesquisar(_u, situacao: _situacao, texto: _texto.text);
+      final orc = ref.read(servicoOrcamentosProvider);
+      final lista = await orc.pesquisar(
+        _u,
+        situacao: _situacao,
+        texto: _texto.text,
+      );
+      final vencendo = await orc.vencendo(_u);
       if (mounted) {
         setState(() {
-          _lista = lista;
+          _vencendo = vencendo;
+          _lista = _soVencendo
+              ? [
+                  for (final d in lista)
+                    if (vencendo.any((v) => v.orcamento.id == d.orcamento.id))
+                      d,
+                ]
+              : lista;
           _erro = null;
         });
       }
@@ -188,9 +257,24 @@ class _TelaOrcamentosState extends ConsumerState<TelaOrcamentos> {
                       ),
                       ChoiceChip(
                         label: const Text('Todos'),
-                        selected: _situacao == null,
+                        selected: _situacao == null && !_soVencendo,
                         onSelected: (_) {
-                          setState(() => _situacao = null);
+                          setState(() {
+                            _situacao = null;
+                            _soVencendo = false;
+                          });
+                          _carregar();
+                        },
+                      ),
+                      ChoiceChip(
+                        key: const ValueKey('orcamentos.filtro.vencendo'),
+                        label: Text('Vencendo (${_vencendo.length})'),
+                        selected: _soVencendo,
+                        onSelected: (_) {
+                          setState(() {
+                            _situacao = null;
+                            _soVencendo = true;
+                          });
                           _carregar();
                         },
                       ),
@@ -198,9 +282,12 @@ class _TelaOrcamentosState extends ConsumerState<TelaOrcamentos> {
                         ChoiceChip(
                           key: ValueKey('orcamentos.filtro.${s.codigo}'),
                           label: Text(s.nome),
-                          selected: _situacao == s,
+                          selected: _situacao == s && !_soVencendo,
                           onSelected: (_) {
-                            setState(() => _situacao = s);
+                            setState(() {
+                              _situacao = s;
+                              _soVencendo = false;
+                            });
                             _carregar();
                           },
                         ),
@@ -215,6 +302,20 @@ class _TelaOrcamentosState extends ConsumerState<TelaOrcamentos> {
                       ),
                     ],
                   ),
+                  if (_vencendo.isNotEmpty && !_soVencendo) ...[
+                    const SizedBox(height: 8),
+                    _AvisoVencendo(
+                      vencendo: _vencendo,
+                      hoje: hoje,
+                      onVer: () {
+                        setState(() {
+                          _situacao = null;
+                          _soVencendo = true;
+                        });
+                        _carregar();
+                      },
+                    ),
+                  ],
                   const SizedBox(height: 8),
                   Expanded(
                     child: _lista.isEmpty
@@ -287,6 +388,54 @@ class _TelaOrcamentosState extends ConsumerState<TelaOrcamentos> {
   }
 }
 
+/// Aviso: orçamentos sem resposta que vencem nos próximos dias.
+class _AvisoVencendo extends StatelessWidget {
+  const _AvisoVencendo({
+    required this.vencendo,
+    required this.hoje,
+    required this.onVer,
+  });
+
+  final List<OrcamentoDetalhe> vencendo;
+  final DateTime hoje;
+  final VoidCallback onVer;
+
+  String _quando(OrcamentoDetalhe d) => switch (d.diasParaVencer(hoje)) {
+    0 => 'vence hoje',
+    1 => 'vence amanhã',
+    final n => 'vence em $n dias',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final n = vencendo.length;
+    return Container(
+      key: const ValueKey('orcamentos.aviso_vencendo'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: CoresAquaplin.alerta.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: CoresAquaplin.alerta.withValues(alpha: 0.5)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.schedule, color: CoresAquaplin.alerta),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              '${n == 1 ? '1 orçamento vence' : '$n orçamentos vencem'} '
+              'nos próximos dias sem resposta do cliente: '
+              '${vencendo.take(3).map((d) => '${d.numero} ${d.cliente.nome} (${_quando(d)})').join('; ')}'
+              '${n > 3 ? '…' : '.'} Vale mandar uma mensagem.',
+            ),
+          ),
+          TextButton(onPressed: onVer, child: const Text('Ver')),
+        ],
+      ),
+    );
+  }
+}
+
 /// Detalhe: itens, totais (com custo e resultado previstos, que não vão
 /// no PDF) e as ações.
 class DialogoDetalheOrcamento extends ConsumerStatefulWidget {
@@ -333,17 +482,62 @@ class _DialogoDetalheOrcamentoState
   Future<void> _pdf() => _acao(() async {
     final d = _d!;
     final bytes = await pdfDoOrcamento(ref, d);
-    final caminho = await ref.read(salvarPdfProvider)(
-      '${d.numero} ${d.cliente.nome}.pdf'.replaceAll(
-        RegExp(r'[\\/:*?"<>|]'),
-        '',
-      ),
-      bytes,
-    );
+    final caminho = await ref.read(salvarPdfProvider)(d.nomeArquivoPdf, bytes);
     if (caminho == null) return;
     await _orc.marcarEnviado(_u, d.orcamento.id);
     if (mounted) mostrarAviso(context, 'PDF salvo em $caminho');
   });
+
+  Future<void> _whatsApp() => _acao(() async {
+    final d = _d!;
+    final numero = d.cliente.whatsapp ?? d.cliente.telefone1;
+    final base = uriWhatsApp(numero);
+    if (base == null) {
+      throw ErroRegra(
+        'O cliente não tem WhatsApp nem telefone cadastrado. Preencha na '
+        'ficha do cliente.',
+      );
+    }
+    final empresa = await _orc.dadosEmpresa();
+    // %20 nos espaços (o WhatsApp não entende o "+" de formulário).
+    final conversa = Uri.parse(
+      '$base?text=${Uri.encodeComponent(mensagemWhatsAppOrcamento(d, empresa))}',
+    );
+    final bytes = await pdfDoOrcamento(ref, d);
+    final caminho = await ref.read(enviarWhatsAppProvider)(
+      d.nomeArquivoPdf,
+      bytes,
+      conversa,
+    );
+    if (caminho == null) return;
+    await _orc.marcarEnviado(_u, d.orcamento.id);
+    if (mounted) {
+      mostrarAviso(
+        context,
+        'Conversa aberta com a mensagem pronta. Arraste o PDF (já '
+        'selecionado na pasta) para a conversa: $caminho',
+      );
+    }
+  });
+
+  Future<void> _salvarModelo() async {
+    final nome = await pedirMotivo(
+      context,
+      titulo: 'Salvar como modelo',
+      rotulo: 'Nome do modelo',
+      explicacao:
+          'Guarda o título, os itens com os preços e os textos. No próximo '
+          'orçamento, escolha o modelo e ele vem preenchido. Mesmo nome '
+          'atualiza o modelo.',
+      confirmar: 'Salvar modelo',
+      inicial: _d!.orcamento.titulo,
+    );
+    if (nome == null) return;
+    await _acao(() async {
+      await _orc.salvarComoModelo(_u, widget.id, nome);
+      if (mounted) mostrarAviso(context, 'Modelo "$nome" salvo.');
+    });
+  }
 
   Future<void> _editar() async {
     final id = await showDialog<String>(
@@ -535,6 +729,11 @@ class _DialogoDetalheOrcamentoState
           onPressed: _ocupado ? null : _duplicar,
           child: const Text('Duplicar'),
         ),
+        TextButton(
+          key: const ValueKey('orcamento.modelo'),
+          onPressed: _ocupado ? null : _salvarModelo,
+          child: const Text('Salvar como modelo'),
+        ),
         if (editavel) ...[
           TextButton(
             key: const ValueKey('orcamento.cancelar'),
@@ -557,6 +756,12 @@ class _DialogoDetalheOrcamentoState
           onPressed: _ocupado ? null : _pdf,
           icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
           label: const Text('Gerar PDF'),
+        ),
+        OutlinedButton.icon(
+          key: const ValueKey('orcamento.whatsapp'),
+          onPressed: _ocupado ? null : _whatsApp,
+          icon: const Icon(Icons.chat_outlined, size: 18),
+          label: const Text('WhatsApp'),
         ),
         if (editavel)
           FilledButton(
@@ -641,14 +846,22 @@ class _DialogoEditarOrcamentoState
   final _titulo = TextEditingController();
   final _data = TextEditingController(text: formatarData(DateTime.now()));
   final _validade = TextEditingController(
-    text: formatarData(DateTime.now().add(const Duration(days: 15))),
+    text: formatarData(
+      DateTime.now().add(const Duration(days: DadosEmpresa.validadePadrao)),
+    ),
   );
   final _desconto = TextEditingController();
-  final _condicoes = TextEditingController(text: 'À vista, na conclusão.');
+  final _condicoes = TextEditingController();
   final _prazo = TextEditingController();
   final _obs = TextEditingController();
   final _itens = <_ItemTela>[];
   bool _salvando = false;
+
+  /// Muda quando um modelo troca os itens (recria as linhas).
+  int _geracao = 0;
+  List<ModeloOrcamento> _modelos = const [];
+  List<FichaPiscina> _piscinas = const [];
+  String? _piscinaId;
 
   String get _u => ref.read(sessaoProvider)!.usuarioId;
   ServicoOrcamentos get _orc => ref.read(servicoOrcamentosProvider);
@@ -659,10 +872,13 @@ class _DialogoEditarOrcamentoState
     final a = widget.atual;
     if (a == null) {
       _itens.add(_ItemTela());
+      _carregarPadroes();
       return;
     }
     final o = a.orcamento;
     _cliente = Escolha(a.cliente.id, a.cliente.nome);
+    _piscinaId = o.piscinaId;
+    _carregarPiscinas(a.cliente.id, manter: true);
     _tipo = a.tipo;
     _titulo.text = o.titulo;
     _data.text = formatarData(o.data);
@@ -685,6 +901,71 @@ class _DialogoEditarOrcamentoState
         ),
       );
     }
+  }
+
+  /// Orçamento novo: textos e validade padrão (Dados da empresa no PDF)
+  /// e a lista de modelos prontos.
+  Future<void> _carregarPadroes() async {
+    final e = await _orc.dadosEmpresa();
+    final modelos = await _orc.modelos(_u);
+    if (!mounted) return;
+    setState(() {
+      _modelos = modelos;
+      final data = lerData(_data.text) ?? DateTime.now();
+      _validade.text = formatarData(data.add(Duration(days: e.validadeDias)));
+      _condicoes.text = e.condicoesPadrao ?? '';
+      _prazo.text = e.prazoPadrao ?? '';
+      _obs.text = e.observacoesPadrao ?? '';
+    });
+  }
+
+  Future<void> _carregarPiscinas(
+    String clienteId, {
+    bool manter = false,
+  }) async {
+    final lista = await ref
+        .read(servicoPiscinasProvider)
+        .listar(_u, clienteId, incluirDesativadas: false);
+    if (!mounted) return;
+    setState(() {
+      _piscinas = lista;
+      if (!manter || !lista.any((p) => p.id == _piscinaId)) {
+        _piscinaId = lista.length == 1 ? lista.single.id : null;
+      }
+    });
+  }
+
+  void _usarModelo(ModeloOrcamento m) {
+    setState(() {
+      _tipo = m.tipo;
+      _titulo.text = m.titulo;
+      _desconto.text = m.desconto == 0 ? '' : formatarCentavos(m.desconto);
+      if (m.condicoesPagamento != null) {
+        _condicoes.text = m.condicoesPagamento!;
+      }
+      if (m.prazoExecucao != null) _prazo.text = m.prazoExecucao!;
+      if (m.observacoes != null) _obs.text = m.observacoes!;
+      for (final i in _itens) {
+        i.dispose();
+      }
+      _itens
+        ..clear()
+        ..addAll([
+          for (final i in m.itens)
+            _ItemTela(
+              tipo: i.tipo,
+              descricao: i.descricao,
+              quantidade: formatarQuantidade(i.quantidade),
+              unidade: i.unidade,
+              valor: formatarCentavos(i.valorUnitario),
+              custo: i.custoUnitario == null
+                  ? ''
+                  : formatarCentavos(i.custoUnitario!),
+            ),
+        ]);
+      if (_itens.isEmpty) _itens.add(_ItemTela());
+      _geracao++;
+    });
   }
 
   @override
@@ -716,6 +997,7 @@ class _DialogoEditarOrcamentoState
     }
     final dados = DadosOrcamento(
       clienteId: _cliente!.id,
+      piscinaId: _piscinaId,
       tipo: _tipo,
       titulo: _titulo.text,
       data: lerData(_data.text)!,
@@ -773,6 +1055,31 @@ class _DialogoEditarOrcamentoState
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (widget.atual == null && _modelos.isNotEmpty) ...[
+                  DropdownButtonFormField<ModeloOrcamento>(
+                    key: const ValueKey('orc.modelo'),
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Começar de um modelo pronto (opcional)',
+                      prefixIcon: Icon(Icons.auto_awesome_outlined, size: 18),
+                    ),
+                    items: [
+                      for (final m in _modelos)
+                        DropdownMenuItem(
+                          value: m,
+                          child: Text(
+                            '${m.nome} · ${m.itens.length} '
+                            '${m.itens.length == 1 ? 'item' : 'itens'} · '
+                            '${formatarDinheiro(m.total)}',
+                          ),
+                        ),
+                    ],
+                    onChanged: (m) {
+                      if (m != null) _usarModelo(m);
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 Row(
                   children: [
                     Expanded(
@@ -782,9 +1089,38 @@ class _DialogoEditarOrcamentoState
                         rotulo: 'Cliente *',
                         buscar: (t) => buscarClientes(ref, t),
                         valor: _cliente,
-                        aoEscolher: (e) => setState(() => _cliente = e),
+                        aoEscolher: (e) {
+                          setState(() => _cliente = e);
+                          if (e != null) _carregarPiscinas(e.id);
+                        },
                       ),
                     ),
+                    if (_piscinas.length > 1) ...[
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 2,
+                        child: DropdownButtonFormField<String?>(
+                          key: ValueKey('orc.piscina.${_cliente?.id}'),
+                          isExpanded: true,
+                          initialValue: _piscinaId,
+                          decoration: const InputDecoration(
+                            labelText: 'Piscina',
+                          ),
+                          items: [
+                            const DropdownMenuItem(
+                              value: null,
+                              child: Text('Não informar'),
+                            ),
+                            for (final p in _piscinas)
+                              DropdownMenuItem(
+                                value: p.id,
+                                child: Text(p.piscina.identificacao),
+                              ),
+                          ],
+                          onChanged: (v) => setState(() => _piscinaId = v),
+                        ),
+                      ),
+                    ],
                     const SizedBox(width: 10),
                     Expanded(
                       flex: 2,
@@ -833,7 +1169,11 @@ class _DialogoEditarOrcamentoState
                     color: CoresAquaplin.marinho,
                   ),
                 ),
-                for (final (n, item) in _itens.indexed) _linha(n, item),
+                for (final (n, item) in _itens.indexed)
+                  KeyedSubtree(
+                    key: ValueKey('orc.linha.$_geracao.$n'),
+                    child: _linha(n, item),
+                  ),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton.icon(
@@ -873,9 +1213,13 @@ class _DialogoEditarOrcamentoState
                   children: [
                     Expanded(
                       child: TextFormField(
+                        key: const ValueKey('orc.condicoes'),
                         controller: _condicoes,
+                        minLines: 1,
+                        maxLines: 3,
                         decoration: const InputDecoration(
                           labelText: 'Condições de pagamento',
+                          hintText: 'Ex.: Forma de pagamento: Pix',
                         ),
                       ),
                     ),
@@ -893,8 +1237,10 @@ class _DialogoEditarOrcamentoState
                 ),
                 const SizedBox(height: 8),
                 TextFormField(
+                  key: const ValueKey('orc.obs'),
                   controller: _obs,
-                  maxLines: 2,
+                  minLines: 2,
+                  maxLines: 5,
                   decoration: const InputDecoration(labelText: 'Observações'),
                 ),
               ],
@@ -1294,48 +1640,157 @@ class DialogoDadosEmpresa extends ConsumerStatefulWidget {
       _DialogoDadosEmpresaState();
 }
 
+/// Escolhe a imagem da assinatura (PNG ou JPG). Os testes substituem.
+final escolherAssinaturaProvider = Provider<Future<Uint8List?> Function()>(
+  (ref) => () async {
+    final r = await FilePicker.pickFiles(
+      dialogTitle: 'Imagem da assinatura',
+      type: FileType.custom,
+      allowedExtensions: const ['png', 'jpg', 'jpeg'],
+    );
+    final caminho = r.firstOrNull?.path;
+    return caminho == null ? null : File(caminho).readAsBytes();
+  },
+);
+
 class _DialogoDadosEmpresaState extends ConsumerState<DialogoDadosEmpresa> {
   final _nome = TextEditingController();
   final _doc = TextEditingController();
   final _tel = TextEditingController();
+  final _whats = TextEditingController();
   final _email = TextEditingController();
+  final _insta = TextEditingController();
   final _end = TextEditingController();
+  final _responsavel = TextEditingController();
+  final _validade = TextEditingController();
+  final _numero = TextEditingController();
+  final _condicoes = TextEditingController();
+  final _prazo = TextEditingController();
+  final _obs = TextEditingController();
+  int _numeroLido = 1;
+  Uint8List? _assinatura;
+  bool _assinaturaMudou = false;
+  List<ModeloOrcamento> _modelos = const [];
+
+  String get _u => ref.read(sessaoProvider)!.usuarioId;
+  ServicoOrcamentos get _orc => ref.read(servicoOrcamentosProvider);
 
   @override
   void initState() {
     super.initState();
-    ref.read(servicoOrcamentosProvider).dadosEmpresa().then((d) {
-      if (!mounted) return;
+    _carregar();
+  }
+
+  Future<void> _carregar() async {
+    final d = await _orc.dadosEmpresa();
+    final numero = await _orc.proximoNumero();
+    final modelos = await _orc.modelos(_u);
+    Uint8List? assinatura;
+    try {
+      assinatura = await lerAssinatura(ref);
+    } on Object {
+      assinatura = null;
+    }
+    if (!mounted) return;
+    setState(() {
       _nome.text = d.nome;
       _doc.text = d.documento ?? '';
       _tel.text = d.telefone ?? '';
+      _whats.text = d.whatsapp ?? '';
       _email.text = d.email ?? '';
+      _insta.text = d.instagram ?? '';
       _end.text = d.endereco ?? '';
+      _responsavel.text = d.responsavel ?? '';
+      _validade.text = '${d.validadeDias}';
+      _numeroLido = numero;
+      _numero.text = '$numero';
+      _condicoes.text = d.condicoesPadrao ?? '';
+      _prazo.text = d.prazoPadrao ?? '';
+      _obs.text = d.observacoesPadrao ?? '';
+      _assinatura = assinatura;
+      _modelos = modelos;
     });
   }
 
   @override
   void dispose() {
-    for (final c in [_nome, _doc, _tel, _email, _end]) {
+    for (final c in [
+      _nome,
+      _doc,
+      _tel,
+      _whats,
+      _email,
+      _insta,
+      _end,
+      _responsavel,
+      _validade,
+      _numero,
+      _condicoes,
+      _prazo,
+      _obs,
+    ]) {
       c.dispose();
     }
     super.dispose();
   }
 
+  Future<void> _escolherAssinatura() async {
+    final bytes = await ref.read(escolherAssinaturaProvider)();
+    if (bytes == null) return;
+    setState(() {
+      _assinatura = bytes;
+      _assinaturaMudou = true;
+    });
+  }
+
+  Future<void> _excluirModelo(ModeloOrcamento m) async {
+    try {
+      await _orc.excluirModelo(_u, m.id);
+      final modelos = await _orc.modelos(_u);
+      if (mounted) setState(() => _modelos = modelos);
+    } on Object catch (e) {
+      if (mounted) mostrarErro(context, e);
+    }
+  }
+
   Future<void> _salvar() async {
     try {
-      await ref
-          .read(servicoOrcamentosProvider)
-          .salvarDadosEmpresa(
-            ref.read(sessaoProvider)!.usuarioId,
-            DadosEmpresa(
-              nome: _nome.text,
-              documento: _doc.text,
-              telefone: _tel.text,
-              email: _email.text,
-              endereco: _end.text,
-            ),
-          );
+      final dias = int.tryParse(_validade.text.trim());
+      if (dias == null) throw ErroRegra('Informe a validade em dias.');
+      final numero = int.tryParse(_numero.text.trim());
+      if (numero == null) {
+        throw ErroRegra('Informe o próximo número do orçamento.');
+      }
+      await _orc.salvarDadosEmpresa(
+        _u,
+        DadosEmpresa(
+          nome: _nome.text,
+          documento: _doc.text,
+          telefone: _tel.text,
+          whatsapp: _whats.text,
+          email: _email.text,
+          instagram: _insta.text,
+          endereco: _end.text,
+          responsavel: _responsavel.text,
+          validadeDias: dias,
+          condicoesPadrao: _condicoes.text,
+          prazoPadrao: _prazo.text,
+          observacoesPadrao: _obs.text,
+        ),
+      );
+      if (numero != _numeroLido) {
+        await _orc.definirProximoNumero(_u, numero);
+      }
+      final caminho = ref.read(arquivoAssinaturaProvider);
+      if (_assinaturaMudou && caminho != null) {
+        final f = File(caminho);
+        if (_assinatura == null) {
+          if (await f.exists()) await f.delete();
+        } else {
+          await f.parent.create(recursive: true);
+          await f.writeAsBytes(_assinatura!, flush: true);
+        }
+      }
       if (mounted) Navigator.pop(context);
     } on Object catch (e) {
       if (mounted) mostrarErro(context, e);
@@ -1344,28 +1799,188 @@ class _DialogoDadosEmpresaState extends ConsumerState<DialogoDadosEmpresa> {
 
   @override
   Widget build(BuildContext context) {
-    Widget campo(TextEditingController c, String rotulo, String chave) =>
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: TextField(
-            key: ValueKey('empresa.$chave'),
-            controller: c,
-            decoration: InputDecoration(labelText: rotulo),
-          ),
-        );
+    Widget campo(
+      TextEditingController c,
+      String rotulo,
+      String chave, {
+      String? dica,
+      int linhas = 1,
+    }) => Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: TextField(
+        key: ValueKey('empresa.$chave'),
+        controller: c,
+        minLines: linhas,
+        maxLines: linhas == 1 ? 1 : linhas + 2,
+        decoration: InputDecoration(labelText: rotulo, hintText: dica),
+      ),
+    );
+    const titulo = TextStyle(
+      fontWeight: FontWeight.w700,
+      color: CoresAquaplin.marinho,
+    );
     return AlertDialog(
       title: const Text('Dados da empresa no PDF'),
       content: SizedBox(
-        width: 440,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            campo(_nome, 'Nome *', 'nome'),
-            campo(_doc, 'CNPJ', 'documento'),
-            campo(_tel, 'Telefone / WhatsApp', 'telefone'),
-            campo(_email, 'E-mail', 'email'),
-            campo(_end, 'Endereço', 'endereco'),
-          ],
+        width: 820,
+        child: SingleChildScrollView(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Cabeçalho', style: titulo),
+                    const SizedBox(height: 6),
+                    campo(_nome, 'Nome *', 'nome'),
+                    campo(_doc, 'CNPJ', 'documento'),
+                    Row(
+                      children: [
+                        Expanded(child: campo(_tel, 'Telefone', 'telefone')),
+                        const SizedBox(width: 8),
+                        Expanded(child: campo(_whats, 'WhatsApp', 'whatsapp')),
+                      ],
+                    ),
+                    campo(_email, 'E-mail', 'email'),
+                    campo(
+                      _insta,
+                      'Instagram',
+                      'instagram',
+                      dica: '@aquaplin.piscinas',
+                    ),
+                    campo(_end, 'Endereço', 'endereco'),
+                    const SizedBox(height: 6),
+                    const Text('Assinatura', style: titulo),
+                    const SizedBox(height: 6),
+                    campo(_responsavel, 'Nome de quem assina', 'responsavel'),
+                    Row(
+                      children: [
+                        Container(
+                          width: 150,
+                          height: 64,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            border: Border.all(color: CoresAquaplin.borda),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: _assinatura == null
+                              ? const Text(
+                                  'Sem imagem',
+                                  style: TextStyle(
+                                    color: CoresAquaplin.textoSecundario,
+                                  ),
+                                )
+                              : Image.memory(_assinatura!, fit: BoxFit.contain),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            children: [
+                              OutlinedButton(
+                                key: const ValueKey('empresa.assinatura'),
+                                onPressed: _escolherAssinatura,
+                                child: const Text('Escolher imagem'),
+                              ),
+                              if (_assinatura != null)
+                                TextButton(
+                                  onPressed: () => setState(() {
+                                    _assinatura = null;
+                                    _assinaturaMudou = true;
+                                  }),
+                                  child: const Text('Tirar'),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.only(top: 4),
+                      child: Text(
+                        'A imagem fica só neste computador (pasta de dados).',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: CoresAquaplin.textoSecundario,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Orçamento novo já vem com', style: titulo),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: campo(
+                            _validade,
+                            'Validade (dias)',
+                            'validade',
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: campo(
+                            _numero,
+                            'Próximo número',
+                            'numero',
+                            dica: 'Ex.: 18',
+                          ),
+                        ),
+                      ],
+                    ),
+                    campo(
+                      _condicoes,
+                      'Condições de pagamento',
+                      'condicoes',
+                      dica: 'Forma de pagamento: Pix\nChave Pix: ...',
+                      linhas: 3,
+                    ),
+                    campo(_prazo, 'Prazo / execução', 'prazo'),
+                    campo(_obs, 'Observações', 'observacoes', linhas: 3),
+                    const SizedBox(height: 6),
+                    const Text('Modelos prontos', style: titulo),
+                    if (_modelos.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 4),
+                        child: Text(
+                          'Nenhum ainda. Abra um orçamento e clique em '
+                          '"Salvar como modelo".',
+                          style: TextStyle(
+                            color: CoresAquaplin.textoSecundario,
+                          ),
+                        ),
+                      ),
+                    for (final m in _modelos)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${m.nome} · ${formatarDinheiro(m.total)}',
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Excluir modelo',
+                            onPressed: () => _excluirModelo(m),
+                            icon: const Icon(Icons.delete_outline, size: 18),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
       actions: [

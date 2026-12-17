@@ -18,11 +18,16 @@ Future<void> abrirOrcamentos(WidgetTester tester) async {
   await esperar(tester);
 }
 
-Future<String> criarOrcamentoTeste(AquaplinDb db) async {
+Future<String> criarOrcamentoTeste(AquaplinDb db, {int validade = 15}) async {
   final adm = await adminId(db);
-  final cliente = await ServicoClientes(
-    db,
-  ).criar(adm, const DadosCliente(nome: 'Ana Souza', tipo: TipoCliente.fixo));
+  final cliente = await ServicoClientes(db).criar(
+    adm,
+    const DadosCliente(
+      nome: 'Ana Souza',
+      tipo: TipoCliente.fixo,
+      whatsapp: '48999990000',
+    ),
+  );
   return ServicoOrcamentos(db).criar(
     adm,
     DadosOrcamento(
@@ -30,7 +35,7 @@ Future<String> criarOrcamentoTeste(AquaplinDb db) async {
       tipo: TipoOrcamento.instalacao,
       titulo: 'Troca da bomba',
       data: DateTime.now(),
-      validoAte: DateTime.now().add(const Duration(days: 15)),
+      validoAte: DateTime.now().add(Duration(days: validade)),
       condicoesPagamento: 'À vista',
       itens: const [
         ItemOrcamentoDados(
@@ -131,11 +136,76 @@ void main() {
       find.byKey(const ValueKey('orcamento.duplicar')),
     );
     await esperar(tester);
-    expect(find.textContaining('ORC-00002 · Troca da bomba'), findsOneWidget);
+    expect(find.textContaining('ORC-0002 · Troca da bomba'), findsOneWidget);
     expect(find.text('Total ao cliente: R\$ 2.750,00'), findsOneWidget);
     final n = (await tester.runAsync(
       () async => (await db.select(db.orcamentos).get()).length,
     ))!;
     expect(n, 2);
+  });
+
+  testWidgets('orçamento: aviso de vencendo, WhatsApp e modelo pronto', (
+    tester,
+  ) async {
+    Uri? conversa;
+    String? arquivo;
+    final db = await abrirApp(
+      tester,
+      overrides: [
+        enviarWhatsAppProvider.overrideWithValue((nome, bytes, uri) async {
+          arquivo = nome;
+          conversa = uri;
+          return 'C:/teste/$nome';
+        }),
+      ],
+    );
+    await tester.runAsync(() => criarOrcamentoTeste(db, validade: 2));
+    await abrirOrcamentos(tester);
+    expect(
+      find.byKey(const ValueKey('orcamentos.aviso_vencendo')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('vence em 2 dias'), findsOneWidget);
+
+    await tocarEsperando(tester, find.text('Ana Souza · Troca da bomba'));
+    await esperar(tester);
+    await tocarEsperando(
+      tester,
+      find.byKey(const ValueKey('orcamento.whatsapp')),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(seconds: 2)),
+    );
+    await esperar(tester);
+    expect(arquivo, 'Orcam_0001_Ana_Souza.pdf');
+    expect(conversa!.host, 'wa.me');
+    expect(conversa!.path, '/5548999990000');
+    expect(conversa!.queryParameters['text'], startsWith('Olá, Ana!'));
+    expect(find.text('Enviado'), findsWidgets);
+
+    await tocarEsperando(
+      tester,
+      find.byKey(const ValueKey('orcamento.modelo')),
+    );
+    await esperar(tester);
+    await tester.enterText(
+      find.byKey(const ValueKey('pedir.texto')),
+      'Troca de bomba',
+    );
+    await tocarEsperando(tester, find.text('Salvar modelo'));
+    await esperar(tester);
+    await tocarEsperando(tester, find.text('Fechar'));
+    await esperar(tester);
+
+    await tocarEsperando(tester, find.byKey(const ValueKey('orcamentos.novo')));
+    await esperar(tester);
+    await tocarEsperando(tester, find.byKey(const ValueKey('orc.modelo')));
+    await tocarEsperando(tester, find.textContaining('Troca de bomba ·').last);
+    await esperar(tester);
+    expect(
+      find.text('Subtotal R\$ 1.550,00 · Total R\$ 1.550,00'),
+      findsOneWidget,
+    );
+    expect(find.text('Bomba 1/2 CV'), findsOneWidget);
   });
 }

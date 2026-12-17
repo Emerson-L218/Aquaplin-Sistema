@@ -15,6 +15,7 @@ import 'package:drift/drift.dart';
 import 'tabelas.dart';
 import 'tabelas_clientes.dart';
 import 'tabelas_produtos.dart';
+import 'tabelas_piscinas.dart';
 import 'tabelas_servicos.dart';
 
 /// Caixa (dinheiro), conta bancária ou carteira digital.
@@ -453,6 +454,9 @@ class Orcamentos extends Table with ColunasPadrao {
   /// Número legível (ORC-00012). Dado pelo PC.
   IntColumn get numero => integer().nullable().unique()();
   TextColumn get clienteId => text().references(Clientes, #id)();
+
+  /// Piscina do serviço (sai em "Local do serviço" no PDF).
+  TextColumn get piscinaId => text().nullable().references(Piscinas, #id)();
   DateTimeColumn get data => dateTime()();
 
   /// Até quando o preço vale.
@@ -499,4 +503,18 @@ class OrcamentoItens extends Table with ColunasPadrao {
 
   /// Custo previsto por unidade (centavos; não aparece no PDF).
   IntColumn get custoUnitario => integer().nullable()();
+}
+
+/// Modelo pronto de orçamento (agilidade da F7): título, itens e textos
+/// que se repetem. Os itens ficam em JSON (lista de objetos).
+@DataClassName('OrcamentoModeloRow')
+class OrcamentoModelos extends Table with ColunasPadrao {
+  TextColumn get nome => text()();
+  TextColumn get tipo => text()();
+  TextColumn get titulo => text()();
+  TextColumn get itens => text()();
+  IntColumn get desconto => integer().withDefault(const Constant(0))();
+  TextColumn get condicoesPagamento => text().nullable()();
+  TextColumn get prazoExecucao => text().nullable()();
+  TextColumn get observacoes => text().nullable()();
 }

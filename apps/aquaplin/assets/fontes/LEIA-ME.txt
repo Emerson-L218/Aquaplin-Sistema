@@ -1,1 +1,2 @@
-Roboto (Google), licença Apache 2.0. Usada no PDF dos orçamentos para os acentos.
+Space Grotesk (The Space Grotesk Project Authors), licença SIL Open Font License 1.1
+(arquivo OFL-SpaceGrotesk.txt). Usada no PDF dos orçamentos, igual ao modelo da AquaPlin.

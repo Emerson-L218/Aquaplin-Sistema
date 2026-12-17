@@ -84,6 +84,7 @@ part 'banco.g.dart';
     MovimentacoesEmpresa,
     Orcamentos,
     OrcamentoItens,
+    OrcamentoModelos,
   ],
 )
 class AquaplinDb extends _$AquaplinDb {
@@ -343,6 +344,7 @@ class AquaplinDb extends _$AquaplinDb {
         // Orçamentos (Entrega F7).
         await m.createTable(orcamentos);
         await m.createTable(orcamentoItens);
+        await m.createTable(orcamentoModelos);
         await _criarIndice(idxOrcamentosCliente);
         await _criarIndice(idxOrcamentoItensOrcamento);
       }

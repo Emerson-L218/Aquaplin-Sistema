@@ -126,11 +126,20 @@ Abra o cliente e use as abas:
   correspondência certa. No alto aparece o saldo do banco comparado com o
   do sistema.
 - **Orçamentos** (menu Agenda › Orçamentos): na primeira vez, clique em *Dados da
-  empresa no PDF* e confira nome, CNPJ, telefone e endereço. Depois,
-  **Novo orçamento**: escolha o cliente, o tipo e escreva o título; em cada
+  empresa no PDF* e preencha nome, CNPJ, telefone, WhatsApp, e-mail,
+  Instagram, endereço, quem assina e a **imagem da assinatura**; ali também
+  ficam a validade padrão, o **próximo número** (para continuar a
+  numeração do papel) e os textos que todo orçamento novo já traz
+  (condições de pagamento, prazo, observações). Depois, **Novo orçamento**:
+  se tiver um modelo, escolha em *Começar de um modelo pronto*; escolha o
+  cliente (e a piscina, se ele tiver mais de uma), o tipo e o título; em cada
   item, digite a descrição (o programa sugere itens já usados, com o último
   preço), a quantidade, o valor ao cliente e, se quiser, o custo (só você
-  vê). Salve e clique em **Gerar PDF** para mandar ao cliente. Quando ele
+  vê). Salve e clique em **Gerar PDF**, ou em **WhatsApp**: a conversa do
+  cliente abre com a mensagem pronta e a pasta mostra o PDF, é só arrastar o
+  arquivo para a conversa. Para reaproveitar, **Salvar como modelo**. Quando
+  aparecer o aviso amarelo de orçamento vencendo, mande uma mensagem ao
+  cliente. Quando ele
   aprovar, clique em **Cliente aprovou**, escolha o dia do serviço e
   confirme: a OS entra na Agenda e a receita fica a receber no Financeiro.
   Se ele não quiser, **Cliente recusou** (anote o motivo). Para fazer um
