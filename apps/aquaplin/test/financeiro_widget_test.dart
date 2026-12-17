@@ -14,7 +14,7 @@ Future<String> adminId(AquaplinDb db) async =>
     (await db.select(db.usuarios).get()).single.id;
 
 void main() {
-  testWidgets('menu Financeiro tem as seis telas', (tester) async {
+  testWidgets('menu Financeiro tem as sete telas', (tester) async {
     await abrirApp(tester);
     await tester.tap(find.byKey(const ValueKey('menu.financeiro')));
     await tester.pumpAndSettle();
@@ -22,6 +22,7 @@ void main() {
       'painel',
       'lancamentos',
       'cartoes',
+      'extratos',
       'mensalidades',
       'fornecedores',
       'cadastros',

@@ -31,6 +31,8 @@
   não vão para o celular. A despesa do técnico sobe com a foto do cupom
   (a foto vai primeiro); o número da despesa e o da OS são dados pelo
   computador.
+- Extratos do banco e conciliações ficam **só no computador** (não vão
+  para o celular).
 - Da **Agenda**, o celular recebe as visitas agendadas e manda de volta
   **Cheguei** (`agenda.checkin`), a saída (`agenda.checkout`) e a
   **conclusão** com os produtos aplicados (`agenda.concluir`). Cada uma

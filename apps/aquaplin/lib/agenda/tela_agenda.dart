@@ -190,6 +190,83 @@ class _TelaAgendaState extends ConsumerState<TelaAgenda> {
     }
   }
 
+  /// Arrastar e soltar: muda a visita de dia mantendo a hora.
+  Future<void> _moverPara(ItemAgenda i, DateTime dia) async {
+    final antes = i.servico.data;
+    final nova = DateTime(
+      dia.year,
+      dia.month,
+      dia.day,
+      antes.hour,
+      antes.minute,
+    );
+    final agenda = ref.read(servicoAgendaProvider);
+    final mensageiro = ScaffoldMessenger.of(context);
+    try {
+      await agenda.reagendar(_u, i.servico.id, nova);
+      setState(() => _dia = _soDia(nova));
+      _alterou();
+      mensageiro.hideCurrentSnackBar();
+      mensageiro.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Visita de ${i.cliente.nome} passou para '
+            '${formatarData(nova)}.',
+          ),
+          action: SnackBarAction(
+            label: 'Desfazer',
+            onPressed: () async {
+              try {
+                await agenda.reagendar(_u, i.servico.id, antes);
+                _alterou();
+              } on Object catch (e) {
+                if (mounted) mostrarErro(context, e);
+              }
+            },
+          ),
+        ),
+      );
+    } on Object catch (e) {
+      if (mounted) mostrarErro(context, e);
+    }
+  }
+
+  bool get _podeArrastar => ref.read(sessaoProvider)!.pode(P.agendaGerenciar);
+
+  /// Torna a visita arrastável (só as ainda agendadas, e só para quem
+  /// gerencia a agenda).
+  Widget _arrastavel(ItemAgenda i, Widget child) {
+    if (!_podeArrastar || i.situacao != SituacaoServico.agendado) {
+      return child;
+    }
+    return Draggable<ItemAgenda>(
+      data: i,
+      dragAnchorStrategy: pointerDragAnchorStrategy,
+      feedback: Material(
+        elevation: 4,
+        borderRadius: BorderRadius.circular(4),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: Text(
+            '${_hora(i.servico.data)} ${i.cliente.nome}',
+            style: const TextStyle(fontSize: 12),
+          ),
+        ),
+      ),
+      childWhenDragging: Opacity(opacity: 0.35, child: child),
+      child: MouseRegion(cursor: SystemMouseCursors.grab, child: child),
+    );
+  }
+
+  /// Dia que aceita uma visita solta em cima dele.
+  Widget _alvo(DateTime dia, Widget Function(bool destaque) construir) {
+    return DragTarget<ItemAgenda>(
+      onWillAcceptWithDetails: (d) => _soDia(d.data.servico.data) != dia,
+      onAcceptWithDetails: (d) => _moverPara(d.data, dia),
+      builder: (context, candidatos, _) => construir(candidatos.isNotEmpty),
+    );
+  }
+
   Future<void> _cancelar(ItemAgenda i) async {
     final motivo = await pedirMotivo(
       context,
@@ -442,52 +519,63 @@ class _TelaAgendaState extends ConsumerState<TelaAgenda> {
     final ativos = doDia
         .where((i) => i.situacao != SituacaoServico.cancelado)
         .toList();
-    return InkWell(
-      key: ValueKey('agenda.dia.${formatarData(dia)}'),
-      onTap: () => setState(() => _dia = dia),
-      onDoubleTap: ref.read(sessaoProvider)!.pode(P.agendaGerenciar)
-          ? () => _agendar(dia)
-          : null,
-      child: Container(
-        margin: const EdgeInsets.all(1),
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: selecionado
-              ? const Color(0xFFDCE7F5)
-              : foraDoMes
-              ? const Color(0xFFF6F8FB)
-              : Colors.white,
-          border: Border.all(
-            color: dia == hoje ? CoresAquaplin.medio : CoresAquaplin.borda,
-            width: dia == hoje ? 2 : 1,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '${dia.day}',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                color: foraDoMes ? CoresAquaplin.textoSecundario : null,
-              ),
+    return _alvo(
+      dia,
+      (destaque) => InkWell(
+        key: ValueKey('agenda.dia.${formatarData(dia)}'),
+        onTap: () => setState(() => _dia = dia),
+        onDoubleTap: ref.read(sessaoProvider)!.pode(P.agendaGerenciar)
+            ? () => _agendar(dia)
+            : null,
+        child: Container(
+          margin: const EdgeInsets.all(1),
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: destaque
+                ? const Color(0xFFC9DCF3)
+                : selecionado
+                ? const Color(0xFFDCE7F5)
+                : foraDoMes
+                ? const Color(0xFFF6F8FB)
+                : Colors.white,
+            border: Border.all(
+              color: dia == hoje ? CoresAquaplin.medio : CoresAquaplin.borda,
+              width: dia == hoje ? 2 : 1,
             ),
-            for (final i in ativos.take(3))
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Text(
-                '${i.temHora ? '${_hora(i.servico.data)} ' : ''}${i.cliente.nome}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11, color: corSituacao(i.situacao)),
-              ),
-            if (ativos.length > 3)
-              Text(
-                '+${ativos.length - 3}',
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: CoresAquaplin.textoSecundario,
+                '${dia.day}',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: foraDoMes ? CoresAquaplin.textoSecundario : null,
                 ),
               ),
-          ],
+              for (final i in ativos.take(3))
+                _arrastavel(
+                  i,
+                  Text(
+                    '${i.temHora ? '${_hora(i.servico.data)} ' : ''}${i.cliente.nome}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: corSituacao(i.situacao),
+                    ),
+                  ),
+                ),
+              if (ativos.length > 3)
+                Text(
+                  '+${ativos.length - 3}',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: CoresAquaplin.textoSecundario,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -509,44 +597,52 @@ class _TelaAgendaState extends ConsumerState<TelaAgenda> {
                     builder: (context) {
                       final dia = DateTime(ini.year, ini.month, ini.day + d);
                       final lista = porDia[dia] ?? const [];
-                      return InkWell(
-                        onTap: () => setState(() => _dia = dia),
-                        child: Container(
-                          margin: const EdgeInsets.all(1),
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            color: dia == _dia
-                                ? const Color(0xFFDCE7F5)
-                                : Colors.white,
-                            border: Border.all(color: CoresAquaplin.borda),
-                          ),
-                          child: ListView(
-                            children: [
-                              Text(
-                                formatarData(dia).substring(0, 5),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
+                      return _alvo(
+                        dia,
+                        (destaque) => InkWell(
+                          onTap: () => setState(() => _dia = dia),
+                          child: Container(
+                            margin: const EdgeInsets.all(1),
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: destaque
+                                  ? const Color(0xFFC9DCF3)
+                                  : dia == _dia
+                                  ? const Color(0xFFDCE7F5)
+                                  : Colors.white,
+                              border: Border.all(color: CoresAquaplin.borda),
+                            ),
+                            child: ListView(
+                              children: [
+                                Text(
+                                  formatarData(dia).substring(0, 5),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
-                              ),
-                              for (final i in lista)
-                                Card(
-                                  margin: const EdgeInsets.only(top: 4),
-                                  child: InkWell(
-                                    onTap: () => _abrir(i),
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(4),
-                                      child: Text(
-                                        '${i.temHora ? _hora(i.servico.data) : ''}\n'
-                                        '${i.cliente.nome}\n${i.tipo}',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: corSituacao(i.situacao),
+                                for (final i in lista)
+                                  _arrastavel(
+                                    i,
+                                    Card(
+                                      margin: const EdgeInsets.only(top: 4),
+                                      child: InkWell(
+                                        onTap: () => _abrir(i),
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(4),
+                                          child: Text(
+                                            '${i.temHora ? _hora(i.servico.data) : ''}\n'
+                                            '${i.cliente.nome}\n${i.tipo}',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: corSituacao(i.situacao),
+                                            ),
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       );
@@ -580,59 +676,62 @@ class _TelaAgendaState extends ConsumerState<TelaAgenda> {
                 ),
               ),
             for (final i in lista)
-              ListTile(
-                key: ValueKey('agenda.item.${i.cliente.nome}'),
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                onTap: () => _abrir(i),
-                leading: Icon(
-                  Icons.circle,
-                  size: 12,
-                  color: corSituacao(i.situacao),
-                ),
-                title: Text(
-                  '${i.temHora ? '${_hora(i.servico.data)} · ' : ''}${i.cliente.nome}',
-                ),
-                subtitle: Text(
-                  [
-                    formatarNumeroOs(i.servico.numeroOs),
-                    i.tipo,
-                    i.tecnico ?? 'sem técnico',
-                    i.situacao.nome,
-                    if (i.servico.checkinEm != null)
-                      'chegou ${_hora(i.servico.checkinEm!)}',
-                    if (i.servico.checkoutEm != null)
-                      'saiu ${_hora(i.servico.checkoutEm!)}',
-                  ].join(' · '),
-                ),
-                trailing: PopupMenuButton<String>(
-                  key: ValueKey('agenda.menu.${i.cliente.nome}'),
-                  onSelected: (v) => switch (v) {
-                    'reagendar' => _reagendar(i),
-                    'cancelar' => _cancelar(i),
-                    _ =>
-                      ref
-                          .read(paginaAtivaProvider.notifier)
-                          .abrirCliente(i.cliente.id),
-                  },
-                  itemBuilder: (_) => [
-                    if (gerencia && i.situacao == SituacaoServico.agendado)
+              _arrastavel(
+                i,
+                ListTile(
+                  key: ValueKey('agenda.item.${i.cliente.nome}'),
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  onTap: () => _abrir(i),
+                  leading: Icon(
+                    Icons.circle,
+                    size: 12,
+                    color: corSituacao(i.situacao),
+                  ),
+                  title: Text(
+                    '${i.temHora ? '${_hora(i.servico.data)} · ' : ''}${i.cliente.nome}',
+                  ),
+                  subtitle: Text(
+                    [
+                      formatarNumeroOs(i.servico.numeroOs),
+                      i.tipo,
+                      i.tecnico ?? 'sem técnico',
+                      i.situacao.nome,
+                      if (i.servico.checkinEm != null)
+                        'chegou ${_hora(i.servico.checkinEm!)}',
+                      if (i.servico.checkoutEm != null)
+                        'saiu ${_hora(i.servico.checkoutEm!)}',
+                    ].join(' · '),
+                  ),
+                  trailing: PopupMenuButton<String>(
+                    key: ValueKey('agenda.menu.${i.cliente.nome}'),
+                    onSelected: (v) => switch (v) {
+                      'reagendar' => _reagendar(i),
+                      'cancelar' => _cancelar(i),
+                      _ =>
+                        ref
+                            .read(paginaAtivaProvider.notifier)
+                            .abrirCliente(i.cliente.id),
+                    },
+                    itemBuilder: (_) => [
+                      if (gerencia && i.situacao == SituacaoServico.agendado)
+                        const PopupMenuItem(
+                          value: 'reagendar',
+                          child: Text('Reagendar'),
+                        ),
+                      if (gerencia &&
+                          (i.situacao == SituacaoServico.agendado ||
+                              i.situacao == SituacaoServico.emAndamento))
+                        const PopupMenuItem(
+                          value: 'cancelar',
+                          child: Text('Cancelar visita'),
+                        ),
                       const PopupMenuItem(
-                        value: 'reagendar',
-                        child: Text('Reagendar'),
+                        value: 'ficha',
+                        child: Text('Abrir ficha do cliente'),
                       ),
-                    if (gerencia &&
-                        (i.situacao == SituacaoServico.agendado ||
-                            i.situacao == SituacaoServico.emAndamento))
-                      const PopupMenuItem(
-                        value: 'cancelar',
-                        child: Text('Cancelar visita'),
-                      ),
-                    const PopupMenuItem(
-                      value: 'ficha',
-                      child: Text('Abrir ficha do cliente'),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             if (gerencia)

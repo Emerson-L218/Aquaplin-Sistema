@@ -83,6 +83,7 @@ abstract final class P {
   static const financeiroAprovar = 'financeiro.lancamentos.aprovar';
   static const financeiroContas = 'financeiro.contas.gerenciar';
   static const financeiroCategorias = 'financeiro.categorias.gerenciar';
+  static const financeiroConciliar = 'financeiro.extratos.conciliar';
   static const fornecedoresEditar = 'fornecedores.editar';
   static const despesasProprias = 'financeiro.despesas.proprias';
 
@@ -302,6 +303,13 @@ const List<DefinicaoPermissao> catalogoPermissoes = [
     codigo: P.financeiroCategorias,
     modulo: 'financeiro',
     descricao: 'Cadastrar categorias e subcategorias financeiras',
+    perfisPadrao: _adm,
+    restrita: true,
+  ),
+  DefinicaoPermissao(
+    codigo: P.financeiroConciliar,
+    modulo: 'financeiro',
+    descricao: 'Importar extratos bancários e conciliar com os lançamentos',
     perfisPadrao: _adm,
     restrita: true,
   ),

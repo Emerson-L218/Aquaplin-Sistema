@@ -1,6 +1,6 @@
 # Estrutura do banco de dados
 
-Gerado automaticamente a partir do banco real (esquema 14, versão 0.17.0) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
+Gerado automaticamente a partir do banco real (esquema 15, versão 0.18.0) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
 
 ## Regras comuns
 
@@ -9,7 +9,7 @@ Gerado automaticamente a partir do banco real (esquema 14, versão 0.17.0) com `
 - Toda alteração relevante grava a tabela `auditoria` (quem, quando, campo, valor anterior e novo).
 - Estoque é controlado por **movimentações** (entradas e saídas com lotes), nunca por alteração direta da quantidade.
 
-## Tabelas (52)
+## Tabelas (55)
 
 ### `anexos`
 
@@ -217,6 +217,22 @@ Além das colunas padrão:
 | `tamanho` | INTEGER | sim |  |
 | `legenda` | TEXT | não |  |
 
+### `conciliacoes`
+
+Ligação entre uma movimentação do extrato e o que ela paga ou recebe no sistema. Desfazer guarda quem e por quê (nada é apagado).
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `transacao_id` | TEXT | sim | `extrato_transacoes` |
+| `baixa_id` | TEXT | não | `baixas` |
+| `pagamento_fatura_id` | TEXT | não | `pagamentos_fatura` |
+| `diferenca` | INTEGER | sim |  |
+| `desfeita_em` | INTEGER | não |  |
+| `desfeita_por` | TEXT | não |  |
+| `motivo_desfazer` | TEXT | não |  |
+
 ### `configuracoes`
 
 Configurações gerais (chave/valor).
@@ -304,6 +320,43 @@ Além das colunas padrão:
 | `motivo_retirada` | TEXT | não |  |
 | `substituido_por_id` | TEXT | não |  |
 | `observacoes` | TEXT | não |  |
+
+### `extrato_transacoes`
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `extrato_id` | TEXT | sim | `extratos_importados` |
+| `conta_id` | TEXT | sim | `contas_financeiras` |
+| `data` | INTEGER | sim |  |
+| `descricao` | TEXT | sim |  |
+| `identificacao` | TEXT | não |  |
+| `tipo` | TEXT | sim |  |
+| `valor` | INTEGER | sim |  |
+| `saldo` | INTEGER | não |  |
+| `chave` | TEXT | sim |  |
+| `situacao` | TEXT | sim |  |
+| `observacoes` | TEXT | não |  |
+
+### `extratos_importados`
+
+Cada arquivo de extrato importado (OFX ou CSV). O resumo do arquivo (hash) impede importar o mesmo arquivo duas vezes.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `conta_id` | TEXT | sim | `contas_financeiras` |
+| `nome_arquivo` | TEXT | sim |  |
+| `formato` | TEXT | sim |  |
+| `hash_arquivo` | TEXT | sim |  |
+| `inicio` | INTEGER | não |  |
+| `fim` | INTEGER | não |  |
+| `saldo_final` | INTEGER | não |  |
+| `saldo_final_em` | INTEGER | não |  |
+| `quantidade` | INTEGER | sim |  |
+| `repetidas` | INTEGER | sim |  |
 
 ### `faturas_cartao`
 

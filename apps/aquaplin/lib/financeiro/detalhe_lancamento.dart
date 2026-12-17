@@ -35,6 +35,7 @@ class _DetalheLancamentoDialogoState
   DetalheLancamento? _d;
   List<ItemHistoricoFinanceiro> _historico = const [];
   List<(RateioOsRow, OpcaoOs?)> _rateios = const [];
+  List<ConciliacaoDoLancamento> _conciliacoes = const [];
   bool _verHistorico = false;
   Object? _erro;
 
@@ -55,11 +56,16 @@ class _DetalheLancamentoDialogoState
         _sessao.usuarioId,
         widget.lancamentoId,
       );
+      final c = await _fin.conciliacoesDoLancamento(
+        _sessao.usuarioId,
+        widget.lancamentoId,
+      );
       if (mounted) {
         setState(() {
           _d = d;
           _historico = h;
           _rateios = r;
+          _conciliacoes = c;
         });
       }
     } on Object catch (e) {
@@ -486,6 +492,28 @@ class _DetalheLancamentoDialogoState
             ),
           ),
         ],
+        const SizedBox(height: 10),
+        Secao(
+          titulo: 'Conciliação com o extrato do banco',
+          child: _conciliacoes.isEmpty
+              ? const Text(
+                  'Ainda não conciliado com o extrato.',
+                  key: ValueKey('detalhe.conciliacao.nao'),
+                  style: TextStyle(color: CoresAquaplin.textoSecundario),
+                )
+              : Column(
+                  key: const ValueKey('detalhe.conciliacao'),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final c in _conciliacoes)
+                      Text(
+                        'Conciliado: ${c.conta} · ${formatarData(c.data)} · '
+                        '${c.descricao} · ${formatarDinheiro(c.valor)}',
+                        style: const TextStyle(color: CoresAquaplin.sucesso),
+                      ),
+                  ],
+                ),
+        ),
         const SizedBox(height: 10),
         Secao(
           titulo: 'Comprovantes (${d.comprovantes.length})',

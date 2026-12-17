@@ -293,3 +293,85 @@ class LancamentoRateios extends Table with ColunasPadrao {
   /// Parte desta OS (centavos).
   IntColumn get valor => integer()();
 }
+
+// ---------------------------------------------------------------------------
+// Extratos e conciliação (Entrega F5)
+// ---------------------------------------------------------------------------
+
+/// Cada arquivo de extrato importado (OFX ou CSV). O resumo do arquivo
+/// (hash) impede importar o mesmo arquivo duas vezes.
+@DataClassName('ExtratoImportadoRow')
+@TableIndex(name: 'idx_extratos_conta', columns: {#contaId})
+class ExtratosImportados extends Table with ColunasPadrao {
+  TextColumn get contaId => text().references(ContasFinanceiras, #id)();
+  TextColumn get nomeArquivo => text()();
+
+  /// `OFX` ou `CSV`.
+  TextColumn get formato => text()();
+
+  /// SHA-256 do arquivo.
+  TextColumn get hashArquivo => text().unique()();
+  DateTimeColumn get inicio => dateTime().nullable()();
+  DateTimeColumn get fim => dateTime().nullable()();
+
+  /// Saldo informado pelo banco no fim do arquivo (centavos), se houver.
+  IntColumn get saldoFinal => integer().nullable()();
+  DateTimeColumn get saldoFinalEm => dateTime().nullable()();
+  IntColumn get quantidade => integer().withDefault(const Constant(0))();
+
+  /// Linhas que já existiam (outro arquivo com o mesmo período).
+  IntColumn get repetidas => integer().withDefault(const Constant(0))();
+}
+
+/// Cada movimentação do extrato bancário. Nunca é apagada.
+@DataClassName('ExtratoTransacaoRow')
+@TableIndex(
+  name: 'idx_extrato_transacoes_conta_data',
+  columns: {#contaId, #data},
+)
+@TableIndex(name: 'idx_extrato_transacoes_extrato', columns: {#extratoId})
+class ExtratoTransacoes extends Table with ColunasPadrao {
+  TextColumn get extratoId => text().references(ExtratosImportados, #id)();
+  TextColumn get contaId => text().references(ContasFinanceiras, #id)();
+  DateTimeColumn get data => dateTime()();
+  TextColumn get descricao => text()();
+
+  /// Identificação dada pelo banco (tipo da operação, documento, PIX...).
+  TextColumn get identificacao => text().nullable()();
+
+  /// `ENTRADA` ou `SAIDA`.
+  TextColumn get tipo => text()();
+
+  /// Valor sempre positivo (centavos).
+  IntColumn get valor => integer()();
+
+  /// Saldo após a movimentação, quando o banco informa (centavos).
+  IntColumn get saldo => integer().nullable()();
+
+  /// Chave única da movimentação na conta (código do banco ou, sem ele,
+  /// data + valor + descrição + ordem). Impede duplicar ao reimportar.
+  TextColumn get chave => text().unique()();
+
+  /// `PENDENTE` (há sugestão), `NAO_IDENTIFICADA`, `CONCILIADA` ou
+  /// `SEM_EFEITO` (ex.: transferência entre contas próprias).
+  TextColumn get situacao => text()();
+  TextColumn get observacoes => text().nullable()();
+}
+
+/// Ligação entre uma movimentação do extrato e o que ela paga ou recebe
+/// no sistema. Desfazer guarda quem e por quê (nada é apagado).
+@DataClassName('ConciliacaoRow')
+@TableIndex(name: 'idx_conciliacoes_transacao', columns: {#transacaoId})
+@TableIndex(name: 'idx_conciliacoes_baixa', columns: {#baixaId})
+class Conciliacoes extends Table with ColunasPadrao {
+  TextColumn get transacaoId => text().references(ExtratoTransacoes, #id)();
+  TextColumn get baixaId => text().nullable().references(Baixas, #id)();
+  TextColumn get pagamentoFaturaId =>
+      text().nullable().references(PagamentosFatura, #id)();
+
+  /// Diferença entre o extrato e o sistema (centavos; 0 = igual).
+  IntColumn get diferenca => integer().withDefault(const Constant(0))();
+  DateTimeColumn get desfeitaEm => dateTime().nullable()();
+  TextColumn get desfeitaPor => text().nullable()();
+  TextColumn get motivoDesfazer => text().nullable()();
+}

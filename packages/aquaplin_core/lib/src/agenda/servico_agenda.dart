@@ -161,6 +161,29 @@ class ServicoAgenda {
     ];
   }
 
+  /// Visitas de dias anteriores (até [dias] dias) que ficaram sem concluir:
+  /// as do próprio técnico e as sem técnico em que ele marcou "Cheguei".
+  /// Servem para avisar no celular quem esqueceu de tocar em "Concluir".
+  Future<List<ItemAgenda>> pendentesDeConcluir(
+    String executorId,
+    DateTime hoje, {
+    int dias = 30,
+  }) async {
+    final ini = DateTime(hoje.year, hoje.month, hoje.day);
+    final lista = await periodo(
+      executorId,
+      ini.subtract(Duration(days: dias)),
+      ini,
+      situacoes: {SituacaoServico.agendado, SituacaoServico.emAndamento},
+    );
+    return [
+      for (final i in lista)
+        if (i.servico.tecnicoId == executorId ||
+            (i.servico.tecnicoId == null && i.servico.checkinEm != null))
+          i,
+    ];
+  }
+
   /// Visita agendada (ou em andamento) do cliente no dia, se houver: o
   /// registro do serviço deve concluir essa visita em vez de criar outra.
   Future<ItemAgenda?> agendadaDoCliente(
