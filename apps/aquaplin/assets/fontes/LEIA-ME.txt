@@ -1,0 +1,1 @@
+Roboto (Google), licença Apache 2.0. Usada no PDF dos orçamentos para os acentos.

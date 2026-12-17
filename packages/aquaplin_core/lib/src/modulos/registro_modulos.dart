@@ -102,6 +102,12 @@ const List<DescritorModulo> modulosRegistrados = [
         permissao: P.clientesVer,
         situacao: SituacaoModulo.disponivel,
       ),
+      ItemMenu(
+        codigo: 'agenda.orcamentos',
+        rotulo: 'Orçamentos',
+        permissao: P.orcamentos,
+        situacao: SituacaoModulo.disponivel,
+      ),
     ],
   ),
   DescritorModulo(

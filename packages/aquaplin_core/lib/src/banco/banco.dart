@@ -82,6 +82,8 @@ part 'banco.g.dart';
     ComprasEmpresa,
     CompraEmpresaItens,
     MovimentacoesEmpresa,
+    Orcamentos,
+    OrcamentoItens,
   ],
 )
 class AquaplinDb extends _$AquaplinDb {
@@ -337,6 +339,13 @@ class AquaplinDb extends _$AquaplinDb {
           await customStatement('ALTER TABLE compras ADD COLUMN pago_por TEXT');
         }
       }
+      if (from < 17) {
+        // Orçamentos (Entrega F7).
+        await m.createTable(orcamentos);
+        await m.createTable(orcamentoItens);
+        await _criarIndice(idxOrcamentosCliente);
+        await _criarIndice(idxOrcamentoItensOrcamento);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -513,7 +522,7 @@ class AquaplinDb extends _$AquaplinDb {
 }
 
 /// Versão atual da estrutura do banco (gravada em `PRAGMA user_version`).
-const versaoEsquemaAtual = 16;
+const versaoEsquemaAtual = 17;
 
 /// Chaves conhecidas da tabela de configurações.
 abstract final class ChavesConfig {

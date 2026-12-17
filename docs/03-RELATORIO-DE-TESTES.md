@@ -205,3 +205,22 @@ depósito na OS sem despesa nova; compras antigas dos clientes (uma a uma,
 em lote, sem valor pede o valor, o cliente pagou, não lança duas vezes);
 quem pagou não vai para o celular; atualização de um banco da versão 0.18
 (esquema 15 → 16).
+
+## Orçamentos — Entrega F7 (versão 0.20.0)
+
+Testes novos: `packages/aquaplin_core/test/orcamentos_test.dart` (8) e o
+teste de tela `apps/aquaplin/test/orcamentos_widget_test.dart` (2).
+
+Testado: número ORC-00001 sequencial; subtotal, desconto, total, custo e
+resultado previstos; vencido pela validade; regras (título, itens,
+desconto maior que o total, validade antes da data, técnico sem acesso);
+enviar, alterar antes da decisão (itens antigos não aparecem), recusar com
+motivo e não alterar depois; duplicar como rascunho com a mesma validade
+em dias; itens já usados com o último preço e custo; **aprovar** cria a OS
+agendada (tipo sugerido pelo tipo do orçamento, materiais copiados) e a
+receita a receber (origem Orçamento, cliente e OS, parcelas), aparece no
+Financeiro da OS com o previsto × realizado, não aprova duas vezes; aprovar
+sem receita com tipo e técnico escolhidos; cancelar; orçamentos não vão
+para o celular; PDF gerado com os dados da empresa; atualização de um banco
+da versão 0.19 (esquema 16 → 17). Na tela: gerar o PDF marca como enviado,
+aprovar cria a OS e a receita, editar a quantidade recalcula, duplicar.

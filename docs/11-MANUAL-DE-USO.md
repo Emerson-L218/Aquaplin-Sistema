@@ -125,6 +125,16 @@ Abra o cliente e use as abas:
   O botão **Confirmar sugestões seguras** faz de uma vez as que só têm uma
   correspondência certa. No alto aparece o saldo do banco comparado com o
   do sistema.
+- **Orçamentos** (menu Agenda › Orçamentos): na primeira vez, clique em *Dados da
+  empresa no PDF* e confira nome, CNPJ, telefone e endereço. Depois,
+  **Novo orçamento**: escolha o cliente, o tipo e escreva o título; em cada
+  item, digite a descrição (o programa sugere itens já usados, com o último
+  preço), a quantidade, o valor ao cliente e, se quiser, o custo (só você
+  vê). Salve e clique em **Gerar PDF** para mandar ao cliente. Quando ele
+  aprovar, clique em **Cliente aprovou**, escolha o dia do serviço e
+  confirme: a OS entra na Agenda e a receita fica a receber no Financeiro.
+  Se ele não quiser, **Cliente recusou** (anote o motivo). Para fazer um
+  parecido, use **Duplicar**.
 - **Estoque da AquaPlin e compras** (menu Produtos): para lançar uma
   compra de fornecedor, clique em **Importar nota (XML)** e escolha o
   arquivo .xml que o fornecedor manda por e-mail (ou use **Nova compra** e
