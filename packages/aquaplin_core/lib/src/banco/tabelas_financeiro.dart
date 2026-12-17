@@ -14,6 +14,7 @@ import 'package:drift/drift.dart';
 
 import 'tabelas.dart';
 import 'tabelas_clientes.dart';
+import 'tabelas_produtos.dart';
 import 'tabelas_servicos.dart';
 
 /// Caixa (dinheiro), conta bancária ou carteira digital.
@@ -374,4 +375,72 @@ class Conciliacoes extends Table with ColunasPadrao {
   DateTimeColumn get desfeitaEm => dateTime().nullable()();
   TextColumn get desfeitaPor => text().nullable()();
   TextColumn get motivoDesfazer => text().nullable()();
+}
+
+// ---------------------------------------------------------------------------
+// Estoque da empresa e compras de fornecedor (Entrega F6)
+// ---------------------------------------------------------------------------
+
+/// Compra da AquaPlin num fornecedor (pode vir do XML da NF-e). Gera a
+/// despesa no Financeiro e a entrada no estoque da empresa.
+@DataClassName('CompraEmpresaRow')
+@TableIndex(name: 'idx_compras_empresa_data', columns: {#data})
+class ComprasEmpresa extends Table with ColunasPadrao {
+  TextColumn get fornecedorId =>
+      text().nullable().references(Fornecedores, #id)();
+  DateTimeColumn get data => dateTime()();
+  TextColumn get numeroNota => text().nullable()();
+
+  /// Chave de 44 dígitos da NF-e: impede importar a mesma nota duas vezes.
+  TextColumn get chaveNfe => text().nullable().unique()();
+
+  /// Total da nota (centavos).
+  IntColumn get valorTotal => integer()();
+  TextColumn get lancamentoId =>
+      text().nullable().references(Lancamentos, #id)();
+  TextColumn get observacoes => text().nullable()();
+}
+
+/// Item da compra (na unidade do produto).
+@DataClassName('CompraEmpresaItemRow')
+@TableIndex(name: 'idx_compra_empresa_itens_compra', columns: {#compraId})
+class CompraEmpresaItens extends Table with ColunasPadrao {
+  TextColumn get compraId => text().references(ComprasEmpresa, #id)();
+  TextColumn get produtoId => text().references(Produtos, #id)();
+  RealColumn get quantidade => real()();
+
+  /// Custo por unidade do produto (centavos).
+  IntColumn get valorUnitario => integer()();
+  DateTimeColumn get validade => dateTime().nullable()();
+
+  /// Como estava escrito na nota (para conferência).
+  TextColumn get descricaoNota => text().nullable()();
+}
+
+/// Movimentação do estoque da empresa (depósito da AquaPlin). O saldo é a
+/// soma das movimentações; nada é apagado.
+@DataClassName('MovimentacaoEmpresaRow')
+@TableIndex(name: 'idx_mov_empresa_produto', columns: {#produtoId, #data})
+class MovimentacoesEmpresa extends Table with ColunasPadrao {
+  TextColumn get produtoId => text().references(Produtos, #id)();
+
+  /// `COMPRA`, `TRANSFERENCIA_CLIENTE`, `APLICACAO_OS`, `AJUSTE_POSITIVO`,
+  /// `AJUSTE_NEGATIVO` ou `PERDA`.
+  TextColumn get motivo => text()();
+
+  /// Positiva = entrada; negativa = saída (na unidade do produto).
+  RealColumn get quantidade => real()();
+  DateTimeColumn get data => dateTime()();
+
+  /// Custo por unidade nesta movimentação (centavos): o da compra nas
+  /// entradas, o custo médio nas saídas.
+  IntColumn get custoUnitario => integer().nullable()();
+  TextColumn get compraItemId =>
+      text().nullable().references(CompraEmpresaItens, #id)();
+  TextColumn get clienteId => text().nullable().references(Clientes, #id)();
+  TextColumn get servicoId => text().nullable().references(Servicos, #id)();
+
+  /// Entrada correspondente no estoque do cliente (transferência).
+  TextColumn get movimentacaoClienteId => text().nullable()();
+  TextColumn get observacoes => text().nullable()();
 }

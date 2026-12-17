@@ -60,7 +60,7 @@ const _filtros = {
 /// Colunas com dados restritos que nunca vão para o celular (valores de
 /// compra só o administrador vê no PC).
 const _colunasOcultas = {
-  'compras': {'valor_total'},
+  'compras': {'valor_total', 'lancamento_id', 'pago_por'},
   'compra_itens': {'valor_unitario'},
   // Ligações com o que não vai ao celular (contas, cartões, fornecedores).
   'lancamentos': {'conta_id', 'cartao_id', 'fornecedor_id'},

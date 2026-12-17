@@ -84,6 +84,7 @@ abstract final class P {
   static const financeiroContas = 'financeiro.contas.gerenciar';
   static const financeiroCategorias = 'financeiro.categorias.gerenciar';
   static const financeiroConciliar = 'financeiro.extratos.conciliar';
+  static const estoqueEmpresa = 'estoque.empresa.gerenciar';
   static const fornecedoresEditar = 'fornecedores.editar';
   static const despesasProprias = 'financeiro.despesas.proprias';
 
@@ -311,6 +312,15 @@ const List<DefinicaoPermissao> catalogoPermissoes = [
     modulo: 'financeiro',
     descricao: 'Importar extratos bancários e conciliar com os lançamentos',
     perfisPadrao: _adm,
+    restrita: true,
+  ),
+  DefinicaoPermissao(
+    codigo: P.estoqueEmpresa,
+    modulo: 'produtos',
+    descricao:
+        'Estoque da empresa: compras de fornecedor, transferências para '
+        'clientes e aplicações em OS',
+    perfisPadrao: _admGes,
     restrita: true,
   ),
   DefinicaoPermissao(

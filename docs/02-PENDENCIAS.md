@@ -8,7 +8,7 @@ próxima atualização do aplicativo. Este arquivo complementa o
 |---|-----------|--------|----------|
 | 1 | Relatório de consumo com **vários produtos no mesmo gráfico** (só produtos da mesma unidade, ex.: kg com kg) | Revisão da Entrega 9 | Aguardando |
 | 2 | Incluir a pasta `anexos` (fotos e documentos) no **backup** | Entrega 8 | Aguardando |
-| 3 | **Estoque da empresa** (depósito da AquaPlin), além do estoque na casa do cliente | Revisão da Entrega 7 | Aguardando |
+| 3 | **Estoque da empresa** (depósito da AquaPlin), além do estoque na casa do cliente | Revisão da Entrega 7 | **Feito** na F6 (versão 0.19.0): Produtos › Estoque da AquaPlin e compras |
 | 4 | **Código de recuperação** da senha do administrador | Revisão da Entrega 4 | Aguardando pedido do Emerson |
 
 ## Melhorias técnicas sugeridas

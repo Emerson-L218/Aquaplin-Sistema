@@ -14,6 +14,7 @@ abstract final class Paginas {
   static const produtos = 'produtos.base';
   static const importarProdutos = 'produtos.importar';
   static const pendenciasEstoque = 'produtos.pendencias';
+  static const estoqueEmpresa = 'produtos.empresa';
   static const relatoriosConsumo = 'relatorios.consumo';
   static const financeiroPainel = 'financeiro.painel';
   static const financeiroLancamentos = 'financeiro.lancamentos';
