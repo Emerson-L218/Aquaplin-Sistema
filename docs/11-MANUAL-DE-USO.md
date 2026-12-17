@@ -46,6 +46,9 @@ Abra o cliente e use as abas:
 - **Equipamentos**: cadastre motores e outros aparelhos com potência e
   horário; o consumo em kWh e o custo aparecem na hora. Para trocar um
   motor, use **Substituir** (o antigo fica no histórico).
+- **Água**: **Nova medição** abre a mesma tela do celular. O gráfico mostra
+  a evolução do parâmetro escolhido (faixa verde = ideal) e a tabela lista
+  as medições. **Faixas ideais** (administrador) muda os limites das cores.
 - **Estoque**: produtos que ficam na casa do cliente. Lance o **estoque
   inicial**, as **compras** e as **saídas**. A tabela mostra saldo, consumo
   médio e quanto tempo o produto deve durar.
@@ -57,6 +60,10 @@ Abra o cliente e use as abas:
 
 ### Produtos
 - **Produtos › Base oficial**: consulta da base única de produtos.
+- **Correção da água** (administrador, na Base oficial): clique em
+  *definir* na coluna e informe, pelo rótulo, quanto o produto muda o
+  parâmetro (ex.: *0,1 kg a cada 10 m³ sobe o pH em 0,2*). É isso que faz a
+  medição da água sugerir o produto e a quantidade.
 - **Produtos › Importar planilha** (administrador): escolha a planilha,
   confira a prévia e confirme.
 - **Produtos › Pendências de estoque** (administrador): resolva as saídas
@@ -195,6 +202,12 @@ produto e o período do comparativo.
    registre o que foi feito (se a visita não aconteceu, avise o escritório).
 4. Para fotos: abra o serviço na lista › **Tirar foto** ou **Da galeria**.
 5. **Aplicar produto** (sem serviço): escolha o produto e a quantidade.
+   **Medir água** (no quadro *Água* da ficha, ou no aviso que aparece
+   depois de registrar um serviço): digite ou use **+ / −**; *Repetir
+   valores da última* copia a medição anterior. A cor mostra na hora se
+   está bom (verde), atenção (amarelo) ou fora (vermelho). Ao salvar, se
+   algo precisar de correção, aparece o produto e a quantidade sugeridos:
+   toque em **Aplicar** e confira antes de gravar.
 6. **Minhas despesas** (botão na tela inicial) › **Nova despesa**: toque em
    *Fotografar o cupom* — o app lê o valor sozinho; confira. Escreva o que
    comprou, escolha a categoria; a OS de hoje já vem marcada (troque para

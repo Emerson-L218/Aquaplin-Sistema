@@ -2,6 +2,7 @@ import 'package:aquaplin_core/aquaplin_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../agua/agua.dart';
 import '../dados/servicos.dart';
 import '../dados/sincronizacao.dart';
 import '../estoque/dialogos_estoque.dart';
@@ -11,11 +12,20 @@ import '../ui/contato.dart';
 import '../ui/formatos.dart';
 
 class _DadosCliente {
-  _DadosCliente(this.ficha, this.piscinas, this.estoque, this.servicos);
+  _DadosCliente(
+    this.ficha,
+    this.piscinas,
+    this.estoque,
+    this.servicos,
+    this.ultimaMedicao,
+    this.faixas,
+  );
   final FichaCliente ficha;
   final List<FichaPiscina> piscinas;
   final List<LinhaEstoque>? estoque;
   final List<ServicoDetalhe> servicos;
+  final MedicaoDetalhe? ultimaMedicao;
+  final Map<ParametroAgua, FaixaAgua> faixas;
 }
 
 /// Cliente no celular: resumo, piscinas, estoque e serviços.
@@ -53,6 +63,8 @@ class _TelaClienteTecnicoState extends ConsumerState<TelaClienteTecnico> {
               ? await ref.read(servicoEstoqueProvider).estoqueDoCliente(u, id)
               : null,
           await ref.read(servicoAtendimentosProvider).listar(u, id),
+          await ref.read(servicoAguaProvider).ultima(u, id),
+          await ref.read(servicoAguaProvider).faixas(),
         );
       }();
     });
@@ -76,6 +88,11 @@ class _TelaClienteTecnicoState extends ConsumerState<TelaClienteTecnico> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
+        duration: const Duration(seconds: 8),
+        action: SnackBarAction(
+          label: 'Medir água',
+          onPressed: () => _medirAgua(servicoId: r.servicoId),
+        ),
         content: Text(
           r.pendencias > 0
               ? 'Serviço guardado. Algum produto passou do saldo: o '
@@ -84,6 +101,24 @@ class _TelaClienteTecnicoState extends ConsumerState<TelaClienteTecnico> {
         ),
       ),
     );
+  }
+
+  Future<void> _medirAgua({String? servicoId}) async {
+    if (await medirAgua(
+      context,
+      clienteId: widget.clienteId,
+      servicoId: servicoId,
+    )) {
+      _alterou();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Medição guardada no celular. Sincronize no escritório.',
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _aplicarProduto([ProdutoComCategoria? produto]) async {
@@ -209,6 +244,35 @@ class _TelaClienteTecnicoState extends ConsumerState<TelaClienteTecnico> {
                 ),
               ],
               const SizedBox(height: 6),
+              _Bloco(
+                titulo: 'Água',
+                icone: Icons.water_drop_outlined,
+                children: [
+                  if (d.ultimaMedicao case final m?) ...[
+                    Text(
+                      'Última medição · ${formatarData(m.medicao.data)}'
+                      '${m.tecnicoNome == null ? '' : ' · ${m.tecnicoNome}'}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: CoresAquaplin.textoSecundario,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    ResumoMedicao(dados: m.dados, faixas: d.faixas),
+                  ] else
+                    const Text('Nenhuma medição ainda.'),
+                  if (podeRegistrar) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      key: const ValueKey('cel.medirAgua'),
+                      onPressed: _medirAgua,
+                      icon: const Icon(Icons.water_drop_outlined),
+                      label: const Text('Medir água'),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 10),
               _Bloco(
                 titulo: 'Piscinas',
                 icone: Icons.pool_outlined,

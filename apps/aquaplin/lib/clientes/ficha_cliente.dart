@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../agua/agua.dart';
 import '../configuracoes/tela_usuarios.dart' show confirmar;
 import '../dados/servicos.dart';
 import '../estoque/estoque_cliente.dart';
@@ -601,6 +602,11 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
         clienteId: id,
         clienteArquivado: arquivado,
         aoAlterar: _recarregarHistorico,
+      ),
+      'agua' => SecaoAgua(
+        key: ValueKey('agua.$id'),
+        clienteId: id,
+        clienteArquivado: arquivado,
       ),
       'estoque' => SecaoEstoque(
         key: ValueKey('estoque.$id'),
@@ -1552,6 +1558,7 @@ enum _Aba {
   dados('dados', 'Dados gerais', Icons.badge_outlined),
   piscinas('piscinas', 'Piscinas', Icons.pool_outlined),
   equipamentos('equipamentos', 'Equipamentos', Icons.settings_outlined),
+  agua('agua', 'Água', Icons.water_drop_outlined),
   estoque('estoque', 'Estoque', Icons.inventory_2_outlined, soEstoque: true),
   compras('compras', 'Compras', Icons.shopping_cart_outlined, soEstoque: true),
   servicos('servicos', 'Serviços realizados', Icons.cleaning_services_outlined),

@@ -202,6 +202,30 @@ final pendenciasEstoqueAbertasProvider = FutureProvider<int>((ref) {
 // Serviços, manutenções e anexos (Entrega 8)
 // ---------------------------------------------------------------------------
 
+/// Parâmetros da água (T1).
+final servicoAguaProvider = Provider<ServicoAgua>(
+  (ref) => ServicoAgua(
+    ref.watch(bancoProvider),
+    dispositivoId: ref.watch(dispositivoIdProvider),
+  ),
+);
+
+/// Muda quando uma medição da água é gravada ou excluída.
+class VersaoAgua extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void alterou() => state++;
+}
+
+final versaoAguaProvider = NotifierProvider<VersaoAgua, int>(VersaoAgua.new);
+
+/// Faixas ideais atuais dos parâmetros da água.
+final faixasAguaProvider = FutureProvider<Map<ParametroAgua, FaixaAgua>>((ref) {
+  ref.watch(versaoAguaProvider);
+  return ref.watch(servicoAguaProvider).faixas();
+});
+
 final servicoAtendimentosProvider = Provider<ServicoAtendimentos>(
   (ref) => ServicoAtendimentos(
     ref.watch(bancoProvider),

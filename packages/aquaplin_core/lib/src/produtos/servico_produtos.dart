@@ -688,6 +688,71 @@ class ServicoProdutos {
     });
   }
 
+  /// Define como o produto corrige a água (T1): [dosePorM3] (na unidade do
+  /// produto) muda o [parametro] em [efeito] (positivo sobe, negativo
+  /// baixa). Com [parametro] `null` apaga a correção.
+  Future<void> definirCorrecao(
+    String executorId,
+    String produtoId, {
+    required String? parametro,
+    double? dosePorM3,
+    double? efeito,
+  }) async {
+    await _permissoes.exigir(executorId, P.produtosCadastrar);
+    if (parametro != null) {
+      if (dosePorM3 == null || dosePorM3.isNaN || dosePorM3 <= 0) {
+        throw ErroRegra('A quantidade deve ser maior que zero.');
+      }
+      if (efeito == null || efeito.isNaN || efeito == 0) {
+        throw ErroRegra('Informe quanto o produto muda o parâmetro.');
+      }
+    } else {
+      dosePorM3 = null;
+      efeito = null;
+    }
+    await _db.transaction(() async {
+      final p = await _porId(produtoId);
+      if (p == null) throw ErroRegra('Produto não encontrado.');
+      if (p.produto.unidadeMedida == null && parametro != null) {
+        throw ErroRegra('Defina primeiro a unidade do produto.');
+      }
+      final pr = p.produto;
+      if (pr.correcaoParametro == parametro &&
+          pr.correcaoDosePorM3 == dosePorM3 &&
+          pr.correcaoEfeito == efeito) {
+        return;
+      }
+      await (_db.update(
+        _db.produtos,
+      )..where((t) => t.id.equals(produtoId))).write(
+        ProdutosCompanion(
+          correcaoParametro: Value(parametro),
+          correcaoDosePorM3: Value(dosePorM3),
+          correcaoEfeito: Value(efeito),
+          atualizadoEm: Value(_agora()),
+          atualizadoPor: Value(executorId),
+          versao: Value(pr.versao + 1),
+        ),
+      );
+      await _auditoria.registrarAlteracoes(
+        tabela: _tabela,
+        registroId: produtoId,
+        antes: {
+          'correcao_parametro': pr.correcaoParametro,
+          'correcao_dose_por_m3': pr.correcaoDosePorM3,
+          'correcao_efeito': pr.correcaoEfeito,
+        },
+        depois: {
+          'correcao_parametro': parametro,
+          'correcao_dose_por_m3': dosePorM3,
+          'correcao_efeito': efeito,
+        },
+        usuarioId: executorId,
+        dispositivoId: dispositivoId,
+      );
+    });
+  }
+
   /// Desativa (some das pesquisas) ou reativa um produto. Nada é apagado:
   /// estoques e históricos continuam apontando para ele.
   Future<void> definirAtivo(

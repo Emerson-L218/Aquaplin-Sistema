@@ -329,6 +329,14 @@ class _Tabela extends ConsumerWidget {
                     child: Text('Dose'),
                   ),
                 ),
+                const DataColumn(
+                  label: Tooltip(
+                    message:
+                        'Correção da água: sugere produto e quantidade pela '
+                        'medição de pH, cloro ou alcalinidade',
+                    child: Text('Correção da água'),
+                  ),
+                ),
                 if (podeEditar) const DataColumn(label: Text('')),
               ],
               rows: [
@@ -390,6 +398,9 @@ class _Tabela extends ConsumerWidget {
                             : Text(p.produto.unidadeMedida ?? '—'),
                       ),
                       DataCell(_BotaoDose(produto: p, editavel: podeEditar)),
+                      DataCell(
+                        _BotaoCorrecao(produto: p, editavel: podeEditar),
+                      ),
                       if (podeEditar) DataCell(_BotaoAtivo(produto: p)),
                     ],
                   ),
@@ -633,6 +644,258 @@ class _DialogoDoseState extends State<_DialogoDose> {
         ),
         FilledButton(
           key: const ValueKey('dose.salvar'),
+          onPressed: _salvar,
+          child: const Text('Salvar'),
+        ),
+      ],
+    );
+  }
+}
+
+/// "0,2 kg a cada 10 m³ sobe o pH em 0,2".
+String? descreverCorrecao(ProdutoRow p) {
+  final par = ParametroAgua.doCodigoOuNulo(p.correcaoParametro);
+  final dose = p.correcaoDosePorM3;
+  final efeito = p.correcaoEfeito;
+  if (par == null || dose == null || efeito == null) return null;
+  final mudanca = formatarNumero(
+    efeito.abs(),
+    casas: par.casas == 0 ? 0 : 2,
+  ).replaceFirst(RegExp(r',?0+$'), '');
+  return '${descreverDose(dose, p.unidadeMedida)} '
+      '${efeito > 0 ? 'sobe' : 'baixa'} o ${par.nome} em $mudanca'
+      '${par.unidade.isEmpty ? '' : ' ${par.unidade}'}';
+}
+
+/// Como o produto corrige a água (só administrador define).
+class _BotaoCorrecao extends ConsumerWidget {
+  const _BotaoCorrecao({required this.produto, required this.editavel});
+
+  final ProdutoComCategoria produto;
+  final bool editavel;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final texto = descreverCorrecao(produto.produto);
+    final unidade = produto.produto.unidadeMedida;
+    if (!editavel) return Text(texto ?? '—');
+    return TextButton(
+      key: ValueKey('produtos.correcao.${produto.produto.chave}'),
+      onPressed: unidade == null
+          ? null
+          : () async {
+              final r = await showDialog<_ResultadoCorrecao>(
+                context: context,
+                builder: (_) => _DialogoCorrecao(produto: produto),
+              );
+              if (r == null) return;
+              final sessao = ref.read(sessaoProvider)!;
+              await ref
+                  .read(servicoProdutosProvider)
+                  .definirCorrecao(
+                    sessao.usuarioId,
+                    produto.id,
+                    parametro: r.parametro?.codigo,
+                    dosePorM3: r.dosePorM3,
+                    efeito: r.efeito,
+                  );
+              ref.read(versaoProdutosProvider.notifier).alterou();
+            },
+      child: Text(
+        unidade == null ? 'defina a unidade' : texto ?? 'definir',
+        style: TextStyle(
+          fontStyle: texto == null ? FontStyle.italic : null,
+          fontSize: 12.5,
+        ),
+      ),
+    );
+  }
+}
+
+class _ResultadoCorrecao {
+  const _ResultadoCorrecao(this.parametro, this.dosePorM3, this.efeito);
+  final ParametroAgua? parametro;
+  final double? dosePorM3;
+  final double? efeito;
+}
+
+class _DialogoCorrecao extends StatefulWidget {
+  const _DialogoCorrecao({required this.produto});
+
+  final ProdutoComCategoria produto;
+
+  @override
+  State<_DialogoCorrecao> createState() => _DialogoCorrecaoState();
+}
+
+class _DialogoCorrecaoState extends State<_DialogoCorrecao> {
+  ProdutoRow get _p => widget.produto.produto;
+  late ParametroAgua? _parametro =
+      ParametroAgua.doCodigoOuNulo(_p.correcaoParametro) ?? _palpiteParametro();
+  late bool _sobe = (_p.correcaoEfeito ?? 1) > 0;
+  late final _quantidade = TextEditingController(
+    text: _p.correcaoDosePorM3 == null
+        ? ''
+        : formatarQuantidade(_p.correcaoDosePorM3! * 10),
+  );
+  late final _efeito = TextEditingController(
+    text: _p.correcaoEfeito == null
+        ? ''
+        : formatarQuantidade(_p.correcaoEfeito!.abs()),
+  );
+  int _base = 10;
+  String? _erro;
+
+  /// Sugere o parâmetro pelo nome/função do produto (só como ponto de
+  /// partida; o administrador confirma).
+  ParametroAgua? _palpiteParametro() {
+    final t = '${_p.nome} ${_p.funcao ?? ''}'.toLowerCase();
+    if (t.contains('alcalin')) return ParametroAgua.alcalinidade;
+    if (t.contains('ph') || t.contains('barrilha')) return ParametroAgua.ph;
+    if (t.contains('cloro')) return ParametroAgua.cloroLivre;
+    return null;
+  }
+
+  @override
+  void dispose() {
+    _quantidade.dispose();
+    _efeito.dispose();
+    super.dispose();
+  }
+
+  void _salvar() {
+    double? q;
+    double? e;
+    try {
+      q = lerDecimal(_quantidade.text);
+      e = lerDecimal(_efeito.text);
+    } on FormatException {
+      q = null;
+    }
+    if (_parametro == null) {
+      setState(() => _erro = 'Escolha o parâmetro que o produto corrige.');
+      return;
+    }
+    if (q == null || q <= 0 || e == null || e <= 0) {
+      setState(() => _erro = 'Preencha a quantidade e quanto ela muda.');
+      return;
+    }
+    Navigator.pop(
+      context,
+      _ResultadoCorrecao(_parametro, q / _base, _sobe ? e : -e),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final unidade = _p.unidadeMedida ?? '';
+    final par = _parametro;
+    return AlertDialog(
+      title: Text('Correção da água · ${_p.nome}'),
+      content: SizedBox(
+        width: 460,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DropdownButtonFormField<ParametroAgua>(
+              key: const ValueKey('correcao.parametro'),
+              initialValue: par,
+              decoration: const InputDecoration(
+                labelText: 'Parâmetro que o produto corrige',
+              ),
+              items: [
+                for (final p in ParametroAgua.values.where((p) => p.corrigivel))
+                  DropdownMenuItem(value: p, child: Text(p.nome)),
+              ],
+              onChanged: (v) => setState(() => _parametro = v),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: const ValueKey('correcao.quantidade'),
+                    controller: _quantidade,
+                    decoration: InputDecoration(
+                      labelText: 'Quantidade',
+                      suffixText: unidade,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                const Text('a cada'),
+                const SizedBox(width: 10),
+                DropdownButton<int>(
+                  value: _base,
+                  items: const [
+                    DropdownMenuItem(value: 1, child: Text('1 m³')),
+                    DropdownMenuItem(value: 10, child: Text('10 m³')),
+                    DropdownMenuItem(value: 100, child: Text('100 m³')),
+                  ],
+                  onChanged: (v) => setState(() => _base = v ?? 10),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                SegmentedButton<bool>(
+                  key: const ValueKey('correcao.sentido'),
+                  segments: const [
+                    ButtonSegment(value: true, label: Text('sobe')),
+                    ButtonSegment(value: false, label: Text('baixa')),
+                  ],
+                  selected: {_sobe},
+                  onSelectionChanged: (v) => setState(() => _sobe = v.first),
+                ),
+                const SizedBox(width: 10),
+                Text('o ${par?.nome ?? 'parâmetro'} em'),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    key: const ValueKey('correcao.efeito'),
+                    controller: _efeito,
+                    decoration: InputDecoration(
+                      suffixText: par?.unidade ?? '',
+                      hintText: par == ParametroAgua.ph ? 'ex.: 0,2' : null,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (_erro case final e?) ...[
+              const SizedBox(height: 8),
+              Text(e, style: const TextStyle(color: CoresAquaplin.erro)),
+            ],
+            const SizedBox(height: 8),
+            const Text(
+              'Use a informação do rótulo do produto. Ao medir a água, o '
+              'aplicativo calcula a quantidade pelo volume da piscina para '
+              'chegar ao meio da faixa ideal; o técnico confirma ou muda.',
+              style: TextStyle(
+                fontSize: 12,
+                color: CoresAquaplin.textoSecundario,
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        if (_p.correcaoParametro != null)
+          TextButton(
+            onPressed: () => Navigator.pop(
+              context,
+              const _ResultadoCorrecao(null, null, null),
+            ),
+            child: const Text('Apagar correção'),
+          ),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          key: const ValueKey('correcao.salvar'),
           onPressed: _salvar,
           child: const Text('Salvar'),
         ),
