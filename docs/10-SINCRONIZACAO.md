@@ -31,6 +31,8 @@
   não vão para o celular. A despesa do técnico sobe com a foto do cupom
   (a foto vai primeiro); o número da despesa e o da OS são dados pelo
   computador.
+- **Orçamentos** ficam **só no computador**; quando aprovado, a OS
+  agendada vai para o celular como qualquer visita da Agenda.
 - Extratos do banco e conciliações ficam **só no computador** (não vão
   para o celular). O **estoque da AquaPlin** (depósito, compras de
   fornecedor) também; produto entregue a um cliente aparece no celular no

@@ -1,6 +1,6 @@
 # Estrutura do banco de dados
 
-Gerado automaticamente a partir do banco real (esquema 16, versão 0.19.0) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
+Gerado automaticamente a partir do banco real (esquema 17, versão 0.20.0) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
 
 ## Regras comuns
 
@@ -9,7 +9,7 @@ Gerado automaticamente a partir do banco real (esquema 16, versão 0.19.0) com `
 - Toda alteração relevante grava a tabela `auditoria` (quem, quando, campo, valor anterior e novo).
 - Estoque é controlado por **movimentações** (entradas e saídas com lotes), nunca por alteração direta da quantidade.
 
-## Tabelas (58)
+## Tabelas (61)
 
 ### `anexos`
 
@@ -664,6 +664,67 @@ Operações já recebidas pelo PC (reenvio do mesmo ID é ignorado).
 | `recebida_em` | INTEGER | sim |  |
 | `situacao` | TEXT | sim |  |
 | `erro` | TEXT | não |  |
+
+### `orcamento_itens`
+
+Item do orçamento: serviço, produto, material ou equipamento.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `orcamento_id` | TEXT | sim | `orcamentos` |
+| `ordem` | INTEGER | sim |  |
+| `tipo` | TEXT | sim |  |
+| `produto_id` | TEXT | não | `produtos` |
+| `descricao` | TEXT | sim |  |
+| `quantidade` | REAL | sim |  |
+| `unidade` | TEXT | não |  |
+| `valor_unitario` | INTEGER | sim |  |
+| `custo_unitario` | INTEGER | não |  |
+
+### `orcamento_modelos`
+
+Modelo pronto de orçamento (agilidade da F7): título, itens e textos que se repetem. Os itens ficam em JSON (lista de objetos).
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `nome` | TEXT | sim |  |
+| `tipo` | TEXT | sim |  |
+| `titulo` | TEXT | sim |  |
+| `itens` | TEXT | sim |  |
+| `desconto` | INTEGER | sim |  |
+| `condicoes_pagamento` | TEXT | não |  |
+| `prazo_execucao` | TEXT | não |  |
+| `observacoes` | TEXT | não |  |
+
+### `orcamentos`
+
+Orçamento para um cliente (Entrega F7). Aprovado, vira uma Ordem de Serviço e a receita prevista; valores em centavos.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `numero` | INTEGER | não |  |
+| `cliente_id` | TEXT | sim | `clientes` |
+| `piscina_id` | TEXT | não | `piscinas` |
+| `data` | INTEGER | sim |  |
+| `valido_ate` | INTEGER | não |  |
+| `tipo` | TEXT | sim |  |
+| `titulo` | TEXT | sim |  |
+| `situacao` | TEXT | sim |  |
+| `desconto` | INTEGER | sim |  |
+| `condicoes_pagamento` | TEXT | não |  |
+| `prazo_execucao` | TEXT | não |  |
+| `observacoes` | TEXT | não |  |
+| `enviado_em` | INTEGER | não |  |
+| `decidido_em` | INTEGER | não |  |
+| `decidido_por` | TEXT | não |  |
+| `motivo_recusa` | TEXT | não |  |
+| `servico_id` | TEXT | não | `servicos` |
 
 ### `pagamentos_fatura`
 

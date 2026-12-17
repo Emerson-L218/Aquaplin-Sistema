@@ -15,6 +15,7 @@ import 'package:drift/drift.dart';
 import 'tabelas.dart';
 import 'tabelas_clientes.dart';
 import 'tabelas_produtos.dart';
+import 'tabelas_piscinas.dart';
 import 'tabelas_servicos.dart';
 
 /// Caixa (dinheiro), conta bancária ou carteira digital.
@@ -442,5 +443,78 @@ class MovimentacoesEmpresa extends Table with ColunasPadrao {
 
   /// Entrada correspondente no estoque do cliente (transferência).
   TextColumn get movimentacaoClienteId => text().nullable()();
+  TextColumn get observacoes => text().nullable()();
+}
+
+/// Orçamento para um cliente (Entrega F7). Aprovado, vira uma Ordem de
+/// Serviço e a receita prevista; valores em centavos.
+@DataClassName('OrcamentoRow')
+@TableIndex(name: 'idx_orcamentos_cliente', columns: {#clienteId, #data})
+class Orcamentos extends Table with ColunasPadrao {
+  /// Número legível (ORC-00012). Dado pelo PC.
+  IntColumn get numero => integer().nullable().unique()();
+  TextColumn get clienteId => text().references(Clientes, #id)();
+
+  /// Piscina do serviço (sai em "Local do serviço" no PDF).
+  TextColumn get piscinaId => text().nullable().references(Piscinas, #id)();
+  DateTimeColumn get data => dateTime()();
+
+  /// Até quando o preço vale.
+  DateTimeColumn get validoAte => dateTime().nullable()();
+
+  /// `LIMPEZA`, `MANUTENCAO`, `ELETRICO`, `HIDRAULICO`, `INSTALACAO`,
+  /// `MATERIAIS`, `EQUIPAMENTOS` ou `OUTROS`.
+  TextColumn get tipo => text()();
+  TextColumn get titulo => text()();
+
+  /// `RASCUNHO`, `ENVIADO`, `APROVADO`, `RECUSADO` ou `CANCELADO`.
+  TextColumn get situacao => text().withDefault(const Constant('RASCUNHO'))();
+
+  /// Desconto sobre o total (centavos).
+  IntColumn get desconto => integer().withDefault(const Constant(0))();
+  TextColumn get condicoesPagamento => text().nullable()();
+  TextColumn get prazoExecucao => text().nullable()();
+  TextColumn get observacoes => text().nullable()();
+  DateTimeColumn get enviadoEm => dateTime().nullable()();
+  DateTimeColumn get decididoEm => dateTime().nullable()();
+  TextColumn get decididoPor => text().nullable()();
+  TextColumn get motivoRecusa => text().nullable()();
+
+  /// Ordem de Serviço criada na aprovação.
+  TextColumn get servicoId => text().nullable().references(Servicos, #id)();
+}
+
+/// Item do orçamento: serviço, produto, material ou equipamento.
+@DataClassName('OrcamentoItemRow')
+@TableIndex(name: 'idx_orcamento_itens_orcamento', columns: {#orcamentoId})
+class OrcamentoItens extends Table with ColunasPadrao {
+  TextColumn get orcamentoId => text().references(Orcamentos, #id)();
+  IntColumn get ordem => integer()();
+
+  /// `SERVICO`, `PRODUTO`, `MATERIAL` ou `EQUIPAMENTO`.
+  TextColumn get tipo => text()();
+  TextColumn get produtoId => text().nullable().references(Produtos, #id)();
+  TextColumn get descricao => text()();
+  RealColumn get quantidade => real()();
+  TextColumn get unidade => text().nullable()();
+
+  /// Preço ao cliente por unidade (centavos).
+  IntColumn get valorUnitario => integer()();
+
+  /// Custo previsto por unidade (centavos; não aparece no PDF).
+  IntColumn get custoUnitario => integer().nullable()();
+}
+
+/// Modelo pronto de orçamento (agilidade da F7): título, itens e textos
+/// que se repetem. Os itens ficam em JSON (lista de objetos).
+@DataClassName('OrcamentoModeloRow')
+class OrcamentoModelos extends Table with ColunasPadrao {
+  TextColumn get nome => text()();
+  TextColumn get tipo => text()();
+  TextColumn get titulo => text()();
+  TextColumn get itens => text()();
+  IntColumn get desconto => integer().withDefault(const Constant(0))();
+  TextColumn get condicoesPagamento => text().nullable()();
+  TextColumn get prazoExecucao => text().nullable()();
   TextColumn get observacoes => text().nullable()();
 }

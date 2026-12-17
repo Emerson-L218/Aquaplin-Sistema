@@ -34,6 +34,8 @@ export 'src/financeiro/servico_financeiro.dart';
 export 'src/financeiro/servico_fornecedores.dart';
 export 'src/ids.dart';
 export 'src/modulos/registro_modulos.dart';
+export 'src/orcamentos/pdf_orcamento.dart';
+export 'src/orcamentos/servico_orcamentos.dart';
 export 'src/piscinas/calculo_volume.dart';
 export 'src/piscinas/servico_piscinas.dart';
 export 'src/produtos/leitor_xlsx.dart';

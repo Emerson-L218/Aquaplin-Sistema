@@ -23,6 +23,7 @@ class _SecaoFinanceiroOsState extends ConsumerState<SecaoFinanceiroOs> {
   FinanceiroOs? _f;
   OpcaoOs? _os;
   List<MovimentacaoEmpresaDetalhe> _doDeposito = const [];
+  PrevistoOs? _previsto;
 
   @override
   void initState() {
@@ -47,11 +48,15 @@ class _SecaoFinanceiroOsState extends ConsumerState<SecaoFinanceiroOs> {
       sessao.usuarioId,
       widget.servicoId,
     )).where((m) => m.mov.compraItemId == null).toList();
+    final previsto = await ref
+        .read(servicoOrcamentosProvider)
+        .previstoDaOs(sessao.usuarioId, widget.servicoId);
     if (mounted) {
       setState(() {
         _f = f;
         _os = os;
         _doDeposito = deposito;
+        _previsto = previsto;
       });
     }
   }
@@ -103,6 +108,24 @@ class _SecaoFinanceiroOsState extends ConsumerState<SecaoFinanceiroOs> {
             _Total('Já recebido', f.recebido, CoresAquaplin.medio),
           ],
         ),
+        if (_previsto case final p?)
+          Padding(
+            key: const ValueKey('os.previsto'),
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              'Previsto no ${p.orcamento.numero}: receita '
+              '${formatarDinheiro(p.receitaPrevista)}, custo '
+              '${formatarDinheiro(p.custoPrevisto)}, resultado '
+              '${formatarDinheiro(p.receitaPrevista - p.custoPrevisto)}. '
+              'Realizado: custos diretos '
+              '${formatarDinheiro(f.totalCustosDiretos)}, resultado '
+              '${formatarDinheiro(f.resultado)}.',
+              style: const TextStyle(
+                fontSize: 12,
+                color: CoresAquaplin.marinho,
+              ),
+            ),
+          ),
         const SizedBox(height: 6),
         if (linhas.isEmpty)
           const Text(

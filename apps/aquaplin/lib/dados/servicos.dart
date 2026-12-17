@@ -236,6 +236,13 @@ final servicoFinanceiroProvider = Provider<ServicoFinanceiro>(
   ),
 );
 
+final servicoOrcamentosProvider = Provider<ServicoOrcamentos>(
+  (ref) => ServicoOrcamentos(
+    ref.watch(bancoProvider),
+    dispositivoId: ref.watch(dispositivoIdProvider),
+  ),
+);
+
 final servicoFornecedoresProvider = Provider<ServicoFornecedores>(
   (ref) => ServicoFornecedores(
     ref.watch(bancoProvider),

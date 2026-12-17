@@ -747,6 +747,19 @@ class ServicoFinanceiro {
     return _db.transaction(() => _registrar(executorId, d));
   }
 
+  /// Receita prevista de um orçamento aprovado (Entrega F7): origem
+  /// Orçamento, ligada a ele.
+  Future<String> registrarDeOrcamento(
+    String executorId,
+    DadosLancamento d, {
+    required String orcamentoId,
+  }) async {
+    await _permissoes.exigir(executorId, P.financeiroLancar);
+    return (await _db.transaction(
+      () => _registrar(executorId, d, origemId: orcamentoId),
+    )).first;
+  }
+
   Future<List<String>> _registrar(
     String executorId,
     DadosLancamento d, {

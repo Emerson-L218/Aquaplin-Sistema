@@ -85,6 +85,7 @@ abstract final class P {
   static const financeiroCategorias = 'financeiro.categorias.gerenciar';
   static const financeiroConciliar = 'financeiro.extratos.conciliar';
   static const estoqueEmpresa = 'estoque.empresa.gerenciar';
+  static const orcamentos = 'orcamentos.gerenciar';
   static const fornecedoresEditar = 'fornecedores.editar';
   static const despesasProprias = 'financeiro.despesas.proprias';
 
@@ -320,6 +321,15 @@ const List<DefinicaoPermissao> catalogoPermissoes = [
     descricao:
         'Estoque da empresa: compras de fornecedor, transferências para '
         'clientes e aplicações em OS',
+    perfisPadrao: _admGes,
+    restrita: true,
+  ),
+  DefinicaoPermissao(
+    codigo: P.orcamentos,
+    modulo: 'orcamentos',
+    descricao:
+        'Fazer, enviar, aprovar e recusar orçamentos (aprovado vira OS e '
+        'receita prevista)',
     perfisPadrao: _admGes,
     restrita: true,
   ),
