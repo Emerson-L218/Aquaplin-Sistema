@@ -233,3 +233,25 @@ da versão 0.19 (esquema 16 → 17). Na tela: gerar o PDF marca como enviado,
 aprovar cria a OS e a receita, editar a quantidade recalcula, duplicar,
 aviso de vencendo, enviar pelo WhatsApp (abre a conversa com a mensagem e
 guarda o PDF) e novo orçamento a partir de um modelo.
+
+## Relatórios financeiros — Entrega F8 (versão 0.21.0)
+
+Testes novos: `packages/aquaplin_core/test/relatorios_financeiros_test.dart`
+(6) e o teste de tela `apps/aquaplin/test/relatorios_financeiros_widget_test.dart` (1).
+
+Testado: entradas e saídas por grupo (mensalidades, serviços extras,
+orçamentos executados; custos diretos, indiretos, investimentos, despesas
+administrativas, despesas dos técnicos), cada despesa em um grupo só,
+comparação com o mês anterior, competência × caixa (receita em aberto não
+entra no caixa); despesa do técnico aguardando aprovação fica à parte e
+não some; resultado por OS (custos indiretos fora do resultado, OS com
+prejuízo); despesas por técnico (técnico da OS, senão quem gastou), por
+cliente (resultado), por fornecedor e por categoria; parcelas futuras
+(compra de R$ 1.200,00 em 3× aparece R$ 400,00 em cada mês) e vencidas;
+fluxo de caixa com saldo inicial, saldo dia a dia e previsto à parte;
+comparativo do ano com o anterior; planilha CSV com ";" e vírgula
+decimal; técnico sem acesso. Na tela: totais, troca para a visão de
+caixa, exportar planilha e as abas por cliente, parcelas, fluxo de caixa e
+comparar anos. O gestor passa a ver o menu Relatórios só com o
+Financeiro (consumo continua só do administrador).
+

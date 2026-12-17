@@ -586,11 +586,20 @@ void main() {
       await tocarEsperando(tester, find.byKey(const ValueKey('senha.salvar')));
 
       expect(find.text('Maria Gestora'), findsOneWidget);
+      // O gestor vê o relatório financeiro, mas não o de consumo.
+      await tester.tap(find.byKey(const ValueKey('menu.relatorios')));
+      await tester.pumpAndSettle();
       expect(
-        find.byKey(const ValueKey('menu.relatorios')),
+        find.byKey(const ValueKey('menu.relatorios.consumo')),
         findsNothing,
         reason: 'relatórios de consumo são só do administrador',
       );
+      expect(
+        find.byKey(const ValueKey('menu.relatorios.financeiro')),
+        findsOneWidget,
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('menu.configuracoes')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('menu.config.backup')), findsOneWidget);

@@ -26,6 +26,7 @@ import '../financeiro/tela_lancamentos.dart';
 import '../financeiro/tela_mensalidades_mes.dart';
 import '../financeiro/tela_painel_financeiro.dart';
 import '../relatorios/tela_relatorios.dart';
+import '../relatorios/tela_relatorios_financeiros.dart';
 import '../produtos/tela_importacao_produtos.dart';
 import '../produtos/tela_produtos.dart';
 import '../plataforma.dart';
@@ -99,6 +100,8 @@ class JanelaPrincipal extends ConsumerWidget {
                       Paginas.pendenciasEstoque =>
                         const TelaPendenciasEstoque(),
                       Paginas.financeiroPainel => const TelaPainelFinanceiro(),
+                      Paginas.relatoriosFinanceiro =>
+                        const TelaRelatoriosFinanceiros(),
                       Paginas.financeiroLancamentos => const TelaLancamentos(),
                       Paginas.financeiroMensalidades =>
                         const TelaMensalidadesMes(),

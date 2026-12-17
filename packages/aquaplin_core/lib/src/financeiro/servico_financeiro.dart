@@ -25,6 +25,7 @@ part 'servico_os_financeiro.dart';
 part 'servico_painel_financeiro.dart';
 part 'servico_extratos.dart';
 part 'servico_estoque_empresa.dart';
+part 'servico_relatorios_financeiros.dart';
 
 /// Número legível do lançamento, ex.: LAN-000042.
 String formatarNumeroLancamento(int? numero) => numero == null
