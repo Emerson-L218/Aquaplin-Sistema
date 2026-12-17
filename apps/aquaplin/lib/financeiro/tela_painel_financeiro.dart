@@ -173,6 +173,14 @@ class _TelaPainelFinanceiroState extends ConsumerState<TelaPainelFinanceiro> {
                       label: const Text('Gerar mensalidades'),
                     ),
                   ],
+                  OutlinedButton.icon(
+                    key: const ValueKey('painel.relatorios'),
+                    onPressed: () => ref
+                        .read(paginaAtivaProvider.notifier)
+                        .abrir(Paginas.relatoriosFinanceiro),
+                    icon: const Icon(Icons.insights_outlined, size: 18),
+                    label: const Text('Relatórios'),
+                  ),
                 ],
               ),
               const SizedBox(height: 8),

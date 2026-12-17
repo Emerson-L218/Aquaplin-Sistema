@@ -163,8 +163,16 @@ Abra o cliente e use as abas:
 - **Fornecedores** e **Contas, categorias e formas de pagamento**: cadastros
   usados nos lançamentos.
 
-### Relatórios (administrador)
-**Relatórios › Consumo de produtos**: escolha o cliente (ou todos), o
+### Relatórios
+**Relatórios › Financeiro** (administrador e gestor): escolha Mês,
+Trimestre ou Ano e use as setas para andar no tempo. *Competência* mostra o
+que pertence ao período (pago ou não); *Caixa* mostra só o que entrou e saiu
+de fato. Nas abas você vê entradas e saídas, o resultado de cada OS, os
+gastos por técnico, cliente, fornecedor e categoria, as parcelas que ainda
+vão vencer, o fluxo de caixa dia a dia e a comparação com o ano anterior.
+**Exportar planilha** salva o que está na tela para abrir no Excel.
+
+**Relatórios › Consumo de produtos** (só administrador): escolha o cliente (ou todos), o
 produto e o período do comparativo.
 
 ### Configurações

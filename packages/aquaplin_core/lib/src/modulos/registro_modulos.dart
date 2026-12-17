@@ -202,6 +202,12 @@ const List<DescritorModulo> modulosRegistrados = [
         permissao: P.relatoriosConsumo,
         situacao: SituacaoModulo.disponivel,
       ),
+      ItemMenu(
+        codigo: 'relatorios.financeiro',
+        rotulo: 'Financeiro (entradas, saídas, OS e caixa)',
+        permissao: P.financeiroVer,
+        situacao: SituacaoModulo.disponivel,
+      ),
     ],
   ),
   DescritorModulo(
