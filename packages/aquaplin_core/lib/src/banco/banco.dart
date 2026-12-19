@@ -89,6 +89,7 @@ part 'banco.g.dart';
     OrcamentoModelos,
     FaixasAgua,
     MedicoesAgua,
+    AvisosReposicao,
   ],
 )
 class AquaplinDb extends _$AquaplinDb {
@@ -369,6 +370,26 @@ class AquaplinDb extends _$AquaplinDb {
           }
         }
       }
+      if (from < 19) {
+        // App do técnico T2: tarefas por tipo de serviço e avisos de
+        // reposição. Só acrescenta.
+        for (final tabela in ['tipos_servico', 'servicos']) {
+          if (!await _temColuna(tabela, 'tarefas')) {
+            await customStatement(
+              'ALTER TABLE $tabela ADD COLUMN tarefas TEXT',
+            );
+          }
+        }
+        await m.createTable(avisosReposicao);
+        await _criarIndice(idxAvisosReposicaoCliente);
+        for (final MapEntry(key: nome, value: lista) in tarefasPadrao.entries) {
+          await customStatement(
+            'UPDATE tipos_servico SET tarefas = ? '
+            'WHERE id = ? AND tarefas IS NULL',
+            [lista.join('\n'), idFixo('tipo-servico/$nome')],
+          );
+        }
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -463,6 +484,7 @@ class AquaplinDb extends _$AquaplinDb {
           nome: nome,
           chave: chaveTipoServico(nome),
           padrao: const Value(true),
+          tarefas: Value(tarefasPadrao[nome]?.join('\n')),
         ),
         mode: InsertMode.insertOrIgnore,
       );
@@ -561,7 +583,7 @@ class AquaplinDb extends _$AquaplinDb {
 }
 
 /// Versão atual da estrutura do banco (gravada em `PRAGMA user_version`).
-const versaoEsquemaAtual = 18;
+const versaoEsquemaAtual = 19;
 
 /// Chaves conhecidas da tabela de configurações.
 abstract final class ChavesConfig {

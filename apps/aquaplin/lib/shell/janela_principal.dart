@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../estoque/avisos_reposicao.dart';
 import '../acesso/portao_acesso.dart';
 import '../agenda/tela_agenda.dart';
 import '../clientes/tela_clientes.dart';
@@ -476,9 +477,37 @@ class _Notificacoes extends ConsumerWidget {
     final novaVersao =
         (sessao?.pode(P.configuracoesGerais) ?? false) &&
         ref.watch(atualizacaoPcProvider).temNova;
-    final total = avisos.length + (temporada ? 1 : 0) + (novaVersao ? 1 : 0);
+    final reposicao =
+        ref.watch(avisosReposicaoAbertosProvider).value ?? const [];
+    final total =
+        avisos.length +
+        (temporada ? 1 : 0) +
+        (novaVersao ? 1 : 0) +
+        (reposicao.isEmpty ? 0 : 1);
     return MenuAnchor(
       menuChildren: [
+        if (reposicao.isNotEmpty)
+          MenuItemButton(
+            key: const ValueKey('notificacoes.reposicao'),
+            leadingIcon: const Icon(
+              Icons.inventory_2_outlined,
+              color: CoresAquaplin.alerta,
+            ),
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) => const DialogoAvisosReposicao(),
+            ),
+            child: SizedBox(
+              width: 330,
+              child: Text(
+                reposicao.length == 1
+                    ? 'O técnico avisou: ${reposicao.single.produtoNome} '
+                          'acabando na casa de ${reposicao.single.clienteNome}.'
+                    : '${reposicao.length} avisos de produto acabando na '
+                          'casa dos clientes.',
+              ),
+            ),
+          ),
         if (temporada)
           MenuItemButton(
             key: const ValueKey('notificacoes.temporada'),

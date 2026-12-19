@@ -273,3 +273,24 @@ uma vez só e a faixa ajustada no PC chega ao celular; atualização de um
 banco da versão 0.21 (esquema 17 → 18). Na tela: repetir a última, cores e
 cloro combinado na hora, sugestão de 1,2 kg com *Aplicar* já preenchido
 (saldo 3 → 1,8 kg); no celular, botões + e − e envio ao PC.
+
+
+## Equipamentos no celular, tarefas e avisos — Entrega T2 (versão 0.23.0)
+
+Testes novos: `packages/aquaplin_core/test/tecnico_t2_test.dart` (5) e o
+teste de tela `apps/aquaplin/test/tecnico_t2_widget_test.dart` (2).
+
+Testado: lista de tarefas (espaços, repetidas, vazia); tarefas padrão da
+*Limpeza*, o serviço guarda as tarefas feitas e uma lista apagada continua
+vazia; aviso de produto acabando não se repete para o mesmo produto e só
+quem compra pode marcar como resolvido; manutenção com foto, serviço com
+tarefas e aviso feitos no celular sem rede chegam ao PC uma vez só;
+atualização de um banco da versão 0.22 (esquema 18 → 19). Na tela: no
+celular, quadro *Equipamentos* com a última manutenção, página do
+equipamento, manutenção com foto da galeria, aviso ao escritório com recado
+e "escritório avisado", tarefas marcadas com um toque (2 de 7) e envio ao
+PC; no PC, o sino mostra o aviso e *Resolvido* tira da lista; o escritório
+muda as tarefas do tipo e *Marcar todas* marca as 3.
+Corrigido junto: a etiqueta de situação do serviço ocupava a linha toda na
+lista do celular.
+

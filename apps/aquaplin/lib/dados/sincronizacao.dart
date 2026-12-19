@@ -152,6 +152,12 @@ List<Override> overridesCelular() => [
       numerar: false,
     ),
   ),
+  servicoAvisosReposicaoProvider.overrideWith(
+    (ref) => ServicoAvisosReposicaoComFila(
+      ref.watch(bancoProvider),
+      dispositivoId: ref.watch(dispositivoIdProvider),
+    ),
+  ),
   servicoAguaProvider.overrideWith(
     (ref) => ServicoAguaComFila(
       ref.watch(bancoProvider),

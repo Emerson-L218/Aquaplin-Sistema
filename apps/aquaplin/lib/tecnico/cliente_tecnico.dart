@@ -6,8 +6,10 @@ import '../agua/agua.dart';
 import '../dados/servicos.dart';
 import '../dados/sincronizacao.dart';
 import '../estoque/dialogos_estoque.dart';
+import '../servicos/anexos.dart' show pedirTexto;
 import '../servicos/servicos_cliente.dart';
 import '../tema.dart';
+import 'equipamentos_tecnico.dart';
 import '../ui/contato.dart';
 import '../ui/formatos.dart';
 
@@ -19,6 +21,9 @@ class _DadosCliente {
     this.servicos,
     this.ultimaMedicao,
     this.faixas,
+    this.equipamentos,
+    this.ultimaManutencao,
+    this.avisos,
   );
   final FichaCliente ficha;
   final List<FichaPiscina> piscinas;
@@ -26,6 +31,15 @@ class _DadosCliente {
   final List<ServicoDetalhe> servicos;
   final MedicaoDetalhe? ultimaMedicao;
   final Map<ParametroAgua, FaixaAgua> faixas;
+
+  /// Equipamentos em uso (T2).
+  final List<FichaEquipamento> equipamentos;
+
+  /// Data da última manutenção de cada equipamento.
+  final Map<String, DateTime> ultimaManutencao;
+
+  /// Produtos com aviso de reposição em aberto (ideia E).
+  final Set<String> avisos;
 }
 
 /// Cliente no celular: resumo, piscinas, estoque e serviços.
@@ -65,6 +79,28 @@ class _TelaClienteTecnicoState extends ConsumerState<TelaClienteTecnico> {
           await ref.read(servicoAtendimentosProvider).listar(u, id),
           await ref.read(servicoAguaProvider).ultima(u, id),
           await ref.read(servicoAguaProvider).faixas(),
+          [
+            for (final e
+                in await ref.read(servicoEquipamentosProvider).listar(u, id))
+              if (e.emUso) e,
+          ],
+          {
+            for (final m
+                in (await ref
+                        .read(servicoAtendimentosProvider)
+                        .manutencoesDoCliente(u, id))
+                    .reversed)
+              m.manutencao.equipamentoId: m.manutencao.data,
+          },
+          _sessao.pode(P.estoqueVer)
+              ? {
+                  for (final a
+                      in await ref
+                          .read(servicoAvisosReposicaoProvider)
+                          .abertos(u, clienteId: id))
+                    a.aviso.produtoId,
+                }
+              : const <String>{},
         );
       }();
     });
@@ -119,6 +155,79 @@ class _TelaClienteTecnicoState extends ConsumerState<TelaClienteTecnico> {
         ),
       );
     }
+  }
+
+  /// Equipamento do serviço de hoje deste cliente (ideia F).
+  String? _equipamentoDeHoje(_DadosCliente d) {
+    final hoje = DateTime.now();
+    for (final s in d.servicos) {
+      final x = s.servico.data;
+      if (x.year == hoje.year &&
+          x.month == hoje.month &&
+          x.day == hoje.day &&
+          s.equipamentos.isNotEmpty) {
+        final id = s.equipamentos.first.id;
+        if (d.equipamentos.any((e) => e.id == id)) return id;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _registrarManutencao(_DadosCliente d) async {
+    if (await registrarManutencaoCelular(
+      context,
+      clienteId: widget.clienteId,
+      equipamentos: d.equipamentos,
+      equipamentoInicial: _equipamentoDeHoje(d),
+    )) {
+      _alterou();
+    }
+  }
+
+  Future<void> _abrirEquipamento(FichaEquipamento e, bool podeRegistrar) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TelaEquipamentoTecnico(
+          clienteId: widget.clienteId,
+          equipamento: e,
+          podeRegistrar: podeRegistrar,
+        ),
+      ),
+    );
+    _alterou();
+  }
+
+  /// Avisa o escritório que o produto está acabando (ideia E).
+  Future<void> _avisarEscritorio(LinhaEstoque l) async {
+    final recado = await pedirTexto(
+      context,
+      titulo: 'Avisar o escritório',
+      mensagem:
+          '${l.produto.descricao} está acabando na casa do cliente '
+          '(${formatarQuantidade(l.atual, l.unidade)}). O escritório '
+          'recebe o aviso na próxima sincronização.',
+      rotulo: 'Recado (opcional)',
+      dica: 'Ex.: dá só para a próxima visita',
+      chaveCampo: 'aviso.observacoes',
+      chaveOk: 'aviso.enviar',
+      acao: 'Avisar',
+    );
+    if (recado == null || !mounted) return;
+    await ref
+        .read(servicoAvisosReposicaoProvider)
+        .avisar(
+          _sessao.usuarioId,
+          widget.clienteId,
+          l.produto.id,
+          observacoes: recado,
+        );
+    _alterou();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Aviso guardado. Vai ao escritório ao sincronizar.'),
+      ),
+    );
   }
 
   Future<void> _aplicarProduto([ProdutoComCategoria? produto]) async {
@@ -274,6 +383,43 @@ class _TelaClienteTecnicoState extends ConsumerState<TelaClienteTecnico> {
               ),
               const SizedBox(height: 10),
               _Bloco(
+                titulo: 'Equipamentos',
+                icone: Icons.settings_outlined,
+                children: [
+                  if (d.equipamentos.isEmpty)
+                    const Text('Nenhum equipamento cadastrado.'),
+                  for (final e in d.equipamentos)
+                    ListTile(
+                      key: ValueKey('cel.equip.${e.equipamento.identificacao}'),
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      title: Text(e.equipamento.identificacao),
+                      subtitle: Text(
+                        [
+                          e.categoria.nome,
+                          ?e.piscinaNome,
+                          switch (d.ultimaManutencao[e.id]) {
+                            final m? => 'última manutenção ${formatarData(m)}',
+                            null => 'sem manutenção registrada',
+                          },
+                        ].join(' · '),
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => _abrirEquipamento(e, podeRegistrar),
+                    ),
+                  if (podeRegistrar && d.equipamentos.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    OutlinedButton.icon(
+                      key: const ValueKey('cel.registrarManutencao'),
+                      onPressed: () => _registrarManutencao(d),
+                      icon: const Icon(Icons.build_outlined),
+                      label: const Text('Registrar manutenção'),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 10),
+              _Bloco(
                 titulo: 'Piscinas',
                 icone: Icons.pool_outlined,
                 children: [
@@ -293,6 +439,32 @@ class _TelaClienteTecnicoState extends ConsumerState<TelaClienteTecnico> {
                   icone: Icons.inventory_2_outlined,
                   children: [
                     if (estoque.isEmpty) const Text('Nenhum produto.'),
+                    if (estoque
+                            .where(
+                              (l) => situacoesAcabando.contains(l.situacao),
+                            )
+                            .length
+                        case final n when n > 0)
+                      Container(
+                        key: const ValueKey('cel.acabando'),
+                        margin: const EdgeInsets.only(bottom: 6),
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: CoresAquaplin.alerta.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          n == 1
+                              ? '1 produto acabando. Toque no sino para '
+                                    'avisar o escritório.'
+                              : '$n produtos acabando. Toque no sino para '
+                                    'avisar o escritório.',
+                          style: const TextStyle(
+                            color: CoresAquaplin.alerta,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
                     for (final l in estoque)
                       InkWell(
                         onTap: podeRegistrar && sessao.pode(P.estoqueAplicar)
@@ -302,7 +474,52 @@ class _TelaClienteTecnicoState extends ConsumerState<TelaClienteTecnico> {
                           padding: const EdgeInsets.symmetric(vertical: 6),
                           child: Row(
                             children: [
-                              Expanded(child: Text(l.produto.descricao)),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(l.produto.descricao),
+                                    if (situacoesAcabando.contains(l.situacao))
+                                      Text(
+                                        d.avisos.contains(l.produto.id)
+                                            ? '${l.situacao.nome} · '
+                                                  'escritório avisado'
+                                            : l.situacao.nome,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color:
+                                              l.situacao ==
+                                                  SituacaoEstoque.semEstoque
+                                              ? CoresAquaplin.erro
+                                              : CoresAquaplin.alerta,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              if (situacoesAcabando.contains(l.situacao) &&
+                                  podeRegistrar &&
+                                  sessao.pode(P.estoqueAplicar))
+                                d.avisos.contains(l.produto.id)
+                                    ? const Padding(
+                                        padding: EdgeInsets.all(8),
+                                        child: Icon(
+                                          Icons.mark_chat_read_outlined,
+                                          color: CoresAquaplin.sucesso,
+                                        ),
+                                      )
+                                    : IconButton(
+                                        key: ValueKey(
+                                          'cel.avisar.${l.produto.produto.nome}',
+                                        ),
+                                        tooltip: 'Avisar o escritório',
+                                        onPressed: () => _avisarEscritorio(l),
+                                        icon: const Icon(
+                                          Icons.notification_add_outlined,
+                                          color: CoresAquaplin.alerta,
+                                        ),
+                                      ),
                               Text(
                                 formatarQuantidade(l.atual, l.unidade),
                                 style: TextStyle(

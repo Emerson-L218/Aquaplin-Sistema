@@ -41,6 +41,7 @@ const tabelasDaFoto = [
   'anexos',
   'faixas_agua',
   'medicoes_agua',
+  'avisos_reposicao',
   'categorias_financeiras',
   'formas_pagamento',
   'lancamentos',

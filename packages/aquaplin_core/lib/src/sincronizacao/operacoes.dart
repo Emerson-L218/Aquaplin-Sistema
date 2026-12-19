@@ -7,6 +7,7 @@ import 'package:drift/drift.dart';
 import '../agenda/servico_agenda.dart';
 import '../agua/servico_agua.dart';
 import '../banco/banco.dart';
+import '../estoque/avisos_reposicao.dart';
 import '../estoque/servico_estoque.dart';
 import '../financeiro/catalogo_financeiro.dart';
 import '../financeiro/servico_financeiro.dart';
@@ -28,6 +29,7 @@ abstract final class TipoOperacao {
   static const agendaCheckout = 'agenda.checkout';
   static const agendaConcluir = 'agenda.concluir';
   static const registrarMedicao = 'agua.medicao';
+  static const avisoReposicao = 'estoque.aviso';
 }
 
 /// Uma operação na fila (ou recebida pelo PC).
@@ -81,6 +83,7 @@ Map<String, Object?> dadosServicoParaJson(DadosServico d) => {
       {'descricao': m.descricao, 'quantidade': m.quantidade},
   ],
   'tipoManutencao': d.tipoManutencao?.codigo,
+  'tarefas': d.tarefas,
 };
 
 DadosServico dadosServicoDeJson(Map<String, Object?> j) => DadosServico(
@@ -100,6 +103,7 @@ DadosServico dadosServicoDeJson(Map<String, Object?> j) => DadosServico(
   tipoManutencao: j['tipoManutencao'] == null
       ? null
       : TipoManutencao.doCodigo(j['tipoManutencao']! as String),
+  tarefas: (j['tarefas'] as List?)?.cast<String>() ?? const [],
 );
 
 Map<String, Object?> dadosManutencaoParaJson(DadosManutencao d) => {
@@ -210,7 +214,12 @@ class ExecutorOperacoes {
          relogio: relogio,
          dispositivoId: dispositivoId,
        ),
-       _agua = ServicoAgua(db, relogio: relogio, dispositivoId: dispositivoId);
+       _agua = ServicoAgua(db, relogio: relogio, dispositivoId: dispositivoId),
+       _avisos = ServicoAvisosReposicao(
+         db,
+         relogio: relogio,
+         dispositivoId: dispositivoId,
+       );
 
   final ServicoAtendimentos _atendimentos;
   final ServicoFinanceiro _financeiro;
@@ -218,6 +227,7 @@ class ExecutorOperacoes {
   final ServicoAgenda _agenda;
   final ServicoAnexos _anexos;
   final ServicoAgua _agua;
+  final ServicoAvisosReposicao _avisos;
 
   ServicoAnexos get anexos => _anexos;
 
@@ -331,6 +341,14 @@ class ExecutorOperacoes {
           u,
           d['clienteId']! as String,
           DadosMedicao.deJson((d['dados']! as Map).cast()),
+          id: d['id']! as String,
+        );
+      case TipoOperacao.avisoReposicao:
+        await _avisos.avisar(
+          u,
+          d['clienteId']! as String,
+          d['produtoId']! as String,
+          observacoes: d['observacoes'] as String?,
           id: d['id']! as String,
         );
       default:
@@ -734,6 +752,48 @@ class ServicoAguaComFila extends ServicoAgua {
         'dados': d.paraJson(),
       }, opId: novo);
       return novo;
+    });
+  }
+}
+
+/// Aviso de reposição no celular: grava no aparelho e põe na fila.
+class ServicoAvisosReposicaoComFila extends ServicoAvisosReposicao {
+  ServicoAvisosReposicaoComFila(
+    this._banco, {
+    super.relogio,
+    super.dispositivoId,
+  }) : _fila = FilaOperacoes(_banco, relogio: relogio),
+       super(_banco);
+
+  final AquaplinDb _banco;
+  final FilaOperacoes _fila;
+
+  @override
+  Future<String> avisar(
+    String executorId,
+    String clienteId,
+    String produtoId, {
+    String? observacoes,
+    String? id,
+  }) {
+    final novo = id ?? novoId();
+    return _banco.transaction(() async {
+      final r = await super.avisar(
+        executorId,
+        clienteId,
+        produtoId,
+        observacoes: observacoes,
+        id: novo,
+      );
+      if (r == novo) {
+        await _fila.enfileirar(TipoOperacao.avisoReposicao, executorId, {
+          'id': novo,
+          'clienteId': clienteId,
+          'produtoId': produtoId,
+          'observacoes': observacoes,
+        }, opId: novo);
+      }
+      return r;
     });
   }
 }

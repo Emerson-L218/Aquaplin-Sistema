@@ -13,6 +13,19 @@ const tiposServicoPadrao = [
   'Limpeza da casa de máquinas',
 ];
 
+/// Tarefas padrão de alguns tipos (o usuário pode mudar).
+const tarefasPadrao = {
+  'Limpeza': [
+    'Aspirar o fundo',
+    'Escovar paredes e bordas',
+    'Peneirar a superfície',
+    'Limpar o cesto do skimmer',
+    'Limpar o pré-filtro da bomba',
+    'Retrolavar o filtro',
+    'Medir a água',
+  ],
+};
+
 /// Nome normalizado do tipo (evita "Limpeza" e "limpeza" duplicados).
 String chaveTipoServico(String nome) =>
     normalizarTexto(nome).replaceAll(RegExp(r'\s+'), ' ').trim();

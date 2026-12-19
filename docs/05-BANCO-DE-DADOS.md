@@ -1,6 +1,6 @@
 # Estrutura do banco de dados
 
-Gerado automaticamente a partir do banco real (esquema 18, versão 0.22.0) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
+Gerado automaticamente a partir do banco real (esquema 19, versão 0.23.0) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
 
 ## Regras comuns
 
@@ -9,7 +9,7 @@ Gerado automaticamente a partir do banco real (esquema 18, versão 0.22.0) com `
 - Toda alteração relevante grava a tabela `auditoria` (quem, quando, campo, valor anterior e novo).
 - Estoque é controlado por **movimentações** (entradas e saídas com lotes), nunca por alteração direta da quantidade.
 
-## Tabelas (63)
+## Tabelas (64)
 
 ### `anexos`
 
@@ -61,6 +61,21 @@ Histórico de alterações — somente inclusão.
 | `usuario_id` | TEXT | não |  |
 | `dispositivo_id` | TEXT | não |  |
 | `registrado_em` | INTEGER | sim |  |
+
+### `avisos_reposicao`
+
+Aviso do técnico ao escritório: produto acabando na casa do cliente (T2).
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `cliente_id` | TEXT | sim | `clientes` |
+| `produto_id` | TEXT | sim | `produtos` |
+| `saldo` | REAL | sim |  |
+| `observacoes` | TEXT | não |  |
+| `resolvido_em` | INTEGER | não |  |
+| `resolvido_por` | TEXT | não |  |
 
 ### `baixas`
 
@@ -945,6 +960,7 @@ Além das colunas padrão:
 | `checkin_em` | INTEGER | não |  |
 | `checkout_em` | INTEGER | não |  |
 | `chave_agenda` | TEXT | não |  |
+| `tarefas` | TEXT | não |  |
 
 ### `sessoes`
 
@@ -992,6 +1008,7 @@ Além das colunas padrão:
 | `nome` | TEXT | sim |  |
 | `chave` | TEXT | sim |  |
 | `padrao` | INTEGER | sim |  |
+| `tarefas` | TEXT | não |  |
 
 ### `usuario_permissoes`
 

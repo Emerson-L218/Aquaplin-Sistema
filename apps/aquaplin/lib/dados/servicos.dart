@@ -2,6 +2,7 @@ import 'package:aquaplin_core/aquaplin_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'banco_local.dart';
+import 'sincronizacao.dart' show versaoSyncPcProvider;
 
 /// Pasta dos backups locais (definida em `main`).
 final pastaBackupsProvider = Provider<String>((ref) => '');
@@ -201,6 +202,29 @@ final pendenciasEstoqueAbertasProvider = FutureProvider<int>((ref) {
 // ---------------------------------------------------------------------------
 // Serviços, manutenções e anexos (Entrega 8)
 // ---------------------------------------------------------------------------
+
+/// Avisos de produto acabando na casa do cliente (T2).
+final servicoAvisosReposicaoProvider = Provider<ServicoAvisosReposicao>(
+  (ref) => ServicoAvisosReposicao(
+    ref.watch(bancoProvider),
+    dispositivoId: ref.watch(dispositivoIdProvider),
+  ),
+);
+
+/// Avisos de reposição em aberto (sino do PC).
+final avisosReposicaoAbertosProvider =
+    FutureProvider<List<AvisoReposicaoDetalhe>>((ref) {
+      ref.watch(versaoEstoqueProvider);
+      // Chegam com a sincronização do celular.
+      ref.watch(versaoSyncPcProvider);
+      final sessao = ref.watch(sessaoProvider);
+      if (sessao == null || !sessao.pode(P.estoqueComprar)) {
+        return const <AvisoReposicaoDetalhe>[];
+      }
+      return ref
+          .watch(servicoAvisosReposicaoProvider)
+          .abertos(sessao.usuarioId);
+    });
 
 /// Parâmetros da água (T1).
 final servicoAguaProvider = Provider<ServicoAgua>(

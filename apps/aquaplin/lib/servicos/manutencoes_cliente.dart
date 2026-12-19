@@ -54,12 +54,12 @@ class _SecaoManutencoesState extends ConsumerState<SecaoManutencoes> {
   }
 
   Future<void> _registrar() async {
-    final ok = await showDialog<bool>(
+    final ok = await showDialog<String>(
       context: context,
       barrierDismissible: false,
       builder: (_) => DialogoManutencao(equipamentos: _equipamentos),
     );
-    if (ok == true) {
+    if (ok != null) {
       await _carregar();
       widget.aoAlterar?.call();
     }
@@ -178,9 +178,16 @@ class _SecaoManutencoesState extends ConsumerState<SecaoManutencoes> {
 /// Registra uma manutenção avulsa. Com um só equipamento na lista, ele já
 /// vem escolhido.
 class DialogoManutencao extends ConsumerStatefulWidget {
-  const DialogoManutencao({super.key, required this.equipamentos});
+  const DialogoManutencao({
+    super.key,
+    required this.equipamentos,
+    this.equipamentoInicial,
+  });
 
   final List<FichaEquipamento> equipamentos;
+
+  /// Equipamento já escolhido (ex.: o do serviço de hoje).
+  final String? equipamentoInicial;
 
   @override
   ConsumerState<DialogoManutencao> createState() => _DialogoManutencaoState();
@@ -190,7 +197,10 @@ class _DialogoManutencaoState extends ConsumerState<DialogoManutencao> {
   final _data = TextEditingController(text: formatarData(DateTime.now()));
   final _descricao = TextEditingController();
   final _observacoes = TextEditingController();
-  late String? _equipamentoId = widget.equipamentos.length == 1
+  late String? _equipamentoId =
+      widget.equipamentos.any((e) => e.id == widget.equipamentoInicial)
+      ? widget.equipamentoInicial
+      : widget.equipamentos.length == 1
       ? widget.equipamentos.single.id
       : null;
   TipoManutencao _tipo = TipoManutencao.manutencao;
@@ -218,7 +228,7 @@ class _DialogoManutencaoState extends ConsumerState<DialogoManutencao> {
     if (erro != null) return;
     setState(() => _salvando = true);
     try {
-      await ref
+      final id = await ref
           .read(servicoAtendimentosProvider)
           .registrarManutencao(
             ref.read(sessaoProvider)!.usuarioId,
@@ -230,7 +240,7 @@ class _DialogoManutencaoState extends ConsumerState<DialogoManutencao> {
               observacoes: _observacoes.text,
             ),
           );
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted) Navigator.of(context).pop(id);
     } on ErroRegra catch (e) {
       setState(() => _erro = e.mensagem);
     } on AcessoNegado catch (e) {
@@ -406,12 +416,12 @@ class _DialogoHistoricoEquipamentoState
   Future<void> _registrar() async {
     final ficha = _ficha;
     if (ficha == null) return;
-    final ok = await showDialog<bool>(
+    final ok = await showDialog<String>(
       context: context,
       barrierDismissible: false,
       builder: (_) => DialogoManutencao(equipamentos: [ficha]),
     );
-    if (ok == true) {
+    if (ok != null) {
       _alterou = true;
       await _carregar();
     }

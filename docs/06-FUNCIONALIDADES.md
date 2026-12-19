@@ -48,6 +48,19 @@ ver registros recusados; atualizar usuários e senhas antes de entrar.
 **Repetir valores da última**, cores na hora, cloro combinado e, ao salvar,
 a **sugestão de produto e quantidade** com o botão *Aplicar*. Sem rede; vai
 ao escritório na sincronização.
+**Equipamentos**: a ficha mostra os equipamentos em uso com a **última
+manutenção**; a página do equipamento tem dados, **fotos** e **histórico**;
+**Registrar manutenção** (o equipamento do serviço de hoje já vem escolhido)
+e em seguida **fotos da manutenção** pela câmera ou galeria.
+**Tarefas do serviço**: cada tipo de serviço tem sua lista de tarefas
+(a *Limpeza* já vem com 7: aspirar, escovar, peneirar, cesto do skimmer,
+pré-filtro, retrolavar, medir a água); no registro, cada tarefa é marcada com
+um toque ou **Marcar todas**; o escritório muda a lista no PC (lápis ao lado
+de *Tarefas feitas*). As tarefas feitas aparecem no detalhe do serviço.
+**Produto acabando**: o quadro de produtos avisa o que está sem estoque ou
+abaixo do mínimo; o sino ao lado do produto **avisa o escritório** (com
+recado). No PC, o **sino de notificações** mostra os avisos; *Resolvido*
+tira da lista.
 **Minhas despesas**: o técnico lança o que gastou no trabalho (material,
 combustível, lanche), **sem rede**, com a **foto do cupom** — o app **lê o
 valor da foto** (o técnico confere) — e a **OS de hoje já sugerida**; forma
