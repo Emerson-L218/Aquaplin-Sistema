@@ -201,7 +201,13 @@ produto e o período do comparativo.
    aparece o aviso vermelho **Esqueceu de concluir**: toque em *Concluir* e
    registre o que foi feito (se a visita não aconteceu, avise o escritório).
 4. Para fotos: abra o serviço na lista › **Tirar foto** ou **Da galeria**.
+   O quadro **Fotos** no fim da ficha mostra todas as fotos do cliente.
+   As que estão só no computador aparecem como **Ver foto**: toque, no
+   Wi-Fi do escritório, e ela fica guardada no celular. Ao sincronizar, as
+   fotos dos clientes da agenda de hoje e amanhã já vêm sozinhas (menu ⋮ ›
+   *Fotos do escritório* para desligar e ver o espaço usado).
 5. **Aplicar produto** (sem serviço): escolha o produto e a quantidade.
+   Errou? Em "Aplicado hoje (sem serviço)", toque em **Corrigir**.
    **Medir água** (no quadro *Água* da ficha, ou no aviso que aparece
    depois de registrar um serviço): digite ou use **+ / −**; *Repetir
    valores da última* copia a medição anterior. A cor mostra na hora se

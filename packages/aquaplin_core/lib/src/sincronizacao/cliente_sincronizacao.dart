@@ -24,7 +24,16 @@ abstract final class ChavesSync {
   static const chave = 'sync.chave';
   static const usuarioId = 'sync.usuario_id';
   static const ultima = 'sync.ultima';
+
+  /// Fotos antigas baixadas do PC (T4): `{"hash.ext": último acesso}`.
+  static const fotosBaixadas = 'fotos.baixadas';
+
+  /// "0" desliga o download das fotos dos clientes da agenda.
+  static const fotosDaAgenda = 'fotos.agenda';
 }
+
+/// Espaço máximo das fotos antigas baixadas do PC no celular.
+const limiteFotosBaixadas = 300 * 1024 * 1024;
 
 /// Falha de comunicação com o PC (rede, PC desligado, celular revogado).
 class FalhaSincronizacao implements Exception {
@@ -46,9 +55,13 @@ class ResultadoSincronizacao {
     required this.rejeitadas,
     required this.pendentes,
     required this.horario,
+    this.fotosBaixadas = 0,
   });
 
   final int enviadas;
+
+  /// Fotos antigas dos clientes da agenda trazidas do PC (T4).
+  final int fotosBaixadas;
   final int confirmadas;
   final List<(OperacaoFilaRow, String)> rejeitadas;
 
@@ -259,13 +272,170 @@ class ClienteSincronizacao {
       }
       await _gravar(ChavesSync.ultima, agora.toIso8601String());
     });
+    // Fotos dos clientes da agenda de hoje e de amanhã (T4).
+    var fotos = 0;
+    if (await fotosDaAgendaLigado()) {
+      final hoje = DateTime(agora.year, agora.month, agora.day);
+      fotos = await baixarFotosDaAgenda([
+        hoje,
+        hoje.add(const Duration(days: 1)),
+      ]);
+    }
     return ResultadoSincronizacao(
+      fotosBaixadas: fotos,
       enviadas: enviar.length,
       confirmadas: confirmadas,
       rejeitadas: rejeitadas,
       pendentes: await _fila.contarPendentes(),
       horario: agora,
     );
+  }
+
+  // -------------------------------------------------------------------------
+  // Fotos antigas do PC (T4)
+  // -------------------------------------------------------------------------
+
+  /// Baixa do PC a foto (ou documento) de um anexo que só existe lá.
+  /// `false` se o PC não tem o arquivo. Lança [FalhaSincronizacao] fora do
+  /// Wi-Fi do escritório.
+  Future<bool> baixarArquivo(String hash, String extensao) async {
+    if (await _anexos.temArquivo(hash, extensao)) {
+      await marcarFotoVista(hash, extensao);
+      return true;
+    }
+    final (base, chave, cabecalho) = await _conexao();
+    final url = base.resolve(
+      '/v1/arquivos/$hash${extensao.isEmpty ? '' : '.$extensao'}',
+    );
+    final r = await _pedido(
+      () => _http.get(url, headers: cabecalho),
+      aceitar404: true,
+    );
+    if (r.statusCode == 404) return false;
+    final bytes = await CifraSync.decifrar(r.bodyBytes, chave);
+    await _anexos.guardarArquivo(hash, extensao, bytes);
+    final lista = await _baixadas();
+    lista['$hash.$extensao'] = _agora().toIso8601String();
+    await _gravar(ChavesSync.fotosBaixadas, jsonEncode(lista));
+    await limitarFotosBaixadas();
+    return true;
+  }
+
+  /// A foto baixada foi aberta agora (as menos vistas saem primeiro).
+  Future<void> marcarFotoVista(String hash, String extensao) async {
+    final lista = await _baixadas();
+    final k = '$hash.$extensao';
+    if (!lista.containsKey(k)) return;
+    lista[k] = _agora().toIso8601String();
+    await _gravar(ChavesSync.fotosBaixadas, jsonEncode(lista));
+  }
+
+  /// Apaga do celular as fotos baixadas do PC há mais tempo sem abrir, até
+  /// caberem em [limite] bytes. No PC nada é apagado, e as fotos tiradas
+  /// neste celular nunca entram na conta. Devolve quantas foram apagadas.
+  Future<int> limitarFotosBaixadas({int limite = limiteFotosBaixadas}) async {
+    final lista = await _baixadas();
+    final arquivos = <(String, File, DateTime, int)>[];
+    var total = 0;
+    for (final e in lista.entries) {
+      final ponto = e.key.indexOf('.');
+      final f = _anexos.arquivoPorHash(
+        e.key.substring(0, ponto),
+        e.key.substring(ponto + 1),
+      );
+      if (!await f.exists()) continue;
+      final tamanho = await f.length();
+      total += tamanho;
+      arquivos.add((e.key, f, DateTime.parse(e.value), tamanho));
+    }
+    final ativos = {for (final a in arquivos) a.$1};
+    lista.removeWhere((k, _) => !ativos.contains(k));
+    arquivos.sort((a, b) => a.$3.compareTo(b.$3));
+    var apagadas = 0;
+    for (final a in arquivos) {
+      if (total <= limite) break;
+      await a.$2.delete();
+      lista.remove(a.$1);
+      total -= a.$4;
+      apagadas++;
+    }
+    await _gravar(ChavesSync.fotosBaixadas, jsonEncode(lista));
+    return apagadas;
+  }
+
+  /// Espaço usado pelas fotos baixadas do PC (bytes).
+  Future<int> espacoFotosBaixadas() async {
+    var total = 0;
+    for (final k in (await _baixadas()).keys) {
+      final ponto = k.indexOf('.');
+      final f = _anexos.arquivoPorHash(
+        k.substring(0, ponto),
+        k.substring(ponto + 1),
+      );
+      if (await f.exists()) total += await f.length();
+    }
+    return total;
+  }
+
+  /// Baixar sozinho, na sincronização, as fotos dos clientes da agenda de
+  /// hoje e de amanhã (ligado se nunca foi desligado).
+  Future<bool> fotosDaAgendaLigado() async =>
+      await _db.lerConfiguracao(ChavesSync.fotosDaAgenda) != '0';
+
+  Future<void> definirFotosDaAgenda(bool ligado) =>
+      _gravar(ChavesSync.fotosDaAgenda, ligado ? '1' : '0');
+
+  /// Baixa as fotos dos clientes com visita marcada em [dias] (as mais
+  /// novas primeiro, até [maximo]). Para na primeira falha de rede.
+  /// Devolve quantas fotos foram baixadas.
+  Future<int> baixarFotosDaAgenda(
+    List<DateTime> dias, {
+    int maximo = 60,
+  }) async {
+    final clientes = <String>{};
+    for (final d in dias) {
+      final inicio = DateTime(d.year, d.month, d.day);
+      final fim = inicio.add(const Duration(days: 1));
+      final lista =
+          await (_db.select(_db.servicos)..where(
+                (s) =>
+                    s.excluidoEm.isNull() &
+                    s.data.isBiggerOrEqualValue(inicio) &
+                    s.data.isSmallerThanValue(fim),
+              ))
+              .get();
+      clientes.addAll(lista.map((s) => s.clienteId));
+    }
+    if (clientes.isEmpty) return 0;
+    final fotos =
+        await (_db.select(_db.anexos)
+              ..where(
+                (a) =>
+                    a.clienteId.isIn(clientes) &
+                    a.tipo.equals('FOTO') &
+                    a.excluidoEm.isNull(),
+              )
+              ..orderBy([(a) => OrderingTerm.desc(a.criadoEm)]))
+            .get();
+    var baixadas = 0;
+    final vistos = <String>{};
+    for (final a in fotos) {
+      if (baixadas >= maximo) break;
+      if (!vistos.add('${a.hash}.${a.extensao}')) continue;
+      if (await _anexos.temArquivo(a.hash, a.extensao)) continue;
+      try {
+        if (await baixarArquivo(a.hash, a.extensao)) baixadas++;
+      } on FalhaSincronizacao {
+        break;
+      }
+    }
+    return baixadas;
+  }
+
+  Future<Map<String, String>> _baixadas() async {
+    final t = await _db.lerConfiguracao(ChavesSync.fotosBaixadas);
+    if (t == null) return {};
+    return (jsonDecode(t) as Map).cast<String, String>();
   }
 
   /// Pergunta ao PC qual versão do app do técnico ele tem para entregar.

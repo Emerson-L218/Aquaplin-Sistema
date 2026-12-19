@@ -316,3 +316,23 @@ manutenção (pelo histórico do equipamento) e na despesa aguardando
 aprovação; botão de um toque com a despesa mais lançada; tudo enviado ao
 PC sem recusas.
 
+
+## Fotos antigas do PC no celular — Entrega T4 (versão 0.25.0)
+
+Testes novos: `packages/aquaplin_core/test/tecnico_t4_test.dart` (4) e o
+teste de tela `apps/aquaplin/test/tecnico_t4_widget_test.dart` (1); o teste
+da T2 passou a rolar a tela até *Registrar serviço* (a ficha ficou maior
+com o quadro Fotos).
+
+Testado: a foto anexada no PC é baixada pelo celular com o mesmo conteúdo,
+conta no espaço usado e não é baixada de novo; arquivo que o PC não tem
+devolve "não tem"; a rota não responde sem um celular autorizado; com o
+limite de espaço, saem só as fotos baixadas abertas há mais tempo (a que
+foi aberta por último fica, a foto tirada no celular fica, e no PC nada é
+apagado); ao sincronizar, vêm as fotos do cliente com serviço hoje e não as
+de outro cliente; com a opção desligada, nada é baixado. Na tela: *Ver
+foto* no quadro Fotos, a foto abre com a legenda e passa a aparecer em
+miniatura; aplicar 0,5 kg sem serviço aparece em "Aplicado hoje" e
+*Corrigir* para 0,3 kg chega ao PC com uma única saída de 0,3 kg; menu
+*Fotos do escritório* mostra o espaço e desliga a opção da agenda.
+

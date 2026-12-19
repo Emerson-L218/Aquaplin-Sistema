@@ -15,6 +15,99 @@ import 'agenda_tecnico.dart';
 import 'cliente_tecnico.dart';
 import 'despesas_tecnico.dart';
 
+String _fotos(int n) => n == 0
+    ? ''
+    : n == 1
+    ? ' 1 foto da agenda baixada.'
+    : ' $n fotos da agenda baixadas.';
+
+/// Fotos do escritório guardadas no celular: espaço usado e a opção de
+/// baixar sozinho as fotos dos clientes da agenda de hoje e amanhã.
+Future<void> mostrarFotosDoEscritorio(BuildContext context, WidgetRef ref) =>
+    showDialog<void>(
+      context: context,
+      builder: (_) => _DialogoFotosEscritorio(
+        cliente: ref.read(clienteSincronizacaoProvider),
+      ),
+    );
+
+class _DialogoFotosEscritorio extends StatefulWidget {
+  const _DialogoFotosEscritorio({required this.cliente});
+
+  final ClienteSincronizacao cliente;
+
+  @override
+  State<_DialogoFotosEscritorio> createState() =>
+      _DialogoFotosEscritorioState();
+}
+
+class _DialogoFotosEscritorioState extends State<_DialogoFotosEscritorio> {
+  bool? _ligado;
+  int _bytes = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    () async {
+      final ligado = await widget.cliente.fotosDaAgendaLigado();
+      final bytes = await widget.cliente.espacoFotosBaixadas();
+      if (mounted) {
+        setState(() {
+          _ligado = ligado;
+          _bytes = bytes;
+        });
+      }
+    }();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Fotos do escritório'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SwitchListTile(
+            key: const ValueKey('cel.fotosAgenda'),
+            contentPadding: EdgeInsets.zero,
+            value: _ligado ?? true,
+            title: const Text('Baixar fotos dos clientes da agenda'),
+            subtitle: const Text(
+              'Ao sincronizar, já traz as fotos dos clientes de hoje e '
+              'amanhã.',
+            ),
+            onChanged: _ligado == null
+                ? null
+                : (v) async {
+                    await widget.cliente.definirFotosDaAgenda(v);
+                    if (mounted) setState(() => _ligado = v);
+                  },
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Guardadas no celular: ${formatarTamanho(_bytes)} de '
+            '${limiteFotosBaixadas ~/ (1024 * 1024)} MB. Quando passa do '
+            'limite, o celular apaga as que você abriu há mais tempo (no '
+            'computador nada é apagado).',
+            key: const ValueKey('cel.fotosEspaco'),
+            style: const TextStyle(
+              fontSize: 12,
+              color: CoresAquaplin.textoSecundario,
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Fechar'),
+        ),
+      ],
+    );
+  }
+}
+
 /// Envia o que foi feito no celular e baixa os dados do PC.
 Future<void> sincronizarAgora(BuildContext context, WidgetRef ref) async {
   final mensageiro = ScaffoldMessenger.of(context);
@@ -34,8 +127,9 @@ Future<void> sincronizarAgora(BuildContext context, WidgetRef ref) async {
               ? 'Sincronizado em parte: ${r.pendentes} registro(s) ainda '
                     'aguardam envio. Tente de novo.'
               : r.enviadas == 0
-              ? 'Dados atualizados.'
-              : 'Pronto! ${r.confirmadas} registro(s) enviados ao escritório.',
+              ? 'Dados atualizados.${_fotos(r.fotosBaixadas)}'
+              : 'Pronto! ${r.confirmadas} registro(s) enviados ao '
+                    'escritório.${_fotos(r.fotosBaixadas)}',
         ),
         backgroundColor: r.rejeitadas.isNotEmpty ? CoresAquaplin.alerta : null,
       ),
@@ -151,11 +245,19 @@ class _TelaPrincipalTecnicoState extends ConsumerState<TelaPrincipalTecnico> {
             icon: const Icon(Icons.more_vert),
             onSelected: (v) async {
               if (v == 'sair') await ref.read(sessaoProvider.notifier).sair();
+              if (v == 'fotos' && context.mounted) {
+                await mostrarFotosDoEscritorio(context, ref);
+              }
             },
             itemBuilder: (_) => [
               PopupMenuItem(
                 enabled: false,
                 child: Text('${sessao.nome} · v$versaoSistema'),
+              ),
+              const PopupMenuItem(
+                key: ValueKey('cel.menuFotos'),
+                value: 'fotos',
+                child: Text('Fotos do escritório'),
               ),
               const PopupMenuItem(
                 key: ValueKey('cel.sair'),

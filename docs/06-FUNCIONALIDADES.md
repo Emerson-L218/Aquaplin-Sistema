@@ -77,6 +77,15 @@ na manutenção o tipo é escolhido com um toque e as descrições mais usadas
 viram botões; na despesa, as mais lançadas preenchem tudo com um toque;
 em *Aplicar produto* a quantidade vem pela dose do produto e o volume da
 piscina.
+**Fotos antigas do escritório** (T4): a ficha do cliente no celular tem o
+quadro **Fotos** com todas as fotos do cliente, também as tiradas no PC.
+As que ainda não estão no celular aparecem como *Ver foto*: um toque baixa
+pelo Wi-Fi do escritório e a foto fica guardada (até 300 MB; passando
+disso, o celular apaga as abertas há mais tempo, nunca no PC). Ao
+sincronizar, o celular já traz as fotos dos clientes da agenda de hoje e
+amanhã (pode desligar no menu ⋮ › *Fotos do escritório*). **Aplicar
+produto sem serviço** feito hoje aparece em "Aplicado hoje" com *Corrigir*
+(o estoque é acertado sozinho).
 **Minhas despesas**: o técnico lança o que gastou no trabalho (material,
 combustível, lanche), **sem rede**, com a **foto do cupom** — o app **lê o
 valor da foto** (o técnico confere) — e a **OS de hoje já sugerida**; forma

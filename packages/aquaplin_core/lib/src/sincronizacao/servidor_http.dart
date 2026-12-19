@@ -16,6 +16,7 @@ const portaSincronizacao = 47321;
 /// - `POST /v1/sincronizar`         envia operações e recebe os dados;
 /// - `HEAD /v1/arquivos/<hash>.<ext>` o PC já tem a foto?
 /// - `PUT  /v1/arquivos/<hash>.<ext>` envia a foto;
+/// - `GET  /v1/arquivos/<hash>.<ext>` baixa uma foto antiga do PC (T4);
 /// - `POST /v1/atualizacao`         versão do app que o PC tem (cifrada);
 /// - `GET  /v1/atualizacao/apk`     baixa o app (conferido pelo SHA-256).
 Handler criarHandlerSincronizacao(SincronizacaoCentral central) {
@@ -57,6 +58,10 @@ Handler criarHandlerSincronizacao(SincronizacaoCentral central) {
         if (req.method == 'HEAD') {
           final tem = await central.temArquivo(dispositivo, hash, ext);
           return tem ? Response.ok(null) : Response.notFound(null);
+        }
+        if (req.method == 'GET') {
+          final dados = await central.enviarArquivo(dispositivo, hash, ext);
+          return dados == null ? Response.notFound(null) : _binario(dados);
         }
         if (req.method == 'PUT') {
           await central.receberArquivo(

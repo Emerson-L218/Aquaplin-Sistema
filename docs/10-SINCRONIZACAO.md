@@ -24,7 +24,10 @@
 - Tudo o que passa pelo Wi-Fi vai **cifrado** (AES-256-GCM) com uma chave
   própria de cada celular. Nada passa pela internet.
 - O celular não recebe: valores de compra, mensalidades, senhas dos outros usuários,
-  auditoria, backups e as fotos que já estão no computador.
+  auditoria e backups. As **fotos que já estão no computador** não vão na
+  sincronização comum: o celular baixa cada uma quando o técnico toca em
+  *Ver foto* (e, se a opção estiver ligada, as dos clientes da agenda de
+  hoje e amanhã — veja abaixo).
 - Do Financeiro, o celular recebe **só as despesas que o próprio técnico
   lançou** (com a situação: aguardando, aprovada ou recusada), além das
   categorias. Contas, cartões, fornecedores e os lançamentos do escritório
@@ -96,3 +99,20 @@ celular recebe de volta o que está no PC. As aplicações de produto num
 serviço têm ID fixo (`aplicacao/<serviço>/<ordem>`), igual no celular e no
 PC, para que a correção encontre a mesma aplicação.
 
+## Fotos antigas do computador no celular (T4, versão 0.25.0)
+
+- Rota nova no PC: `GET /v1/arquivos/<hash>.<ext>` devolve a foto cifrada
+  com a chave do celular. Só responde a celular pareado e só para arquivo
+  que pertence a um anexo não excluído (senão, 404).
+- O celular confere o conteúdo pelo hash antes de guardar. A foto fica na
+  mesma pasta de anexos do celular e entra na lista "fotos baixadas"
+  (configuração `fotos.baixadas`, com a data em que foi aberta pela última
+  vez).
+- **Limite de 300 MB**: passando disso, o celular apaga as fotos baixadas
+  que foram abertas há mais tempo. Fotos tiradas no próprio celular nunca
+  são apagadas por essa regra, e no computador nada é apagado.
+- **Fotos da agenda**: ao sincronizar, o celular já baixa (até 60, as mais
+  novas primeiro) as fotos dos clientes com serviço marcado para hoje e
+  amanhã. Liga/desliga no menu ⋮ › *Fotos do escritório* (configuração
+  `fotos.agenda`; ligada por padrão). Se a rede cair no meio, para sem erro
+  e tenta de novo na próxima sincronização.
