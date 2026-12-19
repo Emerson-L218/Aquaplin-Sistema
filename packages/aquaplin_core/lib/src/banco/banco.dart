@@ -390,6 +390,15 @@ class AquaplinDb extends _$AquaplinDb {
           );
         }
       }
+      if (from < 20) {
+        // Composições de preço: o item do orçamento guarda de qual
+        // composição veio. Só acrescenta.
+        if (!await _temColuna('orcamento_itens', 'composicao_id')) {
+          await customStatement(
+            'ALTER TABLE orcamento_itens ADD COLUMN composicao_id TEXT',
+          );
+        }
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -583,7 +592,7 @@ class AquaplinDb extends _$AquaplinDb {
 }
 
 /// Versão atual da estrutura do banco (gravada em `PRAGMA user_version`).
-const versaoEsquemaAtual = 19;
+const versaoEsquemaAtual = 20;
 
 /// Chaves conhecidas da tabela de configurações.
 abstract final class ChavesConfig {

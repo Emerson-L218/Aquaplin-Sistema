@@ -56961,6 +56961,17 @@ class $OrcamentoItensTable extends OrcamentoItens
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _composicaoIdMeta = const VerificationMeta(
+    'composicaoId',
+  );
+  @override
+  late final GeneratedColumn<String> composicaoId = GeneratedColumn<String>(
+    'composicao_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -56982,6 +56993,7 @@ class $OrcamentoItensTable extends OrcamentoItens
     unidade,
     valorUnitario,
     custoUnitario,
+    composicaoId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -57148,6 +57160,15 @@ class $OrcamentoItensTable extends OrcamentoItens
         ),
       );
     }
+    if (data.containsKey('composicao_id')) {
+      context.handle(
+        _composicaoIdMeta,
+        composicaoId.isAcceptableOrUnknown(
+          data['composicao_id']!,
+          _composicaoIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -57233,6 +57254,10 @@ class $OrcamentoItensTable extends OrcamentoItens
         DriftSqlType.int,
         data['${effectivePrefix}custo_unitario'],
       ),
+      composicaoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}composicao_id'],
+      ),
     );
   }
 
@@ -57280,6 +57305,10 @@ class OrcamentoItemRow extends DataClass
 
   /// Custo previsto por unidade (centavos; não aparece no PDF).
   final int? custoUnitario;
+
+  /// Composição de preço de onde o item veio (Composições, esquema 20).
+  /// Serve para oferecer atualizar a mensalidade na aprovação.
+  final String? composicaoId;
   const OrcamentoItemRow({
     required this.id,
     required this.criadoEm,
@@ -57300,6 +57329,7 @@ class OrcamentoItemRow extends DataClass
     this.unidade,
     required this.valorUnitario,
     this.custoUnitario,
+    this.composicaoId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -57340,6 +57370,9 @@ class OrcamentoItemRow extends DataClass
     map['valor_unitario'] = Variable<int>(valorUnitario);
     if (!nullToAbsent || custoUnitario != null) {
       map['custo_unitario'] = Variable<int>(custoUnitario);
+    }
+    if (!nullToAbsent || composicaoId != null) {
+      map['composicao_id'] = Variable<String>(composicaoId);
     }
     return map;
   }
@@ -57383,6 +57416,9 @@ class OrcamentoItemRow extends DataClass
       custoUnitario: custoUnitario == null && nullToAbsent
           ? const Value.absent()
           : Value(custoUnitario),
+      composicaoId: composicaoId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(composicaoId),
     );
   }
 
@@ -57413,6 +57449,7 @@ class OrcamentoItemRow extends DataClass
       unidade: serializer.fromJson<String?>(json['unidade']),
       valorUnitario: serializer.fromJson<int>(json['valorUnitario']),
       custoUnitario: serializer.fromJson<int?>(json['custoUnitario']),
+      composicaoId: serializer.fromJson<String?>(json['composicaoId']),
     );
   }
   @override
@@ -57438,6 +57475,7 @@ class OrcamentoItemRow extends DataClass
       'unidade': serializer.toJson<String?>(unidade),
       'valorUnitario': serializer.toJson<int>(valorUnitario),
       'custoUnitario': serializer.toJson<int?>(custoUnitario),
+      'composicaoId': serializer.toJson<String?>(composicaoId),
     };
   }
 
@@ -57461,6 +57499,7 @@ class OrcamentoItemRow extends DataClass
     Value<String?> unidade = const Value.absent(),
     int? valorUnitario,
     Value<int?> custoUnitario = const Value.absent(),
+    Value<String?> composicaoId = const Value.absent(),
   }) => OrcamentoItemRow(
     id: id ?? this.id,
     criadoEm: criadoEm ?? this.criadoEm,
@@ -57487,6 +57526,7 @@ class OrcamentoItemRow extends DataClass
     custoUnitario: custoUnitario.present
         ? custoUnitario.value
         : this.custoUnitario,
+    composicaoId: composicaoId.present ? composicaoId.value : this.composicaoId,
   );
   OrcamentoItemRow copyWithCompanion(OrcamentoItensCompanion data) {
     return OrcamentoItemRow(
@@ -57529,6 +57569,9 @@ class OrcamentoItemRow extends DataClass
       custoUnitario: data.custoUnitario.present
           ? data.custoUnitario.value
           : this.custoUnitario,
+      composicaoId: data.composicaoId.present
+          ? data.composicaoId.value
+          : this.composicaoId,
     );
   }
 
@@ -57553,7 +57596,8 @@ class OrcamentoItemRow extends DataClass
           ..write('quantidade: $quantidade, ')
           ..write('unidade: $unidade, ')
           ..write('valorUnitario: $valorUnitario, ')
-          ..write('custoUnitario: $custoUnitario')
+          ..write('custoUnitario: $custoUnitario, ')
+          ..write('composicaoId: $composicaoId')
           ..write(')'))
         .toString();
   }
@@ -57579,6 +57623,7 @@ class OrcamentoItemRow extends DataClass
     unidade,
     valorUnitario,
     custoUnitario,
+    composicaoId,
   );
   @override
   bool operator ==(Object other) =>
@@ -57602,7 +57647,8 @@ class OrcamentoItemRow extends DataClass
           other.quantidade == this.quantidade &&
           other.unidade == this.unidade &&
           other.valorUnitario == this.valorUnitario &&
-          other.custoUnitario == this.custoUnitario);
+          other.custoUnitario == this.custoUnitario &&
+          other.composicaoId == this.composicaoId);
 }
 
 class OrcamentoItensCompanion extends UpdateCompanion<OrcamentoItemRow> {
@@ -57625,6 +57671,7 @@ class OrcamentoItensCompanion extends UpdateCompanion<OrcamentoItemRow> {
   final Value<String?> unidade;
   final Value<int> valorUnitario;
   final Value<int?> custoUnitario;
+  final Value<String?> composicaoId;
   final Value<int> rowid;
   const OrcamentoItensCompanion({
     this.id = const Value.absent(),
@@ -57646,6 +57693,7 @@ class OrcamentoItensCompanion extends UpdateCompanion<OrcamentoItemRow> {
     this.unidade = const Value.absent(),
     this.valorUnitario = const Value.absent(),
     this.custoUnitario = const Value.absent(),
+    this.composicaoId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   OrcamentoItensCompanion.insert({
@@ -57668,6 +57716,7 @@ class OrcamentoItensCompanion extends UpdateCompanion<OrcamentoItemRow> {
     this.unidade = const Value.absent(),
     required int valorUnitario,
     this.custoUnitario = const Value.absent(),
+    this.composicaoId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        criadoEm = Value(criadoEm),
@@ -57698,6 +57747,7 @@ class OrcamentoItensCompanion extends UpdateCompanion<OrcamentoItemRow> {
     Expression<String>? unidade,
     Expression<int>? valorUnitario,
     Expression<int>? custoUnitario,
+    Expression<String>? composicaoId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -57720,6 +57770,7 @@ class OrcamentoItensCompanion extends UpdateCompanion<OrcamentoItemRow> {
       if (unidade != null) 'unidade': unidade,
       if (valorUnitario != null) 'valor_unitario': valorUnitario,
       if (custoUnitario != null) 'custo_unitario': custoUnitario,
+      if (composicaoId != null) 'composicao_id': composicaoId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -57744,6 +57795,7 @@ class OrcamentoItensCompanion extends UpdateCompanion<OrcamentoItemRow> {
     Value<String?>? unidade,
     Value<int>? valorUnitario,
     Value<int?>? custoUnitario,
+    Value<String?>? composicaoId,
     Value<int>? rowid,
   }) {
     return OrcamentoItensCompanion(
@@ -57766,6 +57818,7 @@ class OrcamentoItensCompanion extends UpdateCompanion<OrcamentoItemRow> {
       unidade: unidade ?? this.unidade,
       valorUnitario: valorUnitario ?? this.valorUnitario,
       custoUnitario: custoUnitario ?? this.custoUnitario,
+      composicaoId: composicaoId ?? this.composicaoId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -57830,6 +57883,9 @@ class OrcamentoItensCompanion extends UpdateCompanion<OrcamentoItemRow> {
     if (custoUnitario.present) {
       map['custo_unitario'] = Variable<int>(custoUnitario.value);
     }
+    if (composicaoId.present) {
+      map['composicao_id'] = Variable<String>(composicaoId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -57858,6 +57914,7 @@ class OrcamentoItensCompanion extends UpdateCompanion<OrcamentoItemRow> {
           ..write('unidade: $unidade, ')
           ..write('valorUnitario: $valorUnitario, ')
           ..write('custoUnitario: $custoUnitario, ')
+          ..write('composicaoId: $composicaoId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -105126,6 +105183,7 @@ typedef $$OrcamentoItensTableCreateCompanionBuilder =
       Value<String?> unidade,
       required int valorUnitario,
       Value<int?> custoUnitario,
+      Value<String?> composicaoId,
       Value<int> rowid,
     });
 typedef $$OrcamentoItensTableUpdateCompanionBuilder =
@@ -105149,6 +105207,7 @@ typedef $$OrcamentoItensTableUpdateCompanionBuilder =
       Value<String?> unidade,
       Value<int> valorUnitario,
       Value<int?> custoUnitario,
+      Value<String?> composicaoId,
       Value<int> rowid,
     });
 
@@ -105287,6 +105346,11 @@ class $$OrcamentoItensTableFilterComposer
 
   ColumnFilters<int> get custoUnitario => $composableBuilder(
     column: $table.custoUnitario,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get composicaoId => $composableBuilder(
+    column: $table.composicaoId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -105431,6 +105495,11 @@ class $$OrcamentoItensTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get composicaoId => $composableBuilder(
+    column: $table.composicaoId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$OrcamentosTableOrderingComposer get orcamentoId {
     final $$OrcamentosTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -105556,6 +105625,11 @@ class $$OrcamentoItensTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get composicaoId => $composableBuilder(
+    column: $table.composicaoId,
+    builder: (column) => column,
+  );
+
   $$OrcamentosTableAnnotationComposer get orcamentoId {
     final $$OrcamentosTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -105650,6 +105724,7 @@ class $$OrcamentoItensTableTableManager
                 Value<String?> unidade = const Value.absent(),
                 Value<int> valorUnitario = const Value.absent(),
                 Value<int?> custoUnitario = const Value.absent(),
+                Value<String?> composicaoId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => OrcamentoItensCompanion(
                 id: id,
@@ -105671,6 +105746,7 @@ class $$OrcamentoItensTableTableManager
                 unidade: unidade,
                 valorUnitario: valorUnitario,
                 custoUnitario: custoUnitario,
+                composicaoId: composicaoId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -105694,6 +105770,7 @@ class $$OrcamentoItensTableTableManager
                 Value<String?> unidade = const Value.absent(),
                 required int valorUnitario,
                 Value<int?> custoUnitario = const Value.absent(),
+                Value<String?> composicaoId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => OrcamentoItensCompanion.insert(
                 id: id,
@@ -105715,6 +105792,7 @@ class $$OrcamentoItensTableTableManager
                 unidade: unidade,
                 valorUnitario: valorUnitario,
                 custoUnitario: custoUnitario,
+                composicaoId: composicaoId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

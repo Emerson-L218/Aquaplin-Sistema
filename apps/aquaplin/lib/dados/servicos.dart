@@ -284,6 +284,14 @@ final servicoFinanceiroProvider = Provider<ServicoFinanceiro>(
   ),
 );
 
+/// Composições de preço (planilha CPU dentro do Orçamento).
+final servicoPrecosProvider = Provider<ServicoPrecos>(
+  (ref) => ServicoPrecos(
+    ref.watch(bancoProvider),
+    dispositivoId: ref.watch(dispositivoIdProvider),
+  ),
+);
+
 final servicoOrcamentosProvider = Provider<ServicoOrcamentos>(
   (ref) => ServicoOrcamentos(
     ref.watch(bancoProvider),

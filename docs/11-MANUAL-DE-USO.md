@@ -151,6 +151,28 @@ Abra o cliente e use as abas:
   confirme: a OS entra na Agenda e a receita fica a receber no Financeiro.
   Se ele não quiser, **Cliente recusou** (anote o motivo). Para fazer um
   parecido, use **Duplicar**.
+- **Composições de preço e Custos da empresa** (abas dentro de Orçamentos,
+  vindas da planilha CPU): os campos **amarelos** são para você mudar; o
+  resto o programa calcula. Em *Custos da empresa*, aba **Parâmetros**,
+  ficam o salário mínimo e o ISS (todo janeiro aparece o lembrete de
+  atualizar), dias e horas de trabalho, ocupação, imprevistos, margem,
+  taxas e o carro. Ao lado da ocupação aparece a **ocupação real da
+  Agenda** (últimos 30 dias) e ao lado do combustível o **preço do último
+  abastecimento**: clique em *Usar* para copiar. Para o programa achar o
+  preço do litro, escreva os litros na despesa de combustível (ex.:
+  "Gasolina 30 L"). Nas abas **A** a **E** ficam os custos fixos (com a
+  **média dos últimos 12 meses do Financeiro** e o botão *Usar média*),
+  equipamentos, veículo, produtos (botão **Atualizar custos pelas compras**)
+  e materiais. Clique em **Salvar**: antes, o programa mostra **quanto muda
+  o preço** de cada composição. Em *Composições de preço*, abra uma, escolha
+  um cliente para simular (volume da piscina e visitas por mês vêm da
+  ficha, e aparece a mensalidade atual dele) e clique em **Inserir em
+  orçamento**; ou, no *Novo orçamento*, use **Inserir da composição de
+  preço**. O aviso vermelho do **teto do MEI** aparece quando a agenda cheia
+  passaria do limite. Ao aprovar um orçamento com visitas de manutenção, o
+  programa oferece **atualizar a mensalidade do cliente**; nesse caso, a
+  receita do orçamento lança só o que não é visita (as visitas entram pela
+  mensalidade).
 - **Estoque da AquaPlin e compras** (menu Produtos): para lançar uma
   compra de fornecedor, clique em **Importar nota (XML)** e escolha o
   arquivo .xml que o fornecedor manda por e-mail (ou use **Nova compra** e

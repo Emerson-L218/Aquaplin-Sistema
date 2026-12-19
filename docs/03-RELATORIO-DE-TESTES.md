@@ -352,3 +352,25 @@ celular começa vazio; a cópia antes da atualização lê o banco cifrado e
 continua cifrada. O APK só pode ser montado pelo GitHub (parado pela
 cobrança da conta): conferir no celular depois da atualização.
 
+
+## Composições de preço e Custos da empresa (versão 0.27.0)
+
+Testes novos: `packages/aquaplin_core/test/precos_test.dart` (12),
+1 teste novo em `orcamentos_test.dart` e
+`apps/aquaplin/test/precos_widget_test.dart` (3). Esquema 20
+(`orcamento_itens.composicao_id`).
+
+Testado: com os valores da planilha CPU o programa chega aos mesmos
+números (custo/hora R$ 31,68, hora técnica R$ 37,95, km R$ 0,7919,
+produtos R$ 1,3675/m³, visita R$ 87,04, mensal R$ 348,15, custos fixos
+R$ 4.106,05 e o aviso do teto do MEI com a agenda cheia em R$ 7.659,32);
+o modelo é salvo e lido igual; médias de 12 meses do Financeiro; preço
+do último abastecimento pelos litros escritos na despesa; ocupação real
+da Agenda; custos pelas últimas compras (g/mL e kg/L); visitas por mês
+pela frequência da ficha; mensalidade sugerida pelas visitas do
+orçamento; prévia de quanto muda cada preço; aprovar com valor de receita
+menor lança só o resto, e zero não lança. Na tela: abas, campo amarelo
+muda o resultado na hora, "Não salvo" e Desfazer, prévia ao salvar,
+inserir a composição num orçamento novo com valor e custo, e o aviso de
+atualizar a mensalidade ao aprovar.
+

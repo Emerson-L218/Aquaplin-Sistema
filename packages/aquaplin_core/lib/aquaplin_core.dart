@@ -40,6 +40,8 @@ export 'src/ids.dart';
 export 'src/modulos/registro_modulos.dart';
 export 'src/orcamentos/pdf_orcamento.dart';
 export 'src/orcamentos/servico_orcamentos.dart';
+export 'src/precos/modelo_precos.dart';
+export 'src/precos/servico_precos.dart';
 export 'src/piscinas/calculo_volume.dart';
 export 'src/piscinas/servico_piscinas.dart';
 export 'src/produtos/leitor_xlsx.dart';

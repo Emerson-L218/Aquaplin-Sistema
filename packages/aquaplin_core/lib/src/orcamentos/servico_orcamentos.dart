@@ -85,6 +85,7 @@ class ItemOrcamentoDados {
     this.produtoId,
     this.unidade,
     this.custoUnitario,
+    this.composicaoId,
   });
 
   final TipoItemOrcamento tipo;
@@ -99,6 +100,9 @@ class ItemOrcamentoDados {
   /// Custo previsto por unidade (centavos), só para a AquaPlin.
   final int? custoUnitario;
 
+  /// Composição de preço de onde o item veio (ou `null`).
+  final String? composicaoId;
+
   int get total => (quantidade * valorUnitario).round();
   int get custo => ((custoUnitario ?? 0) * quantidade).round();
 
@@ -110,6 +114,7 @@ class ItemOrcamentoDados {
     'unidade': unidade,
     'valorUnitario': valorUnitario,
     'custoUnitario': custoUnitario,
+    if (composicaoId != null) 'composicaoId': composicaoId,
   };
 
   factory ItemOrcamentoDados.deJson(Map<String, Object?> j) =>
@@ -121,6 +126,7 @@ class ItemOrcamentoDados {
         unidade: j['unidade'] as String?,
         valorUnitario: (j['valorUnitario'] as num? ?? 0).toInt(),
         custoUnitario: (j['custoUnitario'] as num?)?.toInt(),
+        composicaoId: j['composicaoId'] as String?,
       );
 
   factory ItemOrcamentoDados.daLinha(OrcamentoItemRow i) => ItemOrcamentoDados(
@@ -131,6 +137,7 @@ class ItemOrcamentoDados {
     unidade: i.unidade,
     valorUnitario: i.valorUnitario,
     custoUnitario: i.custoUnitario,
+    composicaoId: i.composicaoId,
   );
 }
 
@@ -241,6 +248,7 @@ class DadosAprovacao {
     this.primeiroVencimento,
     this.contaId,
     this.formaPagamentoId,
+    this.valorReceita,
   });
 
   /// Dia (e hora) marcado para fazer o serviço: a OS entra na Agenda.
@@ -259,6 +267,10 @@ class DadosAprovacao {
   final DateTime? primeiroVencimento;
   final String? contaId;
   final String? formaPagamentoId;
+
+  /// Valor da receita em centavos, quando não é o total (ex.: as visitas
+  /// mensais passam a entrar pela mensalidade). Zero = não lança receita.
+  final int? valorReceita;
 }
 
 /// Previsto × realizado de uma OS que veio de orçamento.
@@ -578,7 +590,8 @@ class ServicoOrcamentos {
           ],
         ),
       )).servicoId;
-      if (a.gerarReceita) {
+      final valorReceita = a.valorReceita ?? d.total;
+      if (a.gerarReceita && valorReceita > 0) {
         await ServicoFinanceiro(
           _db,
           relogio: _agora,
@@ -595,7 +608,7 @@ class ServicoOrcamentos {
                   TipoLancamento.receita,
                   'Orçamentos aprovados',
                 ),
-            valorTotal: d.total,
+            valorTotal: valorReceita,
             dataOperacao: soData(_agora()),
             competencia: a.dataServico,
             clienteId: o.clienteId,
@@ -924,6 +937,7 @@ class ServicoOrcamentos {
               unidade: Value(textoOuNulo(i.unidade)),
               valorUnitario: i.valorUnitario,
               custoUnitario: Value(i.custoUnitario),
+              composicaoId: Value(i.composicaoId),
             ),
           );
     }
