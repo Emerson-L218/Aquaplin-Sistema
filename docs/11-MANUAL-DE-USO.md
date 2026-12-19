@@ -208,6 +208,16 @@ produto e o período do comparativo.
    está bom (verde), atenção (amarelo) ou fora (vermelho). Ao salvar, se
    algo precisar de correção, aparece o produto e a quantidade sugeridos:
    toque em **Aplicar** e confira antes de gravar.
+   **Tarefas feitas**: no registro do serviço, toque em cada tarefa que fez
+   (ou *Marcar todas*). A lista de cada tipo de serviço é mudada no PC, no
+   lápis ao lado de *Tarefas feitas*.
+   **Equipamentos**: no quadro *Equipamentos* da ficha, toque no equipamento
+   para ver dados, fotos e histórico; **Registrar manutenção** e depois
+   fotografe a peça ou o conserto (opcional).
+   **Produto acabando**: se aparecer o aviso laranja no quadro *Produtos na
+   casa do cliente*, toque no sino ao lado do produto e escreva um recado
+   (opcional). O escritório vê o aviso no **sino** do PC depois da
+   sincronização e marca *Resolvido* quando repor.
 6. **Minhas despesas** (botão na tela inicial) › **Nova despesa**: toque em
    *Fotografar o cupom* — o app lê o valor sozinho; confira. Escreva o que
    comprou, escolha a categoria; a OS de hoje já vem marcada (troque para

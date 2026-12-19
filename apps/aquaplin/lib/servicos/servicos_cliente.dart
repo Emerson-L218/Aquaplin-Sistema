@@ -320,6 +320,7 @@ class EtiquetaSituacaoServico extends StatelessWidget {
     };
     return Align(
       alignment: Alignment.centerLeft,
+      widthFactor: 1,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         decoration: BoxDecoration(
@@ -449,6 +450,15 @@ class _DialogoServicoDetalheState extends ConsumerState<DialogoServicoDetalhe> {
                     if (s.servico.descricao case final d?) ...[
                       const _Rotulo('Descrição'),
                       Text(d),
+                      const SizedBox(height: 8),
+                    ],
+                    if (listaTarefas(s.servico.tarefas) case final t
+                        when t.isNotEmpty) ...[
+                      const _Rotulo('Tarefas feitas'),
+                      Text(
+                        t.join(' · '),
+                        key: const ValueKey('servico.tarefasFeitas'),
+                      ),
                       const SizedBox(height: 8),
                     ],
                     const _Rotulo('Equipamentos envolvidos'),
@@ -675,6 +685,9 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
   TipoManutencao? _tipoManutencao;
   final _equipamentoIds = <String>{};
 
+  /// Tarefas do tipo marcadas como feitas (T2, ideia D).
+  final _tarefas = <String>{};
+
   /// Último serviço do cliente (para "Repetir último serviço").
   ServicoDetalhe? _ultimo;
 
@@ -703,6 +716,7 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
       _tecnicoId = s.tecnicoId;
       _situacao = e.situacao;
       _equipamentoIds.addAll(e.equipamentos.map((q) => q.id));
+      _tarefas.addAll(listaTarefas(s.tarefas));
       for (final m in e.materiais) {
         _materiais.add(_LinhaMaterial(m.descricao, m.quantidade ?? ''));
       }
@@ -801,6 +815,9 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
       if (_tipos.any((t) => t.id == s.tipoId)) _tipoId = s.tipoId;
       if (_piscinas.any((p) => p.id == s.piscinaId)) _piscinaId = s.piscinaId;
       _descricao.text = s.descricao ?? '';
+      _tarefas
+        ..clear()
+        ..addAll(listaTarefas(s.tarefas));
       _equipamentoIds
         ..clear()
         ..addAll([
@@ -831,6 +848,101 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
       }
       _versaoForm++;
     });
+  }
+
+  List<String> get _tarefasDoTipo =>
+      listaTarefas(_tipos.where((t) => t.id == _tipoId).firstOrNull?.tarefas);
+
+  /// Edita a lista de tarefas do tipo escolhido (no escritório).
+  Future<void> _editarTarefas() async {
+    final tipo = _tipos.where((t) => t.id == _tipoId).firstOrNull;
+    if (tipo == null) return;
+    final texto = await showDialog<String>(
+      context: context,
+      builder: (_) =>
+          _DialogoTarefas(tipo: tipo.nome, texto: _tarefasDoTipo.join('\n')),
+    );
+    if (texto == null) return;
+    try {
+      await _servico.definirTarefas(_executor, tipo.id, texto.split('\n'));
+      final tipos = await _servico.tipos(_executor);
+      setState(() => _tipos = tipos);
+    } on ErroRegra catch (e) {
+      setState(() => _problemas = [e.mensagem]);
+    }
+  }
+
+  Widget _secaoTarefas() {
+    final lista = _tarefasDoTipo;
+    final noPc = !ref.watch(modoCelularProvider);
+    if (_tipoId == null || (lista.isEmpty && !noPc)) {
+      return const SizedBox.shrink();
+    }
+    if (lista.isEmpty) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          key: const ValueKey('servico.criarTarefas'),
+          onPressed: _editarTarefas,
+          icon: const Icon(Icons.checklist, size: 18),
+          label: const Text('Criar lista de tarefas para este tipo'),
+        ),
+      );
+    }
+    final todas = lista.every(_tarefas.contains);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _Rotulo(
+                'Tarefas feitas (${lista.where(_tarefas.contains).length} '
+                'de ${lista.length})',
+              ),
+            ),
+            TextButton(
+              key: const ValueKey('servico.todasTarefas'),
+              onPressed: () => setState(() {
+                if (todas) {
+                  _tarefas.removeAll(lista);
+                } else {
+                  _tarefas.addAll(lista);
+                }
+              }),
+              child: Text(todas ? 'Desmarcar todas' : 'Marcar todas'),
+            ),
+            if (noPc)
+              IconButton(
+                key: const ValueKey('servico.editarTarefas'),
+                tooltip: 'Mudar a lista de tarefas deste tipo',
+                onPressed: _editarTarefas,
+                icon: const Icon(Icons.edit_note, size: 20),
+              ),
+          ],
+        ),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final t in lista)
+              FilterChip(
+                key: ValueKey('servico.tarefa.$t'),
+                label: Text(t),
+                selected: _tarefas.contains(t),
+                onSelected: (v) => setState(() {
+                  if (v) {
+                    _tarefas.add(t);
+                  } else {
+                    _tarefas.remove(t);
+                  }
+                }),
+              ),
+          ],
+        ),
+      ],
+    );
   }
 
   Future<void> _novoTipo() async {
@@ -944,6 +1056,13 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
             MaterialServico(m.descricao.text, m.quantidade.text),
       ],
       tipoManutencao: _equipamentoIds.isEmpty ? null : _tipoManutencao,
+      tarefas: [
+        for (final t in _tarefasDoTipo)
+          if (_tarefas.contains(t)) t,
+        // Marcadas antes e que saíram da lista do tipo continuam.
+        for (final t in _tarefas)
+          if (!_tarefasDoTipo.contains(t)) t,
+      ],
     );
     problemas.addAll(dados.problemas().toSet());
     setState(() => _problemas = problemas);
@@ -1066,7 +1185,10 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
                                   child: Text(t.nome),
                                 ),
                             ],
-                            onChanged: (v) => setState(() => _tipoId = v),
+                            onChanged: (v) => setState(() {
+                              _tipoId = v;
+                              _tarefas.clear();
+                            }),
                           ),
                         ),
                         // No celular não se criam tipos (só no escritório).
@@ -1167,6 +1289,7 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
                         labelText: 'Descrição do que foi feito',
                       ),
                     ),
+                    _secaoTarefas(),
                     const SizedBox(height: 12),
                     const _Rotulo('Equipamentos envolvidos'),
                     if (_equipamentos.isEmpty)
@@ -1392,4 +1515,70 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
       ],
     );
   }
+}
+
+/// Lista de tarefas de um tipo de serviço, uma por linha.
+class _DialogoTarefas extends StatefulWidget {
+  const _DialogoTarefas({required this.tipo, required this.texto});
+
+  final String tipo;
+  final String texto;
+
+  @override
+  State<_DialogoTarefas> createState() => _DialogoTarefasState();
+}
+
+class _DialogoTarefasState extends State<_DialogoTarefas> {
+  late final _texto = TextEditingController(text: widget.texto);
+
+  @override
+  void dispose() {
+    _texto.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text('Tarefas de "${widget.tipo}"'),
+    content: SizedBox(
+      width: 460,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Uma tarefa por linha. Ao registrar este tipo de serviço, o '
+            'técnico marca as que fez com um toque (no PC e no celular, '
+            'depois de sincronizar).',
+            style: TextStyle(
+              fontSize: 12,
+              color: CoresAquaplin.textoSecundario,
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            key: const ValueKey('tarefas.texto'),
+            controller: _texto,
+            autofocus: true,
+            minLines: 6,
+            maxLines: 12,
+            decoration: const InputDecoration(
+              hintText: 'Aspirar o fundo\nEscovar paredes e bordas',
+            ),
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Cancelar'),
+      ),
+      FilledButton(
+        key: const ValueKey('tarefas.salvar'),
+        onPressed: () => Navigator.of(context).pop(_texto.text),
+        child: const Text('Salvar'),
+      ),
+    ],
+  );
 }

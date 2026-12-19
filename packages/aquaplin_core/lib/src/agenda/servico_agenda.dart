@@ -519,6 +519,7 @@ class ServicoAgenda {
           equipamentoIds: dados.equipamentoIds,
           materiais: dados.materiais,
           tipoManutencao: dados.tipoManutencao,
+          tarefas: dados.tarefas,
         ),
         aplicacoes,
       );

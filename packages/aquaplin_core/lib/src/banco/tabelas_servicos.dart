@@ -19,6 +19,10 @@ class TiposServico extends Table with ColunasPadrao {
   /// Nome normalizado (sem acentos, minúsculas): evita duplicados.
   TextColumn get chave => text().unique()();
   BoolColumn get padrao => boolean().withDefault(const Constant(false))();
+
+  /// Lista de tarefas do tipo (T2), uma por linha (ex.: Aspirar, Escovar).
+  /// O técnico marca as feitas com um toque.
+  TextColumn get tarefas => text().nullable()();
 }
 
 /// Serviço realizado (ou previsto) em um cliente. Base futura das Ordens de
@@ -54,6 +58,23 @@ class Servicos extends Table with ColunasPadrao {
   /// Agenda (F4): visita de rotina gerada pelos dias de atendimento
   /// (`ROTINA:<cliente>:<aaaa-mm-dd>`). Única: gerar de novo não duplica.
   TextColumn get chaveAgenda => text().nullable().unique()();
+
+  /// Tarefas marcadas como feitas (T2), uma por linha.
+  TextColumn get tarefas => text().nullable()();
+}
+
+/// Aviso do técnico ao escritório: produto acabando na casa do cliente (T2).
+@DataClassName('AvisoReposicaoRow')
+@TableIndex(name: 'idx_avisos_reposicao_cliente', columns: {#clienteId})
+class AvisosReposicao extends Table with ColunasPadrao {
+  TextColumn get clienteId => text().references(Clientes, #id)();
+  TextColumn get produtoId => text().references(Produtos, #id)();
+
+  /// Saldo no celular quando o técnico avisou.
+  RealColumn get saldo => real()();
+  TextColumn get observacoes => text().nullable()();
+  DateTimeColumn get resolvidoEm => dateTime().nullable()();
+  TextColumn get resolvidoPor => text().nullable()();
 }
 
 /// Equipamentos envolvidos em um serviço.

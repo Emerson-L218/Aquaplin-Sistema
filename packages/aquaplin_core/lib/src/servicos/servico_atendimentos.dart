@@ -41,6 +41,7 @@ class DadosServico {
     this.equipamentoIds = const [],
     this.materiais = const [],
     this.tipoManutencao,
+    this.tarefas = const [],
   });
 
   final String tipoId;
@@ -57,6 +58,9 @@ class DadosServico {
   /// Se informado, registra também uma manutenção deste tipo em cada
   /// equipamento envolvido (fica no histórico próprio do equipamento).
   final TipoManutencao? tipoManutencao;
+
+  /// Tarefas do tipo marcadas como feitas (T2).
+  final List<String> tarefas;
 
   List<String> problemas() => [
     if (tipoManutencao != null && equipamentoIds.isEmpty)
@@ -119,6 +123,23 @@ class ServicoDetalhe {
   String get id => servico.id;
   NaturezaServico get natureza => NaturezaServico.doCodigo(servico.natureza);
   SituacaoServico get situacao => SituacaoServico.doCodigo(servico.situacao);
+}
+
+/// Tarefas guardadas no banco (uma por linha) → lista.
+List<String> listaTarefas(String? texto) {
+  final vistas = <String>{};
+  return [
+    for (final l in (texto ?? '').split('\n'))
+      if (l.trim().replaceAll(RegExp(r'\s+'), ' ') case final t
+          when t.isNotEmpty && vistas.add(t.toLowerCase()))
+        t,
+  ];
+}
+
+/// Lista de tarefas → texto (uma por linha); vazia → `null`.
+String? textoTarefas(List<String> tarefas) {
+  final l = listaTarefas(tarefas.join('\n'));
+  return l.isEmpty ? null : l.join('\n');
 }
 
 class ResultadoServico {
@@ -209,6 +230,46 @@ class ServicoAtendimentos {
   }
 
   /// Cria um tipo de serviço (ex.: "Aspiração"). Não aceita repetido.
+  /// Define a lista de tarefas de um tipo de serviço (uma por item;
+  /// vazias e repetidas são ignoradas). Lista vazia apaga.
+  Future<void> definirTarefas(
+    String executorId,
+    String tipoId,
+    List<String> tarefas,
+  ) async {
+    await _permissoes.exigir(executorId, P.servicosRegistrar);
+    final limpas = listaTarefas(textoTarefas(tarefas));
+    if (limpas.any((t) => t.length > 80)) {
+      throw ErroRegra('Use até 80 letras em cada tarefa.');
+    }
+    await _db.transaction(() async {
+      final t = await (_db.select(
+        _db.tiposServico,
+      )..where((x) => x.id.equals(tipoId))).getSingleOrNull();
+      if (t == null) throw ErroRegra('Tipo de serviço não encontrado.');
+      final novo = limpas.isEmpty ? '' : limpas.join('\n');
+      if ((t.tarefas ?? '') == novo) return;
+      await (_db.update(
+        _db.tiposServico,
+      )..where((x) => x.id.equals(tipoId))).write(
+        TiposServicoCompanion(
+          tarefas: Value(novo),
+          atualizadoEm: Value(_agora()),
+          atualizadoPor: Value(executorId),
+          versao: Value(t.versao + 1),
+        ),
+      );
+      await _auditoria.registrarAlteracoes(
+        tabela: 'tipos_servico',
+        registroId: tipoId,
+        antes: {'tarefas': t.tarefas},
+        depois: {'tarefas': novo},
+        usuarioId: executorId,
+        dispositivoId: dispositivoId,
+      );
+    });
+  }
+
   Future<String> criarTipo(String executorId, String nome) async {
     await _permissoes.exigir(executorId, P.servicosRegistrar);
     final limpo = nome.trim().replaceAll(RegExp(r'\s+'), ' ');
@@ -789,6 +850,7 @@ class ServicoAtendimentos {
     piscinaId: Value(d.piscinaId),
     tecnicoId: Value(d.tecnicoId),
     observacoes: Value(textoOuNulo(d.observacoes)),
+    tarefas: Value(textoTarefas(d.tarefas)),
   );
 
   Map<String, Object?> _resumo(ServicoDetalhe s) => {
@@ -800,6 +862,7 @@ class ServicoAtendimentos {
     'piscina': s.piscinaNome,
     'responsavel': s.tecnicoNome,
     'observacoes': s.servico.observacoes,
+    'tarefas': s.servico.tarefas?.replaceAll('\n', ', '),
     'equipamentos': s.equipamentos.map((e) => e.identificacao).join(', '),
     'materiais': s.materiais
         .map(

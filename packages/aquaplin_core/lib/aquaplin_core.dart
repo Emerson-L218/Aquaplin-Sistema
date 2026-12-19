@@ -42,6 +42,7 @@ export 'src/orcamentos/servico_orcamentos.dart';
 export 'src/piscinas/calculo_volume.dart';
 export 'src/piscinas/servico_piscinas.dart';
 export 'src/produtos/leitor_xlsx.dart';
+export 'src/estoque/avisos_reposicao.dart';
 export 'src/estoque/servico_estoque.dart';
 export 'src/produtos/servico_produtos.dart';
 export 'src/servicos/servico_anexos.dart';

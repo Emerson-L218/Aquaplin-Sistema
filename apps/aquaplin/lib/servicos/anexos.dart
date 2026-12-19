@@ -426,10 +426,12 @@ Future<String?> pedirTexto(
   required String chaveCampo,
   required String chaveOk,
   required String acao,
+  String? mensagem,
 }) => showDialog<String>(
   context: context,
   builder: (_) => _DialogoTexto(
     titulo: titulo,
+    mensagem: mensagem,
     rotulo: rotulo,
     dica: dica,
     chaveCampo: chaveCampo,
@@ -441,6 +443,7 @@ Future<String?> pedirTexto(
 class _DialogoTexto extends StatefulWidget {
   const _DialogoTexto({
     required this.titulo,
+    this.mensagem,
     required this.rotulo,
     required this.dica,
     required this.chaveCampo,
@@ -449,6 +452,7 @@ class _DialogoTexto extends StatefulWidget {
   });
 
   final String titulo;
+  final String? mensagem;
   final String rotulo;
   final String? dica;
   final String chaveCampo;
@@ -474,15 +478,25 @@ class _DialogoTextoState extends State<_DialogoTexto> {
       title: Text(widget.titulo),
       content: SizedBox(
         width: 420,
-        child: TextField(
-          key: ValueKey(widget.chaveCampo),
-          controller: _c,
-          autofocus: true,
-          decoration: InputDecoration(
-            labelText: widget.rotulo,
-            hintText: widget.dica,
-          ),
-          onSubmitted: (v) => Navigator.of(context).pop(v),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.mensagem case final m?) ...[
+              Text(m),
+              const SizedBox(height: 12),
+            ],
+            TextField(
+              key: ValueKey(widget.chaveCampo),
+              controller: _c,
+              autofocus: true,
+              decoration: InputDecoration(
+                labelText: widget.rotulo,
+                hintText: widget.dica,
+              ),
+              onSubmitted: (v) => Navigator.of(context).pop(v),
+            ),
+          ],
         ),
       ),
       actions: [
