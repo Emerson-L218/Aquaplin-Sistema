@@ -250,6 +250,24 @@ void main() {
     expect(await db.lancamentos.count().getSingle(), 0);
   });
 
+  test('aprovar com valorReceita: lança só o resto; zero não lança', () async {
+    final id = await orc.criar(gestor, troca());
+    await orc.aprovar(
+      gestor,
+      id,
+      DadosAprovacao(dataServico: DateTime(2026, 12, 16, 9), valorReceita: 5000),
+    );
+    final l = await db.select(db.lancamentos).getSingle();
+    expect(l.valorTotal, 5000);
+    final id2 = await orc.criar(gestor, troca());
+    await orc.aprovar(
+      gestor,
+      id2,
+      DadosAprovacao(dataServico: DateTime(2026, 12, 17, 9), valorReceita: 0),
+    );
+    expect(await db.lancamentos.count().getSingle(), 1);
+  });
+
   test('cancelar guarda o motivo; orçamentos não vão ao celular', () async {
     final id = await orc.criar(gestor, troca());
     await orc.cancelar(gestor, id, 'Feito em duplicidade');

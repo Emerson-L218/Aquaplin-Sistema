@@ -503,6 +503,10 @@ class OrcamentoItens extends Table with ColunasPadrao {
 
   /// Custo previsto por unidade (centavos; não aparece no PDF).
   IntColumn get custoUnitario => integer().nullable()();
+
+  /// Composição de preço de onde o item veio (Composições, esquema 20).
+  /// Serve para oferecer atualizar a mensalidade na aprovação.
+  TextColumn get composicaoId => text().nullable()();
 }
 
 /// Modelo pronto de orçamento (agilidade da F7): título, itens e textos

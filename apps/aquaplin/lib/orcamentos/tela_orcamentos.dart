@@ -14,6 +14,7 @@ import '../tema.dart';
 import '../ui/contato.dart';
 import '../ui/formatos.dart';
 import '../ui/painel.dart';
+import 'tela_composicoes.dart';
 
 /// Salva o PDF (janela "Salvar como") e o abre. Devolve onde ficou, ou
 /// `null` se cancelou. Os testes substituem.
@@ -120,7 +121,10 @@ Future<Uint8List> pdfDoOrcamento(WidgetRef ref, OrcamentoDetalhe d) async {
 
 /// Orçamentos: lista, novo, detalhe (PDF, aprovar, recusar, duplicar).
 class TelaOrcamentos extends ConsumerStatefulWidget {
-  const TelaOrcamentos({super.key});
+  const TelaOrcamentos({super.key, this.abas});
+
+  /// Abas da página (Orçamentos, Composições, Custos), acima da lista.
+  final Widget? abas;
 
   @override
   ConsumerState<TelaOrcamentos> createState() => _TelaOrcamentosState();
@@ -239,6 +243,10 @@ class _TelaOrcamentosState extends ConsumerState<TelaOrcamentos> {
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (widget.abas != null) ...[
+                    widget.abas!,
+                    const SizedBox(height: 10),
+                  ],
                   Wrap(
                     spacing: 8,
                     runSpacing: 6,
@@ -794,7 +802,19 @@ class _Celula extends StatelessWidget {
   );
 }
 
-const _unidadesItem = ['un', 'h', 'm', 'm²', 'm³', 'kg', 'g', 'L', 'mL'];
+const _unidadesItem = [
+  'un',
+  'visita',
+  'serviço',
+  'h',
+  'm',
+  'm²',
+  'm³',
+  'kg',
+  'g',
+  'L',
+  'mL',
+];
 
 class _ItemTela {
   _ItemTela({
@@ -804,6 +824,7 @@ class _ItemTela {
     this.unidade,
     String valor = '',
     String custo = '',
+    this.composicaoId,
   }) : descricao = TextEditingController(text: descricao),
        qtd = TextEditingController(text: quantidade),
        valor = TextEditingController(text: valor),
@@ -816,8 +837,26 @@ class _ItemTela {
   final TextEditingController custo;
   String? unidade;
 
+  /// Composição de preço de onde veio (ou `null`).
+  String? composicaoId;
+
+  bool get vazio => descricao.text.trim().isEmpty && valor.text.trim().isEmpty;
+
   int get total =>
       ((lerDecimal(qtd.text) ?? 0) * (lerReais(valor.text) ?? 0)).round();
+
+  int get custoTotal =>
+      ((lerDecimal(qtd.text) ?? 0) * (lerReais(custo.text) ?? 0)).round();
+
+  static _ItemTela de(ItemOrcamentoDados i) => _ItemTela(
+    tipo: i.tipo,
+    descricao: i.descricao,
+    quantidade: formatarQuantidade(i.quantidade),
+    unidade: i.unidade,
+    valor: formatarCentavos(i.valorUnitario),
+    custo: i.custoUnitario == null ? '' : formatarCentavos(i.custoUnitario!),
+    composicaoId: i.composicaoId,
+  );
 
   void dispose() {
     descricao.dispose();
@@ -829,9 +868,20 @@ class _ItemTela {
 
 /// Novo orçamento ou edição (antes da decisão).
 class DialogoEditarOrcamento extends ConsumerStatefulWidget {
-  const DialogoEditarOrcamento({super.key, this.atual});
+  const DialogoEditarOrcamento({
+    super.key,
+    this.atual,
+    this.itensIniciais = const [],
+    this.clienteInicial,
+    this.tituloInicial,
+  });
 
   final OrcamentoDetalhe? atual;
+
+  /// Orçamento novo já com itens (ex.: vindos de uma composição).
+  final List<ItemOrcamentoDados> itensIniciais;
+  final Escolha? clienteInicial;
+  final String? tituloInicial;
 
   @override
   ConsumerState<DialogoEditarOrcamento> createState() =>
@@ -871,7 +921,14 @@ class _DialogoEditarOrcamentoState
     super.initState();
     final a = widget.atual;
     if (a == null) {
-      _itens.add(_ItemTela());
+      if (widget.itensIniciais.isEmpty) {
+        _itens.add(_ItemTela());
+      } else {
+        _itens.addAll(widget.itensIniciais.map(_ItemTela.de));
+      }
+      _cliente = widget.clienteInicial;
+      if (_cliente != null) _carregarPiscinas(_cliente!.id);
+      _titulo.text = widget.tituloInicial ?? '';
       _carregarPadroes();
       return;
     }
@@ -898,6 +955,7 @@ class _DialogoEditarOrcamentoState
           custo: i.custoUnitario == null
               ? ''
               : formatarCentavos(i.custoUnitario!),
+          composicaoId: i.composicaoId,
         ),
       );
     }
@@ -950,19 +1008,7 @@ class _DialogoEditarOrcamentoState
       }
       _itens
         ..clear()
-        ..addAll([
-          for (final i in m.itens)
-            _ItemTela(
-              tipo: i.tipo,
-              descricao: i.descricao,
-              quantidade: formatarQuantidade(i.quantidade),
-              unidade: i.unidade,
-              valor: formatarCentavos(i.valorUnitario),
-              custo: i.custoUnitario == null
-                  ? ''
-                  : formatarCentavos(i.custoUnitario!),
-            ),
-        ]);
+        ..addAll(m.itens.map(_ItemTela.de));
       if (_itens.isEmpty) _itens.add(_ItemTela());
       _geracao++;
     });
@@ -988,6 +1034,33 @@ class _DialogoEditarOrcamentoState
   }
 
   int get _subtotal => _itens.fold(0, (s, i) => s + i.total);
+  int get _custo => _itens.fold(0, (s, i) => s + i.custoTotal);
+
+  /// "Inserir da composição de preço": a visita sai ajustada para a
+  /// piscina do cliente escolhido.
+  Future<void> _inserirComposicao() async {
+    final item = await showDialog<ItemOrcamentoDados>(
+      context: context,
+      builder: (_) => DialogoInserirComposicao(
+        clienteId: _cliente?.id,
+        piscinaId: _piscinaId,
+      ),
+    );
+    if (item == null || !mounted) return;
+    setState(() {
+      if (_itens.length == 1 && _itens.single.vazio) {
+        _itens.single.dispose();
+        _itens.clear();
+      }
+      _itens.add(_ItemTela.de(item));
+      if (_titulo.text.trim().isEmpty) {
+        _titulo.text = item.unidade == 'visita'
+            ? 'Manutenção e limpeza de piscina'
+            : item.descricao;
+      }
+      _geracao++;
+    });
+  }
 
   Future<void> _salvar() async {
     if (!_form.currentState!.validate()) return;
@@ -1015,6 +1088,7 @@ class _DialogoEditarOrcamentoState
             unidade: i.unidade,
             valorUnitario: lerReais(i.valor.text) ?? 0,
             custoUnitario: lerReais(i.custo.text),
+            composicaoId: i.composicaoId,
           ),
       ],
     );
@@ -1174,14 +1248,22 @@ class _DialogoEditarOrcamentoState
                     key: ValueKey('orc.linha.$_geracao.$n'),
                     child: _linha(n, item),
                   ),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    key: const ValueKey('orc.maisItem'),
-                    onPressed: () => setState(() => _itens.add(_ItemTela())),
-                    icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Mais um item'),
-                  ),
+                Row(
+                  children: [
+                    TextButton.icon(
+                      key: const ValueKey('orc.maisItem'),
+                      onPressed: () => setState(() => _itens.add(_ItemTela())),
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Mais um item'),
+                    ),
+                    const SizedBox(width: 12),
+                    FilledButton.tonalIcon(
+                      key: const ValueKey('orc.inserirComposicao'),
+                      onPressed: _inserirComposicao,
+                      icon: const Icon(Icons.calculate_outlined, size: 18),
+                      label: const Text('Inserir da composição de preço'),
+                    ),
+                  ],
                 ),
                 Row(
                   children: [
@@ -1193,6 +1275,27 @@ class _DialogoEditarOrcamentoState
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
+                    if (_custo > 0)
+                      Builder(
+                        builder: (context) {
+                          final total = _subtotal - desconto;
+                          final lucro = total - _custo;
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 12),
+                            child: Text(
+                              'Lucro previsto: ${formatarDinheiro(lucro)}'
+                              '${total > 0 ? ' (${formatarNumero(lucro * 100 / total, casas: 1)}%)' : ''}',
+                              key: const ValueKey('orc.lucroPrevisto'),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: lucro >= 0
+                                    ? CoresAquaplin.sucesso
+                                    : CoresAquaplin.erro,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
                     SizedBox(
                       width: 180,
                       child: TextFormField(
@@ -1318,7 +1421,7 @@ class _DialogoEditarOrcamentoState
           ),
           const SizedBox(width: 8),
           SizedBox(
-            width: 80,
+            width: 66,
             child: TextFormField(
               key: ValueKey('orc.qtd.$n'),
               controller: item.qtd,
@@ -1332,7 +1435,7 @@ class _DialogoEditarOrcamentoState
           ),
           const SizedBox(width: 8),
           SizedBox(
-            width: 80,
+            width: 104,
             child: DropdownButtonFormField<String?>(
               isExpanded: true,
               initialValue: item.unidade,
@@ -1374,6 +1477,7 @@ class _DialogoEditarOrcamentoState
                 labelText: 'Custo unit.',
                 prefixText: 'R\$ ',
               ),
+              onChanged: (_) => setState(() {}),
               validator: (v) => validarReais(v, obrigatorio: false),
             ),
           ),
@@ -1381,9 +1485,23 @@ class _DialogoEditarOrcamentoState
             width: 100,
             child: Padding(
               padding: const EdgeInsets.only(top: 14, left: 6),
-              child: Text(
-                formatarDinheiro(item.total),
-                textAlign: TextAlign.right,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    formatarDinheiro(item.total),
+                    textAlign: TextAlign.right,
+                  ),
+                  if (item.composicaoId != null)
+                    const Text(
+                      'da composição',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: CoresAquaplin.medio,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                ],
               ),
             ),
           ),
@@ -1431,12 +1549,48 @@ class _DialogoAprovarOrcamentoState
   bool _receita = true;
   bool _salvando = false;
 
+  /// Ideia (e): mensalidade que sai das visitas de manutenção do
+  /// orçamento e a atual do cliente.
+  double? _mensalidadeNova;
+  double? _mensalidadeAtual;
+  bool _atualizarMensalidade = true;
+
   String get _u => ref.read(sessaoProvider)!.usuarioId;
+
+  /// Com a mensalidade atualizada, as visitas mensais entram por ela:
+  /// a receita do orçamento fica só com o resto (sem cobrar 2 vezes).
+  int? get _valorReceita {
+    final nova = _mensalidadeNova;
+    if (nova == null || !_atualizarMensalidade) return null;
+    final resto = widget.detalhe.total - (nova * 100).round();
+    return resto < 0 ? 0 : resto;
+  }
 
   @override
   void initState() {
     super.initState();
     _preparar();
+    _prepararMensalidade();
+  }
+
+  Future<void> _prepararMensalidade() async {
+    try {
+      final m = await ref.read(servicoPrecosProvider).carregar(_u);
+      final nova = ServicoPrecos.mensalidadeDoOrcamento(widget.detalhe, m);
+      if (nova == null) return;
+      final s = await ref
+          .read(servicoClientesProvider)
+          .mensalidade(_u, widget.detalhe.cliente.id);
+      final atual = s.atual?.valor;
+      if (!mounted) return;
+      if (atual != null && (atual - nova).abs() < 0.01) return;
+      setState(() {
+        _mensalidadeNova = nova;
+        _mensalidadeAtual = atual;
+      });
+    } on Object {
+      // Sem permissão ou sem composição: não oferece.
+    }
   }
 
   Future<void> _preparar() async {
@@ -1492,12 +1646,26 @@ class _DialogoAprovarOrcamentoState
               gerarReceita: _receita,
               parcelas: int.tryParse(_parcelas.text) ?? 1,
               primeiroVencimento: lerData(_vencimento.text),
+              valorReceita: _valorReceita,
             ),
           );
+      final nova = _mensalidadeNova;
+      if (nova != null && _atualizarMensalidade) {
+        await ref
+            .read(servicoClientesProvider)
+            .reajustarMensalidade(
+              _u,
+              widget.detalhe.cliente.id,
+              valor: nova,
+              vigenteDesde: dia,
+              motivo: 'Orçamento ${widget.detalhe.numero} aprovado',
+            );
+      }
       if (mounted) {
         mostrarAviso(
           context,
-          'Aprovado: a OS foi agendada${_receita ? ' e a receita lançada' : ''}.',
+          'Aprovado: a OS foi agendada'
+          '${_receita && (_valorReceita ?? 1) > 0 ? ' e a receita lançada' : ''}.',
         );
         Navigator.pop(context, true);
       }
@@ -1589,8 +1757,37 @@ class _DialogoAprovarOrcamentoState
                 value: _receita,
                 onChanged: (v) => setState(() => _receita = v ?? true),
                 title: const Text('Lançar a receita a receber no Financeiro'),
+                subtitle: _valorReceita == null
+                    ? null
+                    : Text(
+                        _valorReceita! == 0
+                            ? 'Nada a lançar agora: as visitas entram pela '
+                                  'mensalidade.'
+                            : 'Só ${formatarDinheiro(_valorReceita!)}: as '
+                                  'visitas mensais entram pela mensalidade.',
+                      ),
               ),
-              if (_receita)
+              if (_mensalidadeNova != null)
+                CheckboxListTile(
+                  key: const ValueKey('aprovar.mensalidade'),
+                  contentPadding: EdgeInsets.zero,
+                  value: _atualizarMensalidade,
+                  onChanged: (v) =>
+                      setState(() => _atualizarMensalidade = v ?? false),
+                  title: Text(
+                    _mensalidadeAtual == null
+                        ? 'Cadastrar a mensalidade do cliente: '
+                              '${formatarReais(_mensalidadeNova!)}'
+                        : 'Atualizar a mensalidade do cliente de '
+                              '${formatarReais(_mensalidadeAtual!)} para '
+                              '${formatarReais(_mensalidadeNova!)}',
+                  ),
+                  subtitle: const Text(
+                    'Pelas visitas de manutenção do orçamento, a partir do '
+                    'dia do serviço. O valor anterior fica no histórico.',
+                  ),
+                ),
+              if (_receita && (_valorReceita ?? 1) > 0)
                 Row(
                   children: [
                     SizedBox(

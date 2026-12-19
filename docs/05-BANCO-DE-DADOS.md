@@ -1,6 +1,6 @@
 # Estrutura do banco de dados
 
-Gerado automaticamente a partir do banco real (esquema 19, versão 0.26.0) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
+Gerado automaticamente a partir do banco real (esquema 20, versão 0.27.0) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
 
 ## Regras comuns
 
@@ -731,6 +731,7 @@ Além das colunas padrão:
 | `unidade` | TEXT | não |  |
 | `valor_unitario` | INTEGER | sim |  |
 | `custo_unitario` | INTEGER | não |  |
+| `composicao_id` | TEXT | não |  |
 
 ### `orcamento_modelos`
 
