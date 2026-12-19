@@ -34,6 +34,7 @@ import '../plataforma.dart';
 import '../tema.dart';
 import '../ui/formatos.dart';
 import 'estado_shell.dart';
+import 'pagina_ajuda.dart';
 import 'pagina_inicio.dart';
 import 'pagina_sobre.dart';
 
@@ -52,6 +53,8 @@ class JanelaPrincipal extends ConsumerWidget {
     final sessao = ref.watch(sessaoProvider);
     return CallbackShortcuts(
       bindings: {
+        // F1: ajuda do App Sistema, no assunto da tela aberta.
+        const SingleActivator(LogicalKeyboardKey.f1): () => abrirAjuda(ref),
         // F2: cadastrar cliente novo.
         if (sessao?.pode(P.clientesEditar) ?? false)
           const SingleActivator(LogicalKeyboardKey.f2): () {
@@ -87,6 +90,7 @@ class JanelaPrincipal extends ConsumerWidget {
                     color: CoresAquaplin.fundo,
                     child: switch (pagina) {
                       Paginas.sobre => const PaginaSobre(),
+                      Paginas.ajudaApp => const PaginaAjuda(),
                       Paginas.clientes => const TelaClientes(),
                       Paginas.historico => const TelaClientes(historico: true),
                       Paginas.usuarios => const TelaUsuarios(),
@@ -404,6 +408,16 @@ class _MenuAjuda extends ConsumerWidget {
     return MenuAnchor(
       menuChildren: [
         MenuItemButton(
+          key: const ValueKey('menu.ajuda.app'),
+          leadingIcon: const Icon(Icons.menu_book_outlined, size: 16),
+          trailingIcon: const Text(
+            'F1',
+            style: TextStyle(color: CoresAquaplin.textoSecundario),
+          ),
+          onPressed: () => abrirAjuda(ref),
+          child: const Text('App Sistema (como usar cada tela)'),
+        ),
+        MenuItemButton(
           key: const ValueKey('menu.ajuda.sobre'),
           leadingIcon: const Icon(Icons.info_outline, size: 16),
           onPressed: () =>
@@ -420,6 +434,7 @@ class _MenuAjuda extends ConsumerWidget {
               content: const SizedBox(
                 width: 380,
                 child: Text(
+                  'F1 — ajuda da tela aberta (App Sistema)\n'
                   'F2 — cadastrar cliente novo\n'
                   'F3 ou Ctrl+F — pesquisar cliente\n'
                   'F4 — lista de clientes\n'

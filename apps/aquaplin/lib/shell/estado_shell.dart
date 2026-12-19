@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 abstract final class Paginas {
   static const inicio = 'inicio';
   static const sobre = 'ajuda.sobre';
+  static const ajudaApp = 'ajuda.app';
   static const clientes = 'cadastro.clientes';
   static const historico = 'cadastro.historico';
   static const usuarios = 'config.usuarios';
@@ -78,4 +79,25 @@ class FiltroListaClientes extends Notifier<FiltroClientes> {
 final filtroClientesProvider =
     NotifierProvider<FiltroListaClientes, FiltroClientes>(
       FiltroListaClientes.new,
+    );
+
+/// Tela de onde a ajuda (F1) foi aberta, para o botão Voltar.
+typedef TelaAnterior = ({String pagina, String? cliente});
+
+/// Assunto aberto na ajuda do App Sistema e a tela de onde ela foi aberta.
+class EstadoAjuda extends Notifier<({String topico, TelaAnterior? anterior})> {
+  @override
+  ({String topico, TelaAnterior? anterior}) build() =>
+      (topico: 'comecar', anterior: null);
+
+  void escolher(String topico) =>
+      state = (topico: topico, anterior: state.anterior);
+
+  void abrirDe(String topico, TelaAnterior? anterior) =>
+      state = (topico: topico, anterior: anterior);
+}
+
+final estadoAjudaProvider =
+    NotifierProvider<EstadoAjuda, ({String topico, TelaAnterior? anterior})>(
+      EstadoAjuda.new,
     );

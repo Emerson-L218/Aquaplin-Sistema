@@ -7,6 +7,11 @@ Abra o **AquaPlin Sistemas**, digite seu login e senha. No primeiro acesso,
 crie sua senha definitiva. Para sair ou trocar de pessoa: cartão do usuário
 na barra lateral › **Trocar usuário**.
 
+### Ajuda dentro do programa
+Aperte **F1** em qualquer tela (ou **Ajuda › App Sistema**): a ajuda abre
+já explicando aquela tela. Pesquise por uma palavra, clique em **Abrir
+esta tela** para ir até ela e em **Voltar** para retornar.
+
 ### Clientes
 - **Cadastro › Clientes › Novo cliente.** Escolha o tipo:
   - **Fixo**: atendido o ano todo;

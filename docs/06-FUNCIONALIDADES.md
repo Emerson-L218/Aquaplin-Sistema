@@ -144,6 +144,17 @@ cada usuário (Configurações › Usuários e permissões).
 | Parear e revogar dispositivos de sincronização | ✔ | — | — |
 | Consultar registros de auditoria | ✔ | — | — |
 
+## Ajuda do App Sistema (v0.28.0)
+
+Menu **Ajuda › App Sistema** ou tecla **F1** em qualquer tela: abre a
+ajuda já no assunto da tela aberta (com a ficha do cliente aberta, abre
+"Ficha do cliente"). Assuntos à esquerda, por menu, com pesquisa (sem
+acentos); à direita: onde fica, quem pode usar, para que serve, passo a
+passo e dicas. **Abrir esta tela** vai direto à tela (se o usuário tiver
+permissão) e **Voltar** retorna para onde estava. Inclui o app do
+técnico. Os textos ficam em `apps/aquaplin/lib/shell/conteudo_ajuda.dart`
+(atualizar junto com este manual quando uma tela mudar).
+
 ## Preparado para os módulos futuros
 
 Ordens de Serviço (como módulo próprio) e Equipe já estão

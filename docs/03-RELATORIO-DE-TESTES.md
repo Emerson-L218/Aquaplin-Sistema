@@ -374,3 +374,13 @@ muda o resultado na hora, "Não salvo" e Desfazer, prévia ao salvar,
 inserir a composição num orçamento novo com valor e custo, e o aviso de
 atualizar a mensalidade ao aprovar.
 
+
+## Ajuda do App Sistema (versão 0.28.0)
+
+Testes novos: `apps/aquaplin/test/ajuda_widget_test.dart` (4).
+
+Testado: todo item dos menus tem um assunto na ajuda (nenhum cai no
+assunto genérico); ids sem repetição; pesquisa sem acentos ("orcamento"
+acha "Orçamento"); Ajuda › App Sistema abre no assunto da tela atual;
+pesquisar "fatura" deixa só Cartões; "Abrir esta tela" leva à tela; F1 na
+Agenda abre a ajuda da Agenda e Voltar retorna à Agenda.
