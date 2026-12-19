@@ -81,8 +81,9 @@ outra vez com um código novo.
 ## Limites conhecidos
 
 - Comunicação HTTP na rede local com cifra própria do aplicativo (não TLS).
-- O banco do celular ainda não é cifrado (SQLCipher) — o celular deve ter
-  bloqueio de tela.
+- Desde a versão 0.26.0 (T5) o banco do celular é **cifrado** (veja
+  abaixo). As fotos ficam na pasta privada do aplicativo, sem cifra
+  própria; o celular deve ter bloqueio de tela.
 - No celular não se edita, exclui ou cadastra clientes e tipos de serviço
   (isso é feito no escritório).
 
@@ -116,3 +117,26 @@ PC, para que a correção encontre a mesma aplicação.
   amanhã. Liga/desliga no menu ⋮ › *Fotos do escritório* (configuração
   `fotos.agenda`; ligada por padrão). Se a rede cair no meio, para sem erro
   e tenta de novo na próxima sincronização.
+
+## Banco do celular cifrado (T5, versão 0.26.0)
+
+- No Android o aplicativo usa o SQLite com cifra **SQLite3 Multiple
+  Ciphers** (mesma ideia do SQLCipher), escolhido no `pubspec.yaml` do app
+  (`hooks › user_defines › sqlite3 › source: android: sqlite3mc`). No PC
+  continua o SQLite comum.
+- A chave é aleatória (32 bytes), criada na primeira abertura e guardada no
+  **cofre do Android** (Keystore, pelo `flutter_secure_storage`). Ela nunca
+  vai para o PC nem para o banco.
+- Ao abrir, `CifraBanco.preparar`:
+  - banco que ainda não existe → nasce cifrado;
+  - banco antigo sem cifra → é cifrado na hora (`PRAGMA rekey`), com uma
+    cópia temporária que volta se algo falhar; nada da fila de envio se
+    perde;
+  - banco que não abre com a chave (ex.: chave perdida) → é posto de lado
+    (`aquaplin.sqlite.ilegivel-<data>`) e o celular começa vazio: é só
+    conectar de novo ao PC, que manda tudo outra vez;
+  - aparelho sem a biblioteca com cifra → segue sem cifra, com aviso.
+- O backup automático do Android foi desligado (`allowBackup="false"`):
+  uma cópia restaurada em outro aparelho não teria a chave.
+- O menu ⋮ do celular mostra "Dados do celular protegidos".
+

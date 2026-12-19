@@ -345,11 +345,14 @@ class ServicoBackup {
     required String pastaBackups,
     int versaoAtual = versaoEsquemaAtual,
     DateTime? agora,
+    String? chave,
   }) async {
     if (!File(caminhoBanco).existsSync()) return null;
     final db = sql.sqlite3.open(caminhoBanco);
     final int versaoArquivo;
     try {
+      // Celular: o banco é cifrado (a cópia também fica cifrada).
+      if (chave != null) db.execute("PRAGMA key = '$chave'");
       versaoArquivo = db.userVersion;
       if (versaoArquivo == 0 || versaoArquivo >= versaoAtual) return null;
       db.execute('PRAGMA wal_checkpoint(TRUNCATE)');

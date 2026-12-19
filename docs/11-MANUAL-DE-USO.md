@@ -240,5 +240,9 @@ produto e o período do comparativo.
    comprou, escolha a categoria; a OS de hoje já vem marcada (troque para
    *Sem OS* se foi um gasto geral, como almoço). Toque em *Guardar despesa*.
 7. Pode trabalhar sem internet. No escritório, toque em **Sincronizar**.
+   Os dados do celular ficam trancados (menu ⋮ mostra "Dados do celular
+   protegidos"). Se um dia aparecer o aviso de que os dados não puderam ser
+   abertos, conecte de novo ao computador (código de pareamento) e tudo
+   volta.
 8. Se aparecer "registros recusados", toque para ver o motivo e avise o
    escritório.

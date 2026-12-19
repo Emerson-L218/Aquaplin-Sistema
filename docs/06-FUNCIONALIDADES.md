@@ -86,6 +86,10 @@ sincronizar, o celular já traz as fotos dos clientes da agenda de hoje e
 amanhã (pode desligar no menu ⋮ › *Fotos do escritório*). **Aplicar
 produto sem serviço** feito hoje aparece em "Aplicado hoje" com *Corrigir*
 (o estoque é acertado sozinho).
+**Dados protegidos** (T5): o banco do celular é cifrado com uma chave
+guardada no cofre do Android. Se o celular for perdido, quem copiar o
+arquivo não consegue ler os dados. A troca é automática na atualização e
+não perde nada do que falta enviar.
 **Minhas despesas**: o técnico lança o que gastou no trabalho (material,
 combustível, lanche), **sem rede**, com a **foto do cupom** — o app **lê o
 valor da foto** (o técnico confere) — e a **OS de hoje já sugerida**; forma

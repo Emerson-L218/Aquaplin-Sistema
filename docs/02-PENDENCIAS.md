@@ -15,10 +15,10 @@ próxima atualização do aplicativo. Este arquivo complementa o
 
 | # | Melhoria | Por quê |
 |---|---|---|
-| 5 | Cifrar o banco do celular (SQLCipher) | Proteção extra se o celular for perdido |
+| 5 | Cifrar o banco do celular (SQLCipher) | **Feito** na T5 (versão 0.26.0) |
 | 6 | Sincronização com TLS (certificado do PC) | Hoje a cifra é do próprio aplicativo (AES-256-GCM) |
-| 7 | Ver no celular as fotos que estão no computador (sob demanda) | Hoje só as fotos tiradas no próprio celular aparecem nele |
-| 8 | Editar no celular um serviço ainda não sincronizado | Hoje só no computador |
+| 7 | Ver no celular as fotos que estão no computador (sob demanda) | **Feito** na T4 (versão 0.25.0) |
+| 8 | Editar no celular um serviço ainda não sincronizado | **Feito** na T3 (versão 0.24.0) |
 | 9 | Assinatura digital do instalador Windows | Evita o aviso do SmartScreen (certificado pago) |
 | 10 | Atualizações de dependências (setup-java v5, Flutter) | Avisos de versões antigas no GitHub Actions |
 
