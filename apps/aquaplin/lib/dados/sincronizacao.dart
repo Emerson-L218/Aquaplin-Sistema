@@ -178,6 +178,14 @@ List<Override> overridesCelular() => [
     );
     return fila.registrar;
   }),
+  corrigirDespesaTecnicoProvider.overrideWith((ref) {
+    final fila = DespesasTecnicoComFila(
+      ref.watch(bancoProvider),
+      pastaAnexos: ref.watch(pastaAnexosProvider),
+      dispositivoId: ref.watch(dispositivoIdProvider),
+    );
+    return fila.corrigir;
+  }),
 ];
 
 /// Resumo para a janela do PC: celulares conectados e última sincronização.

@@ -395,6 +395,160 @@ extension ServicoOsFinanceiro on ServicoFinanceiro {
     return novo;
   }
 
+  /// Corrige uma despesa do próprio técnico enquanto ela aguarda a
+  /// aprovação (descrição, valor, categoria, data, forma, parcelas, OS,
+  /// finalidade e observações). O comprovante continua o mesmo. Depois de
+  /// aprovada ou recusada, só o escritório corrige. [versaoBase]: a versão
+  /// que o celular leu (se o escritório mudou depois, é recusada).
+  Future<void> corrigirDespesaTecnico(
+    String executorId,
+    String id,
+    DadosDespesaTecnico d, {
+    int? versaoBase,
+  }) async {
+    await _permissoes.exigir(executorId, P.despesasProprias);
+    final descricao = d.descricao.trim();
+    if (descricao.isEmpty) throw ErroRegra('Informe a descrição.');
+    if (d.valor <= 0) throw ErroRegra('Informe um valor maior que zero.');
+    if (d.valor > 100000000000) {
+      throw ErroRegra('Valor muito alto. Confira o número.');
+    }
+    if (d.parcelas < 1 || d.parcelas > 120) {
+      throw ErroRegra('A quantidade de parcelas deve ser de 1 a 120.');
+    }
+    await _db.transaction(() async {
+      final antes = await (_db.select(
+        _db.lancamentos,
+      )..where((l) => l.id.equals(id))).getSingleOrNull();
+      if (antes == null) throw ErroRegra('Despesa não encontrada.');
+      conferirVersao(
+        antes.versao,
+        versaoBase,
+        excluido: antes.excluidoEm != null || antes.canceladoEm != null,
+      );
+      if (antes.responsavelId != executorId ||
+          antes.origem != OrigemLancamento.tecnico.codigo) {
+        throw AcessoNegado(P.financeiroAprovar);
+      }
+      if (antes.aprovacao != AprovacaoLancamento.aguardando.codigo) {
+        throw ErroConflito(
+          'O escritório já conferiu esta despesa; a correção não foi '
+          'aplicada. Fale com o escritório.',
+        );
+      }
+      final cat = await _categoria(d.categoriaId);
+      final padrao = ClassificacaoDespesa.doCodigo(cat.classificacaoPadrao);
+      final classificacao = d.servicoId != null
+          ? (padrao == ClassificacaoDespesa.investimento
+                ? padrao!
+                : ClassificacaoDespesa.direto)
+          : padrao ?? ClassificacaoDespesa.indireto;
+      await _validarCategoria(
+        TipoLancamento.despesa,
+        d.categoriaId,
+        d.subcategoriaId,
+      );
+      final clienteId = d.servicoId == null
+          ? null
+          : (await (_db.select(
+                  _db.servicos,
+                )..where((s) => s.id.equals(d.servicoId!))).getSingleOrNull())
+                ?.clienteId;
+      final formaId = d.forma == null ? null : idFormaPadrao(d.forma!);
+      await _validarLigacoes(
+        clienteId: clienteId,
+        servicoId: d.servicoId,
+        formaId: formaId,
+        responsavelId: executorId,
+      );
+      final data = soData(d.data);
+      final competencia = inicioDoMes(d.data);
+      await (_db.update(_db.lancamentos)..where((l) => l.id.equals(id))).write(
+        LancamentosCompanion(
+          descricao: Value(descricao),
+          categoriaId: Value(d.categoriaId),
+          subcategoriaId: Value(d.subcategoriaId),
+          classificacao: Value(classificacao.codigo),
+          dataOperacao: Value(data),
+          competencia: Value(competencia),
+          valorTotal: Value(d.valor),
+          formaPagamentoId: Value(formaId),
+          clienteId: Value(clienteId),
+          servicoId: Value(d.servicoId),
+          finalidade: Value(textoOuNulo(d.finalidade)),
+          observacoes: Value(textoOuNulo(d.observacoes)),
+          atualizadoEm: Value(_agora()),
+          atualizadoPor: Value(executorId),
+          versao: Value(antes.versao + 1),
+        ),
+      );
+      // Valor, parcelas ou data mudaram: as parcelas são refeitas (as
+      // antigas ficam no histórico como excluídas).
+      final parcelas = await _parcelas(id);
+      final mudouParcelas =
+          d.valor != antes.valorTotal ||
+          d.parcelas != parcelas.length ||
+          !data.isAtSameMomentAs(antes.dataOperacao);
+      if (mudouParcelas) {
+        final agora = _agora();
+        for (final p in parcelas) {
+          await (_db.update(
+            _db.lancamentoParcelas,
+          )..where((t) => t.id.equals(p.id))).write(
+            LancamentoParcelasCompanion(
+              excluidoEm: Value(agora),
+              atualizadoEm: Value(agora),
+              atualizadoPor: Value(executorId),
+              versao: Value(p.versao + 1),
+            ),
+          );
+          await _auditoria.registrarOperacao(
+            tabela: ServicoFinanceiro._tabParc,
+            registroId: p.id,
+            operacao: OperacaoAuditoria.exclusao,
+            usuarioId: executorId,
+            dispositivoId: dispositivoId,
+          );
+        }
+        final modo = await modoCompetencia();
+        final valores = dividirEmParcelas(d.valor, d.parcelas);
+        final vencs = vencimentosMensais(data, d.parcelas);
+        for (var i = 0; i < d.parcelas; i++) {
+          final pid = novoId();
+          await _db
+              .into(_db.lancamentoParcelas)
+              .insert(
+                LancamentoParcelasCompanion.insert(
+                  id: pid,
+                  criadoEm: agora,
+                  atualizadoEm: agora,
+                  criadoPor: Value(executorId),
+                  atualizadoPor: Value(executorId),
+                  dispositivoOrigem: Value(dispositivoId),
+                  lancamentoId: id,
+                  numero: i + 1,
+                  totalParcelas: d.parcelas,
+                  valor: valores[i],
+                  competencia: modo == ModoCompetenciaParcelas.parcela
+                      ? somarMeses(competencia, i, dia: 1)
+                      : competencia,
+                  vencimento: vencs[i],
+                ),
+              );
+          await _criado(ServicoFinanceiro._tabParc, pid, executorId);
+        }
+      }
+      await _auditoria.registrarAlteracoes(
+        tabela: ServicoFinanceiro._tabLanc,
+        registroId: id,
+        antes: antes.toJson(),
+        depois: (await _lancamento(id)).toJson(),
+        usuarioId: executorId,
+        dispositivoId: dispositivoId,
+      );
+    });
+  }
+
   /// As despesas que o próprio usuário registrou (com a situação).
   Future<List<LinhaFinanceira>> minhasDespesas(String executorId) async {
     await _permissoes.exigir(executorId, P.despesasProprias);

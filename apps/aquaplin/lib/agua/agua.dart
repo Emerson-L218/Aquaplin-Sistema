@@ -125,11 +125,16 @@ Future<bool> medirAgua(
   BuildContext context, {
   required String clienteId,
   String? servicoId,
+  MedicaoDetalhe? existente,
 }) async {
   final r = await showDialog<bool>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => DialogoMedicao(clienteId: clienteId, servicoId: servicoId),
+    builder: (_) => DialogoMedicao(
+      clienteId: clienteId,
+      servicoId: servicoId,
+      existente: existente,
+    ),
   );
   return r ?? false;
 }
@@ -141,10 +146,18 @@ EdgeInsets _margemDialogo(BuildContext context) =>
     : const EdgeInsets.symmetric(horizontal: 40, vertical: 24);
 
 class DialogoMedicao extends ConsumerStatefulWidget {
-  const DialogoMedicao({super.key, required this.clienteId, this.servicoId});
+  const DialogoMedicao({
+    super.key,
+    required this.clienteId,
+    this.servicoId,
+    this.existente,
+  });
 
   final String clienteId;
   final String? servicoId;
+
+  /// Medição já salva que está sendo corrigida (abre preenchida).
+  final MedicaoDetalhe? existente;
 
   @override
   ConsumerState<DialogoMedicao> createState() => _DialogoMedicaoState();
@@ -174,6 +187,15 @@ class _DialogoMedicaoState extends ConsumerState<DialogoMedicao> {
   @override
   void initState() {
     super.initState();
+    if (widget.existente case final e?) {
+      for (final p in ParametroAgua.values) {
+        final v = e.dados.valor(p);
+        _campos[p]!.text = v == null ? '' : formatarNumero(v, casas: p.casas);
+      }
+      _data.text = formatarData(e.medicao.data);
+      _observacoes.text = e.medicao.observacoes ?? '';
+      _aspecto = e.dados.aspecto;
+    }
     for (final c in _campos.values) {
       c.addListener(() => setState(() {}));
     }
@@ -188,13 +210,15 @@ class _DialogoMedicaoState extends ConsumerState<DialogoMedicao> {
     final faixas = await agua.faixas();
     final ultima = await agua.ultima(_u, widget.clienteId);
     if (!mounted) return;
+    final existente = widget.existente;
     setState(() {
       _piscinas = piscinas;
       _faixas = faixas;
-      _ultima = ultima;
-      _piscinaId =
-          ultima?.medicao.piscinaId ??
-          (piscinas.length == 1 ? piscinas.single.id : null);
+      _ultima = existente == null ? ultima : null;
+      _piscinaId = existente != null
+          ? existente.medicao.piscinaId
+          : ultima?.medicao.piscinaId ??
+                (piscinas.length == 1 ? piscinas.single.id : null);
     });
   }
 
@@ -244,10 +268,14 @@ class _DialogoMedicaoState extends ConsumerState<DialogoMedicao> {
         return null;
       }
     }
+    final antes = widget.existente?.medicao;
     final d = DadosMedicao(
-      data: comHoraAtual(data),
+      data: antes != null && formatarData(antes.data) == formatarData(data)
+          ? antes.data
+          : comHoraAtual(data),
       piscinaId: _piscinaId,
-      servicoId: widget.servicoId,
+      servicoId: antes?.servicoId ?? widget.servicoId,
+      tecnicoId: antes?.tecnicoId,
       ph: _ler(ParametroAgua.ph),
       alcalinidade: _ler(ParametroAgua.alcalinidade),
       cloroLivre: _ler(ParametroAgua.cloroLivre),
@@ -272,7 +300,11 @@ class _DialogoMedicaoState extends ConsumerState<DialogoMedicao> {
     });
     try {
       final agua = ref.read(servicoAguaProvider);
-      await agua.registrar(_u, widget.clienteId, d);
+      if (widget.existente case final e?) {
+        await agua.alterar(_u, e.medicao.id, d);
+      } else {
+        await agua.registrar(_u, widget.clienteId, d);
+      }
       ref.read(versaoAguaProvider.notifier).alterou();
       final sugestoes = await agua.sugerir(_u, widget.clienteId, d);
       if (!mounted) return;
@@ -324,7 +356,9 @@ class _DialogoMedicaoState extends ConsumerState<DialogoMedicao> {
     final faixas = _faixas;
     return AlertDialog(
       insetPadding: _margemDialogo(context),
-      title: const Text('Medir a água'),
+      title: Text(
+        widget.existente == null ? 'Medir a água' : 'Corrigir a medição',
+      ),
       content: SizedBox(
         width: 520,
         child: faixas == null

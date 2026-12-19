@@ -182,9 +182,13 @@ class DialogoManutencao extends ConsumerStatefulWidget {
     super.key,
     required this.equipamentos,
     this.equipamentoInicial,
+    this.existente,
   });
 
   final List<FichaEquipamento> equipamentos;
+
+  /// Manutenção já registrada que está sendo corrigida.
+  final ManutencaoRow? existente;
 
   /// Equipamento já escolhido (ex.: o do serviço de hoje).
   final String? equipamentoInicial;
@@ -194,18 +198,58 @@ class DialogoManutencao extends ConsumerStatefulWidget {
 }
 
 class _DialogoManutencaoState extends ConsumerState<DialogoManutencao> {
-  final _data = TextEditingController(text: formatarData(DateTime.now()));
-  final _descricao = TextEditingController();
-  final _observacoes = TextEditingController();
+  late final _data = TextEditingController(
+    text: formatarData(widget.existente?.data ?? DateTime.now()),
+  );
+  late final _descricao = TextEditingController(
+    text: widget.existente?.descricao,
+  );
+  late final _observacoes = TextEditingController(
+    text: widget.existente?.observacoes,
+  );
   late String? _equipamentoId =
-      widget.equipamentos.any((e) => e.id == widget.equipamentoInicial)
-      ? widget.equipamentoInicial
-      : widget.equipamentos.length == 1
-      ? widget.equipamentos.single.id
-      : null;
-  TipoManutencao _tipo = TipoManutencao.manutencao;
+      widget.existente?.equipamentoId ??
+      (widget.equipamentos.any((e) => e.id == widget.equipamentoInicial)
+          ? widget.equipamentoInicial
+          : widget.equipamentos.length == 1
+          ? widget.equipamentos.single.id
+          : null);
+  late TipoManutencao _tipo = widget.existente == null
+      ? TipoManutencao.manutencao
+      : TipoManutencao.doCodigo(widget.existente!.tipo);
   String? _erro;
   bool _salvando = false;
+  List<String> _sugestoes = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.existente == null) _carregarSugestoes();
+  }
+
+  /// Celular com o equipamento já definido: só mostra o nome.
+  bool _celularEquipFixo(BuildContext context) =>
+      telaEstreita(context) &&
+      _equipamentoId != null &&
+      (widget.existente != null ||
+          widget.equipamentos.length == 1 ||
+          widget.equipamentoInicial != null);
+
+  String get _nomeEquipamento =>
+      widget.equipamentos
+          .where((e) => e.id == _equipamentoId)
+          .firstOrNull
+          ?.equipamento
+          .identificacao ??
+      '';
+
+  /// O que mais se faz: um toque preenche "O que foi feito".
+  Future<void> _carregarSugestoes() async {
+    final l = await ref
+        .read(servicoAtendimentosProvider)
+        .descricoesManutencaoFrequentes(ref.read(sessaoProvider)!.usuarioId);
+    if (mounted) setState(() => _sugestoes = l);
+  }
 
   @override
   void dispose() {
@@ -228,18 +272,25 @@ class _DialogoManutencaoState extends ConsumerState<DialogoManutencao> {
     if (erro != null) return;
     setState(() => _salvando = true);
     try {
-      final id = await ref
-          .read(servicoAtendimentosProvider)
-          .registrarManutencao(
-            ref.read(sessaoProvider)!.usuarioId,
-            _equipamentoId!,
-            DadosManutencao(
-              data: comHoraAtual(data!),
-              tipo: _tipo,
-              descricao: _descricao.text,
-              observacoes: _observacoes.text,
-            ),
-          );
+      final servico = ref.read(servicoAtendimentosProvider);
+      final usuario = ref.read(sessaoProvider)!.usuarioId;
+      final existente = widget.existente;
+      final mesmoDia =
+          existente != null &&
+          formatarData(existente.data) == formatarData(data!);
+      final dados = DadosManutencao(
+        data: mesmoDia ? existente.data : comHoraAtual(data!),
+        tipo: _tipo,
+        descricao: _descricao.text,
+        observacoes: _observacoes.text,
+      );
+      final String id;
+      if (existente != null) {
+        await servico.alterarManutencao(usuario, existente.id, dados);
+        id = existente.id;
+      } else {
+        id = await servico.registrarManutencao(usuario, _equipamentoId!, dados);
+      }
       if (mounted) Navigator.of(context).pop(id);
     } on ErroRegra catch (e) {
       setState(() => _erro = e.mensagem);
@@ -253,61 +304,99 @@ class _DialogoManutencaoState extends ConsumerState<DialogoManutencao> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Registrar manutenção'),
+      title: Text(
+        widget.existente == null
+            ? 'Registrar manutenção'
+            : 'Corrigir manutenção',
+      ),
       content: SizedBox(
         width: 560,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            DropdownButtonFormField<String>(
-              key: const ValueKey('manutencao.equipamento'),
-              initialValue: _equipamentoId,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Equipamento *'),
-              items: [
-                for (final e in widget.equipamentos)
-                  DropdownMenuItem(
-                    value: e.id,
-                    child: Text(
-                      e.emUso
-                          ? e.equipamento.identificacao
-                          : '${e.equipamento.identificacao} '
-                                '(${e.situacao.nome.toLowerCase()})',
+            if (_celularEquipFixo(context))
+              Text(
+                _nomeEquipamento,
+                key: const ValueKey('manutencao.equipamentoFixo'),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              )
+            else
+              DropdownButtonFormField<String>(
+                key: const ValueKey('manutencao.equipamento'),
+                initialValue: _equipamentoId,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Equipamento *'),
+                items: [
+                  for (final e in widget.equipamentos)
+                    DropdownMenuItem(
+                      value: e.id,
+                      child: Text(
+                        e.emUso
+                            ? e.equipamento.identificacao
+                            : '${e.equipamento.identificacao} '
+                                  '(${e.situacao.nome.toLowerCase()})',
+                      ),
                     ),
-                  ),
-              ],
-              onChanged: (v) => setState(() => _equipamentoId = v),
-            ),
+                ],
+                onChanged: widget.existente != null
+                    ? null
+                    : (v) => setState(() => _equipamentoId = v),
+              ),
             const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: DropdownButtonFormField<TipoManutencao>(
-                    key: const ValueKey('manutencao.tipo'),
-                    initialValue: _tipo,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Tipo'),
-                    items: [
-                      for (final t in TipoManutencao.values)
-                        DropdownMenuItem(value: t, child: Text(t.nome)),
-                    ],
-                    onChanged: (v) => setState(() => _tipo = v!),
-                  ),
+            if (telaEstreita(context)) ...[
+              // Celular: tipo com um toque (sem abrir lista).
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final t in TipoManutencao.values)
+                    ChoiceChip(
+                      key: ValueKey('manutencao.tipo.${t.codigo}'),
+                      label: Text(t.nome),
+                      selected: _tipo == t,
+                      onSelected: (_) => setState(() => _tipo = t),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                key: const ValueKey('manutencao.data'),
+                controller: _data,
+                decoration: const InputDecoration(
+                  labelText: 'Data *',
+                  hintText: 'dd/mm/aaaa',
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    key: const ValueKey('manutencao.data'),
-                    controller: _data,
-                    decoration: const InputDecoration(
-                      labelText: 'Data *',
-                      hintText: 'dd/mm/aaaa',
+              ),
+            ] else
+              Row(
+                children: [
+                  Expanded(
+                    child: DropdownButtonFormField<TipoManutencao>(
+                      key: const ValueKey('manutencao.tipo'),
+                      initialValue: _tipo,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'Tipo'),
+                      items: [
+                        for (final t in TipoManutencao.values)
+                          DropdownMenuItem(value: t, child: Text(t.nome)),
+                      ],
+                      onChanged: (v) => setState(() => _tipo = v!),
                     ),
                   ),
-                ),
-              ],
-            ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      key: const ValueKey('manutencao.data'),
+                      controller: _data,
+                      decoration: const InputDecoration(
+                        labelText: 'Data *',
+                        hintText: 'dd/mm/aaaa',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             const SizedBox(height: 8),
             TextField(
               key: const ValueKey('manutencao.descricao'),
@@ -318,6 +407,21 @@ class _DialogoManutencaoState extends ConsumerState<DialogoManutencao> {
                 hintText: 'Ex.: troca do selo mecânico',
               ),
             ),
+            if (_sugestoes.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final t in _sugestoes)
+                    ActionChip(
+                      key: ValueKey('manutencao.sugestao.$t'),
+                      label: Text(t),
+                      onPressed: () => setState(() => _descricao.text = t),
+                    ),
+                ],
+              ),
+            ],
             const SizedBox(height: 8),
             TextField(
               key: const ValueKey('manutencao.observacoes'),

@@ -11,6 +11,7 @@ import '../produtos/servico_produtos.dart';
 import '../seguranca/permissoes.dart';
 import '../seguranca/servico_autenticacao.dart';
 import '../seguranca/servico_permissoes.dart';
+import '../sincronizacao/conflito.dart';
 
 /// Motivo de uma movimentação de estoque.
 enum MotivoMovimentacao {
@@ -891,17 +892,50 @@ class ServicoEstoque {
 
   /// Corrige a quantidade de uma saída: estorna a original e lança a nova
   /// (ligada à original). Pode gerar nova pendência.
+  ///
+  /// Quem não tem [P.estoqueAjustar] (o técnico) só corrige as saídas que ele
+  /// mesmo lançou. [id] é o da nova saída (vindo do celular, reenviar não
+  /// duplica); [versaoBase] é a versão que o celular leu (se o escritório
+  /// mudou a saída depois disso, a correção é recusada).
   Future<ResultadoSaida> corrigirSaida(
     String executorId,
     String movimentacaoId,
     double novaQuantidade, {
     String? observacao,
+    String? id,
+    int? versaoBase,
   }) async {
-    await _permissoes.exigir(executorId, P.estoqueAjustar);
     _quantidadeValida(novaQuantidade);
-    return _db.transaction(
-      () => _corrigir(executorId, movimentacaoId, novaQuantidade, observacao),
-    );
+    return _db.transaction(() async {
+      if (id != null) {
+        final ja = await _movimentacao(id);
+        if (ja != null) {
+          return ResultadoSaida(
+            movimentacaoId: id,
+            alocado: ja.quantidade,
+            excedente: 0,
+          );
+        }
+      }
+      final m = await _movimentacao(movimentacaoId);
+      if (m == null) throw ErroRegra('Movimentação não encontrada.');
+      if (!await _permissoes.temPermissao(executorId, P.estoqueAjustar)) {
+        await _permissoes.exigir(executorId, P.estoqueAplicar);
+        if (m.criadoPor != executorId) throw AcessoNegado(P.estoqueAjustar);
+      }
+      conferirVersao(
+        m.versao,
+        versaoBase,
+        excluido: m.excluidoEm != null || m.situacao == 'ESTORNADA',
+      );
+      return _corrigir(
+        executorId,
+        movimentacaoId,
+        novaQuantidade,
+        observacao,
+        novoMovId: id,
+      );
+    });
   }
 
   /// Resolve uma pendência (saída maior que o saldo).
@@ -1364,8 +1398,9 @@ class ServicoEstoque {
     String executorId,
     String movimentacaoId,
     double novaQuantidade,
-    String? observacao,
-  ) async {
+    String? observacao, {
+    String? novoMovId,
+  }) async {
     final m = await _movimentacao(movimentacaoId);
     if (m == null) throw ErroRegra('Movimentação não encontrada.');
     if (m.tipo != 'SAIDA') {
@@ -1383,7 +1418,7 @@ class ServicoEstoque {
     );
     return _saida(
       executorId,
-      movId: novoId(),
+      movId: novoMovId ?? novoId(),
       clienteId: m.clienteId,
       produtoId: m.produtoId,
       motivo: MotivoMovimentacao.doCodigo(m.motivo),

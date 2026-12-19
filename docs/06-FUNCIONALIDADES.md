@@ -61,6 +61,22 @@ de *Tarefas feitas*). As tarefas feitas aparecem no detalhe do serviço.
 abaixo do mínimo; o sino ao lado do produto **avisa o escritório** (com
 recado). No PC, o **sino de notificações** mostra os avisos; *Resolvido*
 tira da lista.
+**Corrigir o que já foi salvo** (T3): no detalhe do serviço (*Corrigir*,
+e *Corrigir* ao lado de cada produto aplicado — o estoque é acertado
+sozinho), na medição da água, na manutenção (pelo histórico do
+equipamento) e na despesa que aguarda aprovação. A tela abre preenchida; é
+só trocar o que estava errado. Antes de sincronizar a correção vai junto;
+depois, vai como correção e fica no histórico do PC. Se o escritório também
+mudou o mesmo registro, vale o que está no PC e o celular mostra o aviso em
+"registros recusados". Excluir continua só no escritório.
+**Visita rápida**: o registro já abre com o tipo do último serviço (ou
+Limpeza), a piscina (se só tem uma), todas as tarefas marcadas (o técnico
+desmarca o que não fez) e a linha "Hoje · Concluído · técnico" (toque em
+*Alterar* para mudar); *Salvar e medir água* guarda e já abre a medição;
+na manutenção o tipo é escolhido com um toque e as descrições mais usadas
+viram botões; na despesa, as mais lançadas preenchem tudo com um toque;
+em *Aplicar produto* a quantidade vem pela dose do produto e o volume da
+piscina.
 **Minhas despesas**: o técnico lança o que gastou no trabalho (material,
 combustível, lanche), **sem rede**, com a **foto do cupom** — o app **lê o
 valor da foto** (o técnico confere) — e a **OS de hoje já sugerida**; forma

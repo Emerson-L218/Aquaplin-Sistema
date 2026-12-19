@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../dados/atualizacao.dart';
 import '../dados/servicos.dart';
+import '../agua/agua.dart' show medirAgua;
 import '../dados/sincronizacao.dart';
 import '../servicos/servicos_cliente.dart';
 import '../tema.dart';
@@ -100,6 +101,11 @@ class _TelaPrincipalTecnicoState extends ConsumerState<TelaPrincipalTecnico> {
         natureza: NaturezaServico.rotina,
         repetirUltimo: true,
         visita: visita,
+        aoMedirAgua: (id) async {
+          if (await medirAgua(context, clienteId: clienteId, servicoId: id)) {
+            _recarregarTudo(ref);
+          }
+        },
       ),
     );
     if (r == null || !mounted) return;

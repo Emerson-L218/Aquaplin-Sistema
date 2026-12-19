@@ -82,3 +82,17 @@ outra vez com um código novo.
   bloqueio de tela.
 - No celular não se edita, exclui ou cadastra clientes e tipos de serviço
   (isso é feito no escritório).
+
+## Correções feitas no celular (T3, versão 0.24.0)
+
+Operações novas: `servico.alterar`, `servico.corrigirAplicacao`,
+`manutencao.alterar`, `estoque.corrigir`, `agua.alterar` e
+`despesa.corrigir`. Cada uma leva a **versão** do registro que o celular
+tinha (`versaoBase`). O PC aplica as operações na mesma ordem do celular,
+então uma correção feita antes de enviar chega com a versão certa. Se o
+escritório mudou o registro depois (a versão do PC é outra), a operação é
+recusada com a mensagem "O escritório também alterou este registro" e o
+celular recebe de volta o que está no PC. As aplicações de produto num
+serviço têm ID fixo (`aplicacao/<serviço>/<ordem>`), igual no celular e no
+PC, para que a correção encontre a mesma aplicação.
+

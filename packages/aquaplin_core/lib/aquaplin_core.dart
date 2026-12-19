@@ -54,6 +54,7 @@ export 'src/seguranca/senhas.dart';
 export 'src/seguranca/servico_autenticacao.dart';
 export 'src/seguranca/servico_permissoes.dart';
 export 'src/seguranca/servico_usuarios.dart';
+export 'src/sincronizacao/conflito.dart';
 export 'src/sincronizacao/cifra.dart';
 export 'src/sincronizacao/cliente_sincronizacao.dart';
 export 'src/sincronizacao/foto_banco.dart';

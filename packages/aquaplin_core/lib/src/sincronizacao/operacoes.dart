@@ -12,6 +12,7 @@ import '../estoque/servico_estoque.dart';
 import '../financeiro/catalogo_financeiro.dart';
 import '../financeiro/servico_financeiro.dart';
 import '../ids.dart';
+import '../seguranca/servico_autenticacao.dart' show ErroRegra;
 import '../servicos/servico_anexos.dart';
 import '../servicos/servico_atendimentos.dart';
 import '../servicos/tipos_servico.dart';
@@ -30,6 +31,15 @@ abstract final class TipoOperacao {
   static const agendaConcluir = 'agenda.concluir';
   static const registrarMedicao = 'agua.medicao';
   static const avisoReposicao = 'estoque.aviso';
+
+  // Correções de registros já salvos (T3). Levam a versão que o celular
+  // leu: se o escritório mudou o registro depois, o PC recusa.
+  static const alterarServico = 'servico.alterar';
+  static const corrigirAplicacao = 'servico.corrigirAplicacao';
+  static const alterarManutencao = 'manutencao.alterar';
+  static const corrigirSaida = 'estoque.corrigir';
+  static const alterarMedicao = 'agua.alterar';
+  static const corrigirDespesa = 'despesa.corrigir';
 }
 
 /// Uma operação na fila (ou recebida pelo PC).
@@ -351,6 +361,51 @@ class ExecutorOperacoes {
           observacoes: d['observacoes'] as String?,
           id: d['id']! as String,
         );
+      case TipoOperacao.alterarServico:
+        await _atendimentos.alterar(
+          u,
+          d['servicoId']! as String,
+          dadosServicoDeJson((d['dados']! as Map).cast()),
+          versaoBase: (d['versaoBase']! as num).toInt(),
+        );
+      case TipoOperacao.corrigirAplicacao:
+        await _atendimentos.corrigirAplicacao(
+          u,
+          d['aplicacaoId']! as String,
+          (d['quantidade']! as num).toDouble(),
+          novaSaidaId: d['novaSaidaId']! as String,
+          versaoBase: (d['versaoBase']! as num).toInt(),
+        );
+      case TipoOperacao.alterarManutencao:
+        await _atendimentos.alterarManutencao(
+          u,
+          d['manutencaoId']! as String,
+          dadosManutencaoDeJson((d['dados']! as Map).cast()),
+          versaoBase: (d['versaoBase']! as num).toInt(),
+        );
+      case TipoOperacao.corrigirSaida:
+        await _estoque.corrigirSaida(
+          u,
+          d['movimentacaoId']! as String,
+          (d['quantidade']! as num).toDouble(),
+          observacao: d['observacao'] as String?,
+          id: d['id']! as String,
+          versaoBase: (d['versaoBase']! as num).toInt(),
+        );
+      case TipoOperacao.alterarMedicao:
+        await _agua.alterar(
+          u,
+          d['medicaoId']! as String,
+          DadosMedicao.deJson((d['dados']! as Map).cast()),
+          versaoBase: (d['versaoBase']! as num).toInt(),
+        );
+      case TipoOperacao.corrigirDespesa:
+        await _financeiro.corrigirDespesaTecnico(
+          u,
+          d['id']! as String,
+          dadosDespesaDeJson(d),
+          versaoBase: (d['versaoBase']! as num).toInt(),
+        );
       default:
         throw ArgumentError('Operação desconhecida: ${op.tipo}');
     }
@@ -369,6 +424,23 @@ class ArquivoFaltando implements Exception {
 // ---------------------------------------------------------------------------
 // Fila do celular
 // ---------------------------------------------------------------------------
+
+/// Versão do registro no celular agora (a que o técnico está corrigindo).
+/// Vai na operação: o PC confere se ainda é a mesma.
+Future<int> versaoNoCelular<T extends HasResultSet, R>(
+  AquaplinDb db,
+  ResultSetImplementation<T, R> tabela,
+  String id,
+) async {
+  final r = await db
+      .customSelect(
+        'SELECT versao FROM ${tabela.entityName} WHERE id = ?',
+        variables: [Variable.withString(id)],
+      )
+      .getSingleOrNull();
+  if (r == null) throw ErroRegra('Registro não encontrado.');
+  return r.read<int>('versao');
+}
 
 /// Situação de uma operação na fila do celular.
 abstract final class SituacaoOperacao {
@@ -504,6 +576,73 @@ class ServicoAtendimentosComFila extends ServicoAtendimentos {
       return novo;
     });
   }
+
+  @override
+  Future<void> alterar(
+    String executorId,
+    String servicoId,
+    DadosServico dados, {
+    int? versaoBase,
+  }) => _banco.transaction(() async {
+    final base = await _versao(_banco.servicos, servicoId);
+    await super.alterar(executorId, servicoId, dados, versaoBase: versaoBase);
+    await _fila.enfileirar(TipoOperacao.alterarServico, executorId, {
+      'servicoId': servicoId,
+      'versaoBase': base,
+      'dados': dadosServicoParaJson(dados),
+    });
+  });
+
+  @override
+  Future<void> corrigirAplicacao(
+    String executorId,
+    String aplicacaoId,
+    double novaQuantidade, {
+    String? novaSaidaId,
+    int? versaoBase,
+  }) => _banco.transaction(() async {
+    final base = await _versao(_banco.aplicacoesProduto, aplicacaoId);
+    final saida = novaSaidaId ?? novoId();
+    await super.corrigirAplicacao(
+      executorId,
+      aplicacaoId,
+      novaQuantidade,
+      novaSaidaId: saida,
+      versaoBase: versaoBase,
+    );
+    await _fila.enfileirar(TipoOperacao.corrigirAplicacao, executorId, {
+      'aplicacaoId': aplicacaoId,
+      'quantidade': novaQuantidade,
+      'novaSaidaId': saida,
+      'versaoBase': base,
+    });
+  });
+
+  @override
+  Future<void> alterarManutencao(
+    String executorId,
+    String manutencaoId,
+    DadosManutencao dados, {
+    int? versaoBase,
+  }) => _banco.transaction(() async {
+    final base = await _versao(_banco.manutencoes, manutencaoId);
+    await super.alterarManutencao(
+      executorId,
+      manutencaoId,
+      dados,
+      versaoBase: versaoBase,
+    );
+    await _fila.enfileirar(TipoOperacao.alterarManutencao, executorId, {
+      'manutencaoId': manutencaoId,
+      'versaoBase': base,
+      'dados': dadosManutencaoParaJson(dados),
+    });
+  });
+
+  Future<int> _versao<T extends HasResultSet, R>(
+    ResultSetImplementation<T, R> tabela,
+    String id,
+  ) => versaoNoCelular(_banco, tabela, id);
 }
 
 class ServicoEstoqueComFila extends ServicoEstoque {
@@ -552,6 +691,41 @@ class ServicoEstoqueComFila extends ServicoEstoque {
         'data': _data(data),
         'loteId': loteId,
         'observacoes': observacoes,
+      }, opId: novo);
+      return r;
+    });
+  }
+
+  @override
+  Future<ResultadoSaida> corrigirSaida(
+    String executorId,
+    String movimentacaoId,
+    double novaQuantidade, {
+    String? observacao,
+    String? id,
+    int? versaoBase,
+  }) {
+    final novo = id ?? novoId();
+    return _banco.transaction(() async {
+      final base = await versaoNoCelular(
+        _banco,
+        _banco.movimentacoesEstoque,
+        movimentacaoId,
+      );
+      final r = await super.corrigirSaida(
+        executorId,
+        movimentacaoId,
+        novaQuantidade,
+        observacao: observacao,
+        id: novo,
+        versaoBase: versaoBase,
+      );
+      await _fila.enfileirar(TipoOperacao.corrigirSaida, executorId, {
+        'id': novo,
+        'movimentacaoId': movimentacaoId,
+        'quantidade': novaQuantidade,
+        'observacao': observacao,
+        'versaoBase': base,
       }, opId: novo);
       return r;
     });
@@ -660,6 +834,18 @@ class DespesasTecnicoComFila {
       return novo;
     });
   }
+
+  /// Corrige a despesa (enquanto aguarda aprovação) e põe na fila.
+  Future<void> corrigir(String executorId, String id, DadosDespesaTecnico d) =>
+      _banco.transaction(() async {
+        final base = await versaoNoCelular(_banco, _banco.lancamentos, id);
+        await financeiro.corrigirDespesaTecnico(executorId, id, d);
+        await _fila.enfileirar(TipoOperacao.corrigirDespesa, executorId, {
+          'id': id,
+          'versaoBase': base,
+          ...dadosDespesaParaJson(d),
+        });
+      });
 }
 
 /// Agenda no celular: check-in, check-out e conclusão gravam no aparelho
@@ -754,6 +940,22 @@ class ServicoAguaComFila extends ServicoAgua {
       return novo;
     });
   }
+
+  @override
+  Future<void> alterar(
+    String executorId,
+    String medicaoId,
+    DadosMedicao d, {
+    int? versaoBase,
+  }) => _banco.transaction(() async {
+    final base = await versaoNoCelular(_banco, _banco.medicoesAgua, medicaoId);
+    await super.alterar(executorId, medicaoId, d, versaoBase: versaoBase);
+    await _fila.enfileirar(TipoOperacao.alterarMedicao, executorId, {
+      'medicaoId': medicaoId,
+      'versaoBase': base,
+      'dados': d.paraJson(),
+    });
+  });
 }
 
 /// Aviso de reposição no celular: grava no aparelho e põe na fila.

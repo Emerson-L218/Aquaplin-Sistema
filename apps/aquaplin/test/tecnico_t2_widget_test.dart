@@ -206,7 +206,8 @@ void main() {
         tester,
         find.byKey(const ValueKey('servico.tarefa.Retrolavar o filtro')),
       );
-      expect(find.text('Tarefas feitas (2 de 7)'), findsOneWidget);
+      // Já vem tudo marcado: o técnico só desmarca o que não fez.
+      expect(find.text('Tarefas feitas (5 de 7)'), findsOneWidget);
       await tocarEsperando(
         tester,
         find.byKey(const ValueKey('servico.salvar')),
@@ -235,8 +236,11 @@ void main() {
         expect(fotos, hasLength(1));
         final s = (await ServicoAtendimentos(pc).listar(adm, clienteId)).single;
         expect(listaTarefas(s.servico.tarefas), [
-          'Aspirar o fundo',
-          'Retrolavar o filtro',
+          'Escovar paredes e bordas',
+          'Peneirar a superfície',
+          'Limpar o cesto do skimmer',
+          'Limpar o pré-filtro da bomba',
+          'Medir a água',
         ]);
         final avisos = await ServicoAvisosReposicao(pc).abertos(adm);
         expect(avisos.single.aviso.observacoes, 'Só para a próxima visita');

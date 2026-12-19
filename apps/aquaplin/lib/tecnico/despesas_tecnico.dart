@@ -36,6 +36,21 @@ class _TelaMinhasDespesasState extends ConsumerState<TelaMinhasDespesas> {
     });
   }
 
+  Future<void> _corrigir(LinhaFinanceira l) async {
+    final ok = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => TelaNovaDespesa(
+          existente: l.lancamento,
+          parcelasExistentes: l.parcela.totalParcelas,
+        ),
+      ),
+    );
+    if (ok == true) {
+      ref.read(versaoCelularProvider.notifier).alterou();
+      _carregar();
+    }
+  }
+
   Future<void> _nova() async {
     final ok = await Navigator.of(context)
         .push<bool>(MaterialPageRoute(builder: (_) => const TelaNovaDespesa()));
@@ -91,6 +106,13 @@ class _TelaMinhasDespesasState extends ConsumerState<TelaMinhasDespesas> {
               for (final l in lancamentos)
                 Card(
                   child: ListTile(
+                    key: ValueKey('despesas.item.${l.lancamento.descricao}'),
+                    // Enquanto aguarda aprovação, o técnico corrige.
+                    onTap:
+                        l.lancamento.aprovacao ==
+                            AprovacaoLancamento.aguardando.codigo
+                        ? () => _corrigir(l)
+                        : null,
                     title: Text(l.lancamento.descricao),
                     subtitle: Text(
                       [
@@ -143,7 +165,15 @@ class _Situacao extends StatelessWidget {
 /// Celular: lançar uma despesa do trabalho. Sugere a OS do dia e lê o
 /// valor da foto do cupom.
 class TelaNovaDespesa extends ConsumerStatefulWidget {
-  const TelaNovaDespesa({super.key});
+  const TelaNovaDespesa({
+    super.key,
+    this.existente,
+    this.parcelasExistentes = 1,
+  });
+
+  /// Despesa que está sendo corrigida (abre preenchida).
+  final LancamentoRow? existente;
+  final int parcelasExistentes;
 
   @override
   ConsumerState<TelaNovaDespesa> createState() => _TelaNovaDespesaState();
@@ -169,6 +199,14 @@ class _TelaNovaDespesaState extends ConsumerState<TelaNovaDespesa> {
   bool _carregando = true;
   String? _erro;
 
+  /// Despesas que o técnico mais lança: um toque preenche tudo.
+  List<LancamentoRow> _frequentes = const [];
+
+  /// Muda quando um toque preenche os campos (refaz as listas de escolha).
+  int _preenchido = 0;
+
+  bool get _corrigindo => widget.existente != null;
+
   String get _executor => ref.read(sessaoProvider)!.usuarioId;
 
   @override
@@ -190,8 +228,48 @@ class _TelaNovaDespesaState extends ConsumerState<TelaNovaDespesa> {
     final cats = await fin.categorias(_executor, TipoLancamento.despesa);
     final os = await fin.osDoDia(_executor, DateTime.now());
     final minhas = await fin.minhasDespesas(_executor);
+    final e = widget.existente;
+    // Corrigindo: a OS da despesa precisa estar na lista.
+    final osDaData = e == null
+        ? const <OpcaoOs>[]
+        : await fin.osDoDia(_executor, e.dataOperacao);
     if (!mounted) return;
+    if (e != null) {
+      setState(() {
+        _categorias = cats;
+        _osDoDia = [
+          ...os,
+          for (final o in osDaData)
+            if (!os.any((x) => x.servico.id == o.servico.id)) o,
+        ];
+        _descricao.text = e.descricao;
+        _valor.text = formatarCentavos(e.valorTotal);
+        _finalidade.text = e.finalidade ?? '';
+        final cat = cats.where((c) => c.id == e.categoriaId).firstOrNull;
+        _categoriaId = cat?.paiId ?? e.categoriaId;
+        _subcategoriaId = e.subcategoriaId;
+        _data = soData(e.dataOperacao);
+        _servicoId = _osDoDia.any((o) => o.servico.id == e.servicoId)
+            ? e.servicoId
+            : null;
+        _forma = _formaDe(e.formaPagamentoId) ?? _forma;
+        _parcelas = widget.parcelasExistentes;
+        _carregando = false;
+      });
+      return;
+    }
+    final contagem = <String, int>{};
+    final exemplo = <String, LancamentoRow>{};
+    for (final l in minhas) {
+      if (l.parcela.numero != 1) continue;
+      final chave = l.lancamento.descricao.trim().toLowerCase();
+      contagem[chave] = (contagem[chave] ?? 0) + 1;
+      exemplo.putIfAbsent(chave, () => l.lancamento);
+    }
+    final ordem = contagem.keys.toList()
+      ..sort((a, b) => contagem[b]!.compareTo(contagem[a]!));
     setState(() {
+      _frequentes = [for (final k in ordem.take(5)) exemplo[k]!];
       _categorias = cats;
       _osDoDia = os;
       // Agilidade: a OS mais recente do dia (do próprio técnico) já vem
@@ -199,14 +277,28 @@ class _TelaNovaDespesaState extends ConsumerState<TelaNovaDespesa> {
       _servicoId = os.firstOrNull?.servico.id;
       // Agilidade: repete a forma de pagamento da última despesa.
       final ultima = minhas.firstOrNull?.lancamento;
-      if (ultima?.formaPagamentoId case final f?) {
-        _forma =
-            TipoFormaPagamento.values
-                .where((t) => idFormaPadrao(t) == f)
-                .firstOrNull ??
-            _forma;
-      }
+      _forma = _formaDe(ultima?.formaPagamentoId) ?? _forma;
       _carregando = false;
+    });
+  }
+
+  TipoFormaPagamento? _formaDe(String? formaId) => formaId == null
+      ? null
+      : TipoFormaPagamento.values
+            .where((t) => idFormaPadrao(t) == formaId)
+            .firstOrNull;
+
+  /// Toque numa despesa frequente: descrição, categoria e forma iguais às
+  /// da última vez (falta só o valor).
+  void _usarFrequente(LancamentoRow l) {
+    final cat = _categorias.where((c) => c.id == l.categoriaId).firstOrNull;
+    setState(() {
+      _preenchido++;
+      _descricao.text = l.descricao;
+      _categoriaId = cat?.paiId ?? l.categoriaId;
+      _subcategoriaId = l.subcategoriaId;
+      _forma = _formaDe(l.formaPagamentoId) ?? _forma;
+      if (l.finalidade case final f?) _finalidade.text = f;
     });
   }
 
@@ -252,31 +344,36 @@ class _TelaNovaDespesaState extends ConsumerState<TelaNovaDespesa> {
     });
     try {
       final foto = _foto;
-      await ref.read(registrarDespesaTecnicoProvider)(
-        _executor,
-        DadosDespesaTecnico(
-          descricao: _descricao.text.trim(),
-          valor: lerReais(_valor.text)!,
-          categoriaId: _categoriaId!,
-          subcategoriaId: _subcategoriaId,
-          data: _data,
-          forma: _forma,
-          parcelas: _forma == TipoFormaPagamento.credito ? _parcelas : 1,
-          servicoId: _servicoId,
-          finalidade: _finalidade.text.trim().isEmpty
-              ? null
-              : _finalidade.text.trim(),
-          comprovante: foto == null
-              ? null
-              : DadosComprovante(nomeArquivo: foto.nome, bytes: foto.bytes),
-        ),
+      final dados = DadosDespesaTecnico(
+        descricao: _descricao.text.trim(),
+        valor: lerReais(_valor.text)!,
+        categoriaId: _categoriaId!,
+        subcategoriaId: _subcategoriaId,
+        data: _data,
+        forma: _forma,
+        parcelas: _forma == TipoFormaPagamento.credito ? _parcelas : 1,
+        servicoId: _servicoId,
+        finalidade: _finalidade.text.trim().isEmpty
+            ? null
+            : _finalidade.text.trim(),
+        comprovante: foto == null
+            ? null
+            : DadosComprovante(nomeArquivo: foto.nome, bytes: foto.bytes),
       );
+      if (widget.existente case final e?) {
+        await ref.read(corrigirDespesaTecnicoProvider)(_executor, e.id, dados);
+      } else {
+        await ref.read(registrarDespesaTecnicoProvider)(_executor, dados);
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Despesa guardada. Ela vai para o escritório na próxima '
-              'sincronização.',
+              _corrigindo
+                  ? 'Despesa corrigida. A correção vai para o escritório na '
+                        'próxima sincronização.'
+                  : 'Despesa guardada. Ela vai para o escritório na próxima '
+                        'sincronização.',
             ),
           ),
         );
@@ -299,7 +396,7 @@ class _TelaNovaDespesaState extends ConsumerState<TelaNovaDespesa> {
       appBar: AppBar(
         backgroundColor: CoresAquaplin.marinho,
         foregroundColor: Colors.white,
-        title: const Text('Nova despesa'),
+        title: Text(_corrigindo ? 'Corrigir despesa' : 'Nova despesa'),
       ),
       body: _carregando
           ? const Center(child: CircularProgressIndicator())
@@ -308,28 +405,52 @@ class _TelaNovaDespesaState extends ConsumerState<TelaNovaDespesa> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          key: const ValueKey('despesa.foto'),
-                          onPressed: _lendo ? null : () => _tirarFoto(true),
-                          icon: const Icon(Icons.photo_camera_outlined),
-                          label: Text(
-                            _foto == null
-                                ? 'Fotografar o cupom'
-                                : 'Tirar outra foto',
+                  if (_frequentes.isNotEmpty) ...[
+                    const Text(
+                      'Mais lançadas (um toque preenche):',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: CoresAquaplin.textoSecundario,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final l in _frequentes)
+                          ActionChip(
+                            key: ValueKey('despesa.rapida.${l.descricao}'),
+                            label: Text(l.descricao),
+                            onPressed: () => _usarFrequente(l),
+                          ),
+                      ],
+                    ),
+                    espaco,
+                  ],
+                  if (!_corrigindo)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            key: const ValueKey('despesa.foto'),
+                            onPressed: _lendo ? null : () => _tirarFoto(true),
+                            icon: const Icon(Icons.photo_camera_outlined),
+                            label: Text(
+                              _foto == null
+                                  ? 'Fotografar o cupom'
+                                  : 'Tirar outra foto',
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      IconButton(
-                        tooltip: 'Escolher da galeria',
-                        onPressed: _lendo ? null : () => _tirarFoto(false),
-                        icon: const Icon(Icons.photo_library_outlined),
-                      ),
-                    ],
-                  ),
+                        const SizedBox(width: 8),
+                        IconButton(
+                          tooltip: 'Escolher da galeria',
+                          onPressed: _lendo ? null : () => _tirarFoto(false),
+                          icon: const Icon(Icons.photo_library_outlined),
+                        ),
+                      ],
+                    ),
                   if (_lendo)
                     const Padding(
                       padding: EdgeInsets.only(top: 8),
@@ -373,24 +494,29 @@ class _TelaNovaDespesaState extends ConsumerState<TelaNovaDespesa> {
                         (v ?? '').trim().isEmpty ? 'Descreva a despesa.' : null,
                   ),
                   espaco,
-                  DropdownButtonFormField<String>(
-                    key: const ValueKey('despesa.categoria'),
-                    initialValue: _categoriaId,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Categoria *'),
-                    items: [
-                      for (final c in _principais)
-                        DropdownMenuItem(value: c.id, child: Text(c.nome)),
-                    ],
-                    onChanged: (v) => setState(() {
-                      _categoriaId = v;
-                      _subcategoriaId = null;
-                    }),
+                  KeyedSubtree(
+                    key: ValueKey('despesa.preenchida.$_preenchido'),
+                    child: DropdownButtonFormField<String>(
+                      key: const ValueKey('despesa.categoria'),
+                      initialValue: _categoriaId,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Categoria *',
+                      ),
+                      items: [
+                        for (final c in _principais)
+                          DropdownMenuItem(value: c.id, child: Text(c.nome)),
+                      ],
+                      onChanged: (v) => setState(() {
+                        _categoriaId = v;
+                        _subcategoriaId = null;
+                      }),
+                    ),
                   ),
                   if (_subs.isNotEmpty) ...[
                     espaco,
                     DropdownButtonFormField<String?>(
-                      key: ValueKey('despesa.sub.$_categoriaId'),
+                      key: ValueKey('despesa.sub.$_categoriaId.$_preenchido'),
                       initialValue: _subcategoriaId,
                       isExpanded: true,
                       decoration: const InputDecoration(
@@ -509,7 +635,9 @@ class _TelaNovaDespesaState extends ConsumerState<TelaNovaDespesa> {
                     key: const ValueKey('despesa.salvar'),
                     onPressed: _salvando || _lendo ? null : _salvar,
                     icon: const Icon(Icons.check),
-                    label: const Text('Guardar despesa'),
+                    label: Text(
+                      _corrigindo ? 'Guardar correção' : 'Guardar despesa',
+                    ),
                   ),
                   const SizedBox(height: 8),
                   const Text(
