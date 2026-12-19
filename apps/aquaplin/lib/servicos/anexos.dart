@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:aquaplin_core/aquaplin_core.dart';
@@ -167,23 +168,52 @@ class _ListaAnexosState extends ConsumerState<ListaAnexos> {
     }
   }
 
-  /// No celular: mostra a foto na tela (as fotos de outros aparelhos
-  /// ficam só no computador do escritório).
+  /// No celular: mostra a foto na tela. A foto que só existe no computador
+  /// do escritório (tirada no PC ou em outro aparelho) é baixada na hora,
+  /// pelo Wi-Fi do escritório, e fica guardada no celular.
   Future<void> _verNoCelular(AnexoRow a) async {
-    final arquivo = _servico.arquivo(a);
-    if (a.tipo != 'FOTO' || !arquivo.existsSync()) {
-      ScaffoldMessenger.of(context).showSnackBar(
+    final mensageiro = ScaffoldMessenger.of(context);
+    var arquivo = _servico.arquivo(a);
+    if (a.tipo != 'FOTO') {
+      mensageiro.showSnackBar(
         const SnackBar(
           content: Text(
-            'Este arquivo está guardado no computador do escritório.',
+            'Este documento está guardado no computador do escritório.',
           ),
         ),
       );
       return;
     }
+    final cliente = ref.read(clienteSincronizacaoProvider);
+    if (arquivo.existsSync()) {
+      unawaited(cliente.marcarFotoVista(a.hash, a.extensao));
+    } else {
+      final baixou = await _baixando(
+        () => cliente.baixarArquivo(a.hash, a.extensao),
+      );
+      if (!mounted) return;
+      if (baixou != true) {
+        mensageiro.showSnackBar(
+          SnackBar(
+            content: Text(
+              baixou == null
+                  ? 'Para ver esta foto, conecte o celular ao Wi-Fi do '
+                        'escritório (com o programa aberto no computador).'
+                  : 'O computador do escritório não tem mais esta foto.',
+            ),
+            backgroundColor: CoresAquaplin.alerta,
+          ),
+        );
+        return;
+      }
+      arquivo = _servico.arquivo(a);
+      setState(() {});
+    }
+    if (!mounted) return;
     await showDialog<void>(
       context: context,
       builder: (ctx) => Dialog(
+        key: const ValueKey('anexo.foto'),
         insetPadding: const EdgeInsets.all(8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -200,6 +230,36 @@ class _ListaAnexosState extends ConsumerState<ListaAnexos> {
         ),
       ),
     );
+  }
+
+  /// Mostra "Baixando a foto…" enquanto [baixar] roda. `null` quando o
+  /// celular não alcança o computador.
+  Future<bool?> _baixando(Future<bool> Function() baixar) async {
+    final navegador = Navigator.of(context);
+    unawaited(
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => const AlertDialog(
+          content: Row(
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(width: 16),
+              Expanded(child: Text('Baixando a foto do escritório…')),
+            ],
+          ),
+        ),
+      ),
+    );
+    try {
+      return await baixar();
+    } on FalhaSincronizacao {
+      return null;
+    } on ErroRegra {
+      return null;
+    } finally {
+      navegador.pop();
+    }
   }
 
   @override
@@ -237,6 +297,7 @@ class _ListaAnexosState extends ConsumerState<ListaAnexos> {
                   anexo: a,
                   arquivo: _servico.arquivo(a),
                   mostrarOrigem: widget.mostrarOrigem,
+                  noEscritorio: celular,
                   aoAbrir: celular
                       ? () => _verNoCelular(a)
                       : () => ref.read(abrirArquivoProvider)(
@@ -303,8 +364,11 @@ class _CartaoAnexo extends StatelessWidget {
     required this.mostrarOrigem,
     required this.aoAbrir,
     required this.aoExcluir,
+    this.noEscritorio = false,
   });
 
+  /// No celular: a foto ainda não foi baixada do computador do escritório.
+  final bool noEscritorio;
   final AnexoRow anexo;
   final File arquivo;
   final bool mostrarOrigem;
@@ -314,6 +378,7 @@ class _CartaoAnexo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final foto = anexo.tipo == 'FOTO';
+    final naoBaixada = noEscritorio && !arquivo.existsSync();
     final excluir = aoExcluir;
     return SizedBox(
       width: 150,
@@ -334,7 +399,30 @@ class _CartaoAnexo extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    if (foto)
+                    if (foto && naoBaixada)
+                      const ColoredBox(
+                        color: Color(0xFFE6EEF9),
+                        child: Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.cloud_download_outlined,
+                                size: 36,
+                                color: CoresAquaplin.medio,
+                              ),
+                              Text(
+                                'Ver foto',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: CoresAquaplin.medio,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    else if (foto)
                       Image.file(
                         arquivo,
                         fit: BoxFit.cover,

@@ -190,6 +190,11 @@ void main() {
       expect(find.textContaining('escritório avisado'), findsOneWidget);
 
       // Serviço de limpeza com tarefas marcadas com um toque.
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('cel.registrarServico')),
+        -300,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tocarEsperando(
         tester,
         find.byKey(const ValueKey('cel.registrarServico')),

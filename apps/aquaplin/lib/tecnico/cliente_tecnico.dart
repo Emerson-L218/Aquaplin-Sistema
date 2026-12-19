@@ -6,11 +6,12 @@ import '../agua/agua.dart';
 import '../dados/servicos.dart';
 import '../dados/sincronizacao.dart';
 import '../estoque/dialogos_estoque.dart';
-import '../servicos/anexos.dart' show pedirTexto;
+import '../servicos/anexos.dart' show ListaAnexos, pedirTexto;
 import '../servicos/servicos_cliente.dart';
 import '../tema.dart';
 import 'equipamentos_tecnico.dart';
 import '../ui/contato.dart';
+import '../ui/dialogo_quantidade.dart';
 import '../ui/formatos.dart';
 
 class _DadosCliente {
@@ -24,6 +25,7 @@ class _DadosCliente {
     this.equipamentos,
     this.ultimaManutencao,
     this.avisos,
+    this.avulsasHoje,
   );
   final FichaCliente ficha;
   final List<FichaPiscina> piscinas;
@@ -40,6 +42,10 @@ class _DadosCliente {
 
   /// Produtos com aviso de reposição em aberto (ideia E).
   final Set<String> avisos;
+
+  /// "Aplicar produto" feito hoje por este técnico, sem serviço (T4: dá
+  /// para corrigir a quantidade).
+  final List<MovimentacaoEstoqueRow> avulsasHoje;
 }
 
 /// Cliente no celular: resumo, piscinas, estoque e serviços.
@@ -101,9 +107,56 @@ class _TelaClienteTecnicoState extends ConsumerState<TelaClienteTecnico> {
                     a.aviso.produtoId,
                 }
               : const <String>{},
+          _sessao.pode(P.estoqueVer)
+              ? [
+                  for (final m
+                      in await ref
+                          .read(servicoEstoqueProvider)
+                          .movimentacoes(u, id))
+                    if (_avulsaDeHoje(m.movimentacao, u)) m.movimentacao,
+                ]
+              : const <MovimentacaoEstoqueRow>[],
         );
       }();
     });
+  }
+
+  static bool _avulsaDeHoje(MovimentacaoEstoqueRow m, String usuario) {
+    final hoje = DateTime.now();
+    return m.tipo == 'SAIDA' &&
+        m.motivo == MotivoMovimentacao.aplicacao.codigo &&
+        m.origemTipo == null &&
+        m.situacao != 'ESTORNADA' &&
+        m.criadoPor == usuario &&
+        m.data.year == hoje.year &&
+        m.data.month == hoje.month &&
+        m.data.day == hoje.day;
+  }
+
+  /// Corrige a quantidade de um "Aplicar produto" de hoje.
+  Future<void> _corrigirAvulsa(
+    MovimentacaoEstoqueRow m,
+    LinhaEstoque? l,
+  ) async {
+    final q = await pedirQuantidade(
+      context,
+      titulo: 'Corrigir ${l?.produto.produto.nome ?? 'produto'}',
+      mensagem: 'O estoque do cliente é acertado sozinho.',
+      inicial: m.quantidade,
+      unidade: l?.unidade,
+      chave: 'corrigirAvulsa',
+    );
+    if (q == null || q == m.quantidade) return;
+    try {
+      await ref
+          .read(servicoEstoqueProvider)
+          .corrigirSaida(_sessao.usuarioId, m.id, q);
+      _alterou();
+    } on ErroRegra catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.mensagem)));
+    }
   }
 
   void _alterou() {
@@ -548,6 +601,41 @@ class _TelaClienteTecnicoState extends ConsumerState<TelaClienteTecnico> {
                           ),
                         ),
                       ),
+                    if (d.avulsasHoje.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Aplicado hoje (sem serviço)',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: CoresAquaplin.marinho,
+                        ),
+                      ),
+                      for (final m in d.avulsasHoje)
+                        Builder(
+                          builder: (context) {
+                            final l = estoque
+                                .where((x) => x.produto.id == m.produtoId)
+                                .firstOrNull;
+                            final nome = l?.produto.produto.nome ?? 'Produto';
+                            return Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    '$nome: '
+                                    '${formatarQuantidade(m.quantidade, l?.unidade)}',
+                                  ),
+                                ),
+                                TextButton(
+                                  key: ValueKey('cel.corrigirAvulsa.$nome'),
+                                  onPressed: () => _corrigirAvulsa(m, l),
+                                  child: const Text('Corrigir'),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                    ],
                   ],
                 ),
               ],
@@ -576,6 +664,21 @@ class _TelaClienteTecnicoState extends ConsumerState<TelaClienteTecnico> {
                     ),
                 ],
               ),
+              const SizedBox(height: 10),
+              // Todas as fotos do cliente, também as tiradas no escritório:
+              // as que não estão no celular baixam ao tocar ("Ver foto").
+              _Bloco(
+                key: const ValueKey('cel.fotos'),
+                titulo: 'Fotos',
+                icone: Icons.photo_library_outlined,
+                children: [
+                  ListaAnexos(
+                    clienteId: widget.clienteId,
+                    podeAnexar: podeRegistrar,
+                    mostrarOrigem: true,
+                  ),
+                ],
+              ),
             ],
           );
         },
@@ -586,6 +689,7 @@ class _TelaClienteTecnicoState extends ConsumerState<TelaClienteTecnico> {
 
 class _Bloco extends StatelessWidget {
   const _Bloco({
+    super.key,
     required this.titulo,
     required this.icone,
     required this.children,

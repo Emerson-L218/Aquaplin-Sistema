@@ -272,6 +272,31 @@ class SincronizacaoCentral {
     await _executor.anexos.guardarArquivo(hash, extensao, bytes);
   }
 
+  /// Foto guardada no PC para o celular ver (T4), cifrada com a chave do
+  /// celular. `null` se o PC não tem o arquivo ou se ele não é de um anexo
+  /// (o celular só baixa fotos e documentos dos clientes).
+  Future<Uint8List?> enviarArquivo(
+    String dispositivoId,
+    String hash,
+    String extensao,
+  ) async {
+    final (_, chave) = await _dispositivo(dispositivoId);
+    final anexo =
+        await (_db.select(_db.anexos)
+              ..where(
+                (a) =>
+                    a.hash.equals(hash) &
+                    a.extensao.equals(extensao) &
+                    a.excluidoEm.isNull(),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (anexo == null) return null;
+    if (!await _executor.anexos.temArquivo(hash, extensao)) return null;
+    final bytes = await _executor.anexos.lerArquivo(hash, extensao);
+    return CifraSync.cifrar(bytes, chave);
+  }
+
   /// Versão do app do técnico que o PC tem para entregar (resposta
   /// cifrada; `apk` nulo se o PC não tem nenhuma).
   Future<Uint8List> infoAtualizacao(String dispositivoId) async {

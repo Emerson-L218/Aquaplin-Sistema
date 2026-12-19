@@ -189,6 +189,10 @@ class ServicoAnexos {
   /// Arquivo do anexo no disco.
   File arquivo(AnexoRow a) => File(_caminho(a.hash, a.extensao));
 
+  /// Arquivo pelo conteúdo (hash).
+  File arquivoPorHash(String hash, String extensao) =>
+      File(_caminho(hash, extensao));
+
   Future<void> alterarLegenda(
     String executorId,
     String anexoId,
