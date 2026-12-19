@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 
 import '../agenda/servico_agenda.dart';
+import '../agua/servico_agua.dart';
 import '../banco/banco.dart';
 import '../estoque/servico_estoque.dart';
 import '../financeiro/catalogo_financeiro.dart';
@@ -26,6 +27,7 @@ abstract final class TipoOperacao {
   static const agendaCheckin = 'agenda.checkin';
   static const agendaCheckout = 'agenda.checkout';
   static const agendaConcluir = 'agenda.concluir';
+  static const registrarMedicao = 'agua.medicao';
 }
 
 /// Uma operação na fila (ou recebida pelo PC).
@@ -207,13 +209,15 @@ class ExecutorOperacoes {
          pasta: pastaAnexos,
          relogio: relogio,
          dispositivoId: dispositivoId,
-       );
+       ),
+       _agua = ServicoAgua(db, relogio: relogio, dispositivoId: dispositivoId);
 
   final ServicoAtendimentos _atendimentos;
   final ServicoFinanceiro _financeiro;
   final ServicoEstoque _estoque;
   final ServicoAgenda _agenda;
   final ServicoAnexos _anexos;
+  final ServicoAgua _agua;
 
   ServicoAnexos get anexos => _anexos;
 
@@ -321,6 +325,13 @@ class ExecutorOperacoes {
               ),
           ],
           em: DateTime.parse(d['em']! as String),
+        );
+      case TipoOperacao.registrarMedicao:
+        await _agua.registrar(
+          u,
+          d['clienteId']! as String,
+          DadosMedicao.deJson((d['dados']! as Map).cast()),
+          id: d['id']! as String,
         );
       default:
         throw ArgumentError('Operação desconhecida: ${op.tipo}');
@@ -694,6 +705,35 @@ class ServicoAgendaComFila extends ServicoAgenda {
         'em': quando.toIso8601String(),
       });
       return r;
+    });
+  }
+}
+
+/// Medições da água no celular: grava no aparelho e põe na fila para o PC.
+class ServicoAguaComFila extends ServicoAgua {
+  ServicoAguaComFila(this._banco, {super.relogio, super.dispositivoId})
+    : _fila = FilaOperacoes(_banco, relogio: relogio),
+      super(_banco);
+
+  final AquaplinDb _banco;
+  final FilaOperacoes _fila;
+
+  @override
+  Future<String> registrar(
+    String executorId,
+    String clienteId,
+    DadosMedicao d, {
+    String? id,
+  }) {
+    final novo = id ?? novoId();
+    return _banco.transaction(() async {
+      await super.registrar(executorId, clienteId, d, id: novo);
+      await _fila.enfileirar(TipoOperacao.registrarMedicao, executorId, {
+        'id': novo,
+        'clienteId': clienteId,
+        'dados': d.paraJson(),
+      }, opId: novo);
+      return novo;
     });
   }
 }

@@ -35,6 +35,17 @@ class Produtos extends Table with ColunasPadrao {
   /// volume da piscina.
   RealColumn get dosePorM3 => real().nullable()();
 
+  /// Correção da água (T1): parâmetro que o produto corrige (`PH`,
+  /// `ALCALINIDADE`, `CLORO_LIVRE`)…
+  TextColumn get correcaoParametro => text().nullable()();
+
+  /// …quantidade por m³ (na unidade do produto)…
+  RealColumn get correcaoDosePorM3 => real().nullable()();
+
+  /// …e quanto essa quantidade muda o parâmetro (positivo sobe, negativo
+  /// baixa). Ex.: 0,02 kg/m³ de barrilha sobe o pH em 0,2.
+  RealColumn get correcaoEfeito => real().nullable()();
+
   /// Marca + produto normalizados: chave da reimportação (não duplica).
   TextColumn get chave => text().unique()();
 

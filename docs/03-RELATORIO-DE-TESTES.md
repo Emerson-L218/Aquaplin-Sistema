@@ -255,3 +255,21 @@ caixa, exportar planilha e as abas por cliente, parcelas, fluxo de caixa e
 comparar anos. O gestor passa a ver o menu Relatórios só com o
 Financeiro (consumo continua só do administrador).
 
+
+## Parâmetros da água — Entrega T1 (versão 0.22.0)
+
+Testes novos: `packages/aquaplin_core/test/agua_test.dart` (10) e o teste
+de tela `apps/aquaplin/test/agua_widget_test.dart` (1); o teste do celular
+em `widget_test.dart` ganhou a medição da água.
+
+Testado: cores verde/amarelo/vermelho pelas faixas; cloro combinado; faixas
+padrão e alteração só pelo administrador; pH e cloro livre obrigatórios e
+valores impossíveis recusados; última medição e histórico; reenviar com o
+mesmo número não duplica; exclusão guardada; sugestão de produto pelo
+volume (40 m³, pH 7,0 → 7,4 = 0,8 kg ou 1,6 kg conforme a dose), primeiro o
+que o cliente tem em casa, produto que só baixa não é sugerido para subir;
+correção do produto validada; medição feita no celular sem rede chega ao PC
+uma vez só e a faixa ajustada no PC chega ao celular; atualização de um
+banco da versão 0.21 (esquema 17 → 18). Na tela: repetir a última, cores e
+cloro combinado na hora, sugestão de 1,2 kg com *Aplicar* já preenchido
+(saldo 3 → 1,8 kg); no celular, botões + e − e envio ao PC.

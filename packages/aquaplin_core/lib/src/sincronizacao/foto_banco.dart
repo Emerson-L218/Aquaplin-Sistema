@@ -39,6 +39,8 @@ const tabelasDaFoto = [
   'aplicacoes_produto',
   'manutencoes',
   'anexos',
+  'faixas_agua',
+  'medicoes_agua',
   'categorias_financeiras',
   'formas_pagamento',
   'lancamentos',

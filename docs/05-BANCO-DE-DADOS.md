@@ -1,6 +1,6 @@
 # Estrutura do banco de dados
 
-Gerado automaticamente a partir do banco real (esquema 17, versão 0.21.0) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
+Gerado automaticamente a partir do banco real (esquema 18, versão 0.22.0) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
 
 ## Regras comuns
 
@@ -9,7 +9,7 @@ Gerado automaticamente a partir do banco real (esquema 17, versão 0.21.0) com `
 - Toda alteração relevante grava a tabela `auditoria` (quem, quando, campo, valor anterior e novo).
 - Estoque é controlado por **movimentações** (entradas e saídas com lotes), nunca por alteração direta da quantidade.
 
-## Tabelas (61)
+## Tabelas (63)
 
 ### `anexos`
 
@@ -391,6 +391,20 @@ Além das colunas padrão:
 | `quantidade` | INTEGER | sim |  |
 | `repetidas` | INTEGER | sim |  |
 
+### `faixas_agua`
+
+Faixa de cada parâmetro da água (pH, cloro livre…). Dentro de `minIdeal..maxIdeal` é verde; dentro de `minAceitavel..maxAceitavel` é amarelo; fora disso é vermelho. O administrador pode mudar.
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `parametro` | TEXT | sim |  |
+| `min_ideal` | REAL | sim |  |
+| `max_ideal` | REAL | sim |  |
+| `min_aceitavel` | REAL | sim |  |
+| `max_aceitavel` | REAL | sim |  |
+| `atualizado_em` | INTEGER | sim |  |
+| `atualizado_por` | TEXT | não |  |
+
 ### `faturas_cartao`
 
 Fatura mensal de um cartão. Criada quando a primeira parcela cai nela.
@@ -574,6 +588,26 @@ Além das colunas padrão:
 | `data` | INTEGER | sim |  |
 | `tipo` | TEXT | sim |  |
 | `descricao` | TEXT | sim |  |
+| `observacoes` | TEXT | não |  |
+
+### `medicoes_agua`
+
+Uma medição da água feita na piscina do cliente.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `cliente_id` | TEXT | sim | `clientes` |
+| `piscina_id` | TEXT | não | `piscinas` |
+| `servico_id` | TEXT | não | `servicos` |
+| `data` | INTEGER | sim |  |
+| `tecnico_id` | TEXT | não |  |
+| `ph` | REAL | não |  |
+| `alcalinidade` | REAL | não |  |
+| `cloro_livre` | REAL | não |  |
+| `cloro_total` | REAL | não |  |
+| `aspecto` | TEXT | não |  |
 | `observacoes` | TEXT | não |  |
 
 ### `mensalidades`
@@ -836,6 +870,9 @@ Além das colunas padrão:
 | `funcao` | TEXT | não |  |
 | `unidade_medida` | TEXT | não |  |
 | `dose_por_m3` | REAL | não |  |
+| `correcao_parametro` | TEXT | não |  |
+| `correcao_dose_por_m3` | REAL | não |  |
+| `correcao_efeito` | REAL | não |  |
 | `chave` | TEXT | sim |  |
 | `origem` | TEXT | sim |  |
 | `importacao_id` | TEXT | não |  |

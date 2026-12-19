@@ -331,12 +331,37 @@ void main() {
     await esperar(tester);
     expect(find.text('3 kg'), findsOneWidget);
 
+    // Medição da água: botões + e − e a cor aparecem na hora.
+    expect(find.text('Nenhuma medição ainda.'), findsOneWidget);
+    await tocarEsperando(tester, find.byKey(const ValueKey('cel.medirAgua')));
+    await esperar(tester);
+    await tester.enterText(find.byKey(const ValueKey('agua.valor.PH')), '7,4');
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.byKey(const ValueKey('agua.mais.PH')));
+      await tester.pump();
+    }
+    expect(find.text('7,7'), findsOneWidget);
+    expect(find.text('Atenção · ideal 7,2 a 7,6'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('agua.valor.CLORO_LIVRE')),
+      '2',
+    );
+    await tocarEsperando(tester, find.byKey(const ValueKey('agua.salvar')));
+    await esperar(tester);
+    expect(find.textContaining('Última medição'), findsOneWidget);
+    expect(find.text('pH 7,7'), findsOneWidget);
+
     await tester.pageBack();
     await esperar(tester);
-    expect(find.text('1 registro(s) aguardando envio'), findsOneWidget);
+    expect(find.text('2 registro(s) aguardando envio'), findsOneWidget);
     await tocarEsperando(tester, find.byKey(const ValueKey('cel.sincronizar')));
     await esperar(tester, 30);
     expect(find.text('Tudo enviado ao escritório'), findsOneWidget);
+    final medicoes = (await tester.runAsync(
+      () => pc.select(pc.medicoesAgua).get(),
+    ))!;
+    expect(medicoes.single.ph, closeTo(7.7, 1e-9));
+    expect(medicoes.single.cloroLivre, 2);
     // Depois de sincronizar, o celular avisa que o PC tem app novo.
     expect(find.byKey(const ValueKey('cel.atualizacao')), findsOneWidget);
     expect(find.textContaining('v9.9.9'), findsOneWidget);
@@ -1620,7 +1645,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('ficha tem as 10 abas do documento', (tester) async {
+    testWidgets('ficha tem as 11 abas', (tester) async {
       final db = await abrirApp(tester);
       await preparar(tester, db);
       await abrirCliente(tester);
@@ -1628,6 +1653,7 @@ void main() {
         'dados',
         'piscinas',
         'equipamentos',
+        'agua',
         'estoque',
         'compras',
         'servicos',

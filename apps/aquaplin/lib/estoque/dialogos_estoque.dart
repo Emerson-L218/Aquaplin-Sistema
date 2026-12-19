@@ -437,11 +437,17 @@ class DialogoLancamento extends ConsumerStatefulWidget {
     required this.clienteId,
     required this.tipo,
     this.produto,
+    this.quantidade,
+    this.observacoes,
   });
 
   final String clienteId;
   final TipoLancamentoEstoque tipo;
   final ProdutoComCategoria? produto;
+
+  /// Quantidade já preenchida (ex.: sugestão pela medição da água).
+  final double? quantidade;
+  final String? observacoes;
 
   @override
   ConsumerState<DialogoLancamento> createState() => _DialogoLancamentoState();
@@ -449,10 +455,14 @@ class DialogoLancamento extends ConsumerStatefulWidget {
 
 class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
   late ProdutoComCategoria? _produto = widget.produto;
-  final _quantidade = TextEditingController();
+  late final _quantidade = TextEditingController(
+    text: widget.quantidade == null
+        ? ''
+        : formatarQuantidade(widget.quantidade!),
+  );
   final _data = TextEditingController(text: formatarData(DateTime.now()));
   final _validade = TextEditingController();
-  final _observacoes = TextEditingController();
+  late final _observacoes = TextEditingController(text: widget.observacoes);
   String? _unidade;
   MotivoMovimentacao? _motivo;
   double? _saldo;

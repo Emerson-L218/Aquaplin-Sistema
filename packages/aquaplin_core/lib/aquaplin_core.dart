@@ -5,11 +5,14 @@
 library;
 
 export 'src/agenda/servico_agenda.dart';
+export 'src/agua/parametros_agua.dart';
+export 'src/agua/servico_agua.dart';
 export 'src/atualizacao/servico_atualizacao.dart';
 export 'src/auditoria/servico_auditoria.dart';
 export 'src/backup/servico_backup.dart';
 export 'src/banco/banco.dart';
 export 'src/banco/tabelas.dart';
+export 'src/banco/tabelas_agua.dart';
 export 'src/banco/tabelas_clientes.dart';
 export 'src/banco/tabelas_equipamentos.dart';
 export 'src/banco/tabelas_piscinas.dart';

@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../agua/parametros_agua.dart';
 import '../equipamentos/consumo.dart';
 import '../financeiro/catalogo_financeiro.dart';
 import '../servicos/tipos_servico.dart';
@@ -7,6 +8,7 @@ import '../ids.dart';
 import '../modulos/registro_modulos.dart';
 import '../seguranca/permissoes.dart';
 import 'tabelas.dart';
+import 'tabelas_agua.dart';
 import 'tabelas_clientes.dart';
 import 'tabelas_equipamentos.dart';
 import 'tabelas_estoque.dart';
@@ -85,6 +87,8 @@ part 'banco.g.dart';
     Orcamentos,
     OrcamentoItens,
     OrcamentoModelos,
+    FaixasAgua,
+    MedicoesAgua,
   ],
 )
 class AquaplinDb extends _$AquaplinDb {
@@ -348,6 +352,23 @@ class AquaplinDb extends _$AquaplinDb {
         await _criarIndice(idxOrcamentosCliente);
         await _criarIndice(idxOrcamentoItensOrcamento);
       }
+      if (from < 18) {
+        // Parâmetros da água (Entrega T1). Só acrescenta.
+        await m.createTable(faixasAgua);
+        await m.createTable(medicoesAgua);
+        await _criarIndice(idxMedicoesAguaCliente);
+        for (final (coluna, tipo) in [
+          ('correcao_parametro', 'TEXT'),
+          ('correcao_dose_por_m3', 'REAL'),
+          ('correcao_efeito', 'REAL'),
+        ]) {
+          if (!await _temColuna('produtos', coluna)) {
+            await customStatement(
+              'ALTER TABLE produtos ADD COLUMN $coluna $tipo',
+            );
+          }
+        }
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -449,6 +470,22 @@ class AquaplinDb extends _$AquaplinDb {
 
     await semearCatalogoFinanceiro(this, agora);
 
+    // Faixas padrão dos parâmetros da água (não muda as já ajustadas).
+    for (final p in ParametroAgua.values) {
+      final f = p.faixaPadrao;
+      await into(faixasAgua).insert(
+        FaixasAguaCompanion.insert(
+          parametro: p.codigo,
+          minIdeal: f.minIdeal,
+          maxIdeal: f.maxIdeal,
+          minAceitavel: f.minAceitavel,
+          maxAceitavel: f.maxAceitavel,
+          atualizadoEm: agora,
+        ),
+        mode: InsertMode.insertOrIgnore,
+      );
+    }
+
     await into(configuracoes).insert(
       ConfiguracoesCompanion.insert(
         chave: ChavesConfig.idInstalacao,
@@ -524,7 +561,7 @@ class AquaplinDb extends _$AquaplinDb {
 }
 
 /// Versão atual da estrutura do banco (gravada em `PRAGMA user_version`).
-const versaoEsquemaAtual = 17;
+const versaoEsquemaAtual = 18;
 
 /// Chaves conhecidas da tabela de configurações.
 abstract final class ChavesConfig {
