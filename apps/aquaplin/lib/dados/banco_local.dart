@@ -2,6 +2,7 @@ import 'package:aquaplin_core/aquaplin_core.dart';
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -15,14 +16,19 @@ const nomeArquivoBanco = 'aquaplin.sqlite';
 Future<String> pastaDados() async =>
     (await getApplicationSupportDirectory()).path;
 
-/// Abre (ou cria) o banco de dados local.
-Future<({AquaplinDb db, String caminho})> abrirBancoLocal() async {
+/// Abre (ou cria) o banco de dados local. No celular vem a [chave] que
+/// destrava o banco cifrado.
+Future<({AquaplinDb db, String caminho})> abrirBancoLocal({
+  String? chave,
+}) async {
   final caminho = p.join(await pastaDados(), nomeArquivoBanco);
   final executor = driftDatabase(
     name: 'aquaplin',
     native: DriftNativeOptions(
       databasePath: () async => caminho,
       setup: (db) {
+        // A chave tem de ser o primeiro comando.
+        if (chave != null) db.execute(CifraBanco.comandoChave(chave));
         // WAL: leituras não bloqueiam gravações e o arquivo resiste melhor a
         // quedas de energia.
         db.execute('PRAGMA journal_mode = WAL');
@@ -35,6 +41,21 @@ Future<({AquaplinDb db, String caminho})> abrirBancoLocal() async {
   await db.customSelect('SELECT 1').get();
   return (db: db, caminho: caminho);
 }
+
+/// Chave do banco do celular, guardada no cofre do Android (Keystore).
+/// Criada na primeira vez; nunca sai do aparelho.
+Future<String> chaveBancoCelular() async {
+  const cofre = FlutterSecureStorage();
+  const nome = 'aquaplin.chave_banco';
+  final atual = await cofre.read(key: nome);
+  if (atual != null) return atual;
+  final nova = CifraBanco.gerarChave();
+  await cofre.write(key: nome, value: nova);
+  return nova;
+}
+
+/// O banco deste aparelho está cifrado (celular)?
+final bancoCifradoProvider = Provider<bool>((ref) => false);
 
 /// Banco de dados aberto pelo aplicativo (definido em `main`).
 final bancoProvider = Provider<AquaplinDb>(

@@ -41,18 +41,48 @@ Future<void> main() async {
   final caminhoBanco = p.join(pasta, nomeArquivoBanco);
   final avisos = <String>[];
 
+  // Celular: banco cifrado com a chave do cofre do Android. Um banco
+  // antigo sem cifra é cifrado agora, sem perder nada.
+  final celular = defaultTargetPlatform == TargetPlatform.android;
+  String? chave;
+  if (celular) {
+    chave = await chaveBancoCelular();
+    try {
+      switch (CifraBanco.preparar(caminhoBanco, chave)) {
+        case ResultadoCifra.semSuporte:
+          chave = null;
+          avisos.add('Este celular não tem a proteção do banco de dados.');
+        case ResultadoCifra.recriado:
+          avisos.add(
+            'Os dados deste celular não puderam ser abertos e foram postos '
+            'de lado. Conecte de novo ao computador do escritório para '
+            'receber tudo outra vez.',
+          );
+        case ResultadoCifra.novo ||
+            ResultadoCifra.jaCifrado ||
+            ResultadoCifra.cifradoAgora:
+          break;
+      }
+    } catch (e) {
+      // Falhou a troca: o banco continua como estava (sem cifra).
+      chave = CifraBanco.cifrado(caminhoBanco) ? chave : null;
+      avisos.add('Não foi possível proteger o banco do celular: $e');
+    }
+  }
+
   // Atualização do programa com estrutura de banco nova: guarda uma cópia
   // do banco antes de migrar.
   try {
     await ServicoBackup.backupPreMigracaoSeNecessario(
       caminhoBanco: caminhoBanco,
       pastaBackups: pastaBackups,
+      chave: chave,
     );
   } catch (e) {
     avisos.add('Não foi possível copiar o banco antes da atualização: $e');
   }
 
-  final banco = await abrirBancoLocal();
+  final banco = await abrirBancoLocal(chave: chave);
   final idInstalacao = await banco.db.lerConfiguracao(
     ChavesConfig.idInstalacao,
   );
@@ -72,11 +102,11 @@ Future<void> main() async {
     }
   }
 
-  final celular = defaultTargetPlatform == TargetPlatform.android;
   final container = ProviderContainer(
     overrides: [
       bancoProvider.overrideWithValue(banco.db),
       caminhoBancoProvider.overrideWithValue(banco.caminho),
+      bancoCifradoProvider.overrideWithValue(chave != null),
       pastaBackupsProvider.overrideWithValue(pastaBackups),
       pastaAnexosProvider.overrideWithValue(pastaAnexos),
       pastaAtualizacoesProvider.overrideWithValue(

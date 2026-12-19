@@ -25,3 +25,10 @@ dev_dependencies:
   drift_dev: ^2.35.3
   lints: ^6.0.0
   test: ^1.33.0
+
+# Testes do núcleo usam o SQLite com cifra (o mesmo do celular). O app
+# escolhe o seu em apps/aquaplin/pubspec.yaml.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc

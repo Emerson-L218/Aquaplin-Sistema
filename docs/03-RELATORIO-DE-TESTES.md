@@ -336,3 +336,19 @@ miniatura; aplicar 0,5 kg sem serviço aparece em "Aplicado hoje" e
 *Corrigir* para 0,3 kg chega ao PC com uma única saída de 0,3 kg; menu
 *Fotos do escritório* mostra o espaço e desliga a opção da agenda.
 
+
+## Banco do celular cifrado — Entrega T5 (versão 0.26.0)
+
+Teste novo: `packages/aquaplin_core/test/cifra_banco_test.dart` (5). Os
+testes do núcleo passaram a rodar com o SQLite com cifra (o mesmo do
+celular), e todos passam com ele.
+
+Testado: o SQLite tem cifra; a chave tem 64 caracteres e muda a cada
+geração; chave fora do formato é recusada; banco novo nasce cifrado, o
+conteúdo não aparece no arquivo e só abre com a chave; banco antigo sem
+cifra é cifrado sem perder usuários nem a fila de envio (e a cópia
+temporária é apagada); banco que não abre com a chave é posto de lado e o
+celular começa vazio; a cópia antes da atualização lê o banco cifrado e
+continua cifrada. O APK só pode ser montado pelo GitHub (parado pela
+cobrança da conta): conferir no celular depois da atualização.
+

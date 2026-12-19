@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../dados/atualizacao.dart';
+import '../dados/banco_local.dart' show bancoCifradoProvider;
 import '../dados/servicos.dart';
 import '../agua/agua.dart' show medirAgua;
 import '../dados/sincronizacao.dart';
@@ -254,6 +255,18 @@ class _TelaPrincipalTecnicoState extends ConsumerState<TelaPrincipalTecnico> {
                 enabled: false,
                 child: Text('${sessao.nome} · v$versaoSistema'),
               ),
+              if (ref.read(bancoCifradoProvider))
+                const PopupMenuItem(
+                  key: ValueKey('cel.protegido'),
+                  enabled: false,
+                  child: Row(
+                    children: [
+                      Icon(Icons.lock_outline, size: 18),
+                      SizedBox(width: 8),
+                      Text('Dados do celular protegidos'),
+                    ],
+                  ),
+                ),
               const PopupMenuItem(
                 key: ValueKey('cel.menuFotos'),
                 value: 'fotos',
@@ -273,6 +286,27 @@ class _TelaPrincipalTecnicoState extends ConsumerState<TelaPrincipalTecnico> {
           padding: const EdgeInsets.all(12),
           children: [
             const CartaoSincronizacao(),
+            for (final aviso in ref.watch(avisosProvider))
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Card(
+                  key: const ValueKey('cel.aviso'),
+                  color: CoresAquaplin.alerta.withValues(alpha: 0.12),
+                  margin: EdgeInsets.zero,
+                  child: ListTile(
+                    leading: const Icon(
+                      Icons.info_outline,
+                      color: CoresAquaplin.alerta,
+                    ),
+                    title: Text(aviso),
+                    trailing: TextButton(
+                      onPressed: () =>
+                          ref.read(avisosProvider.notifier).limpar(),
+                      child: const Text('OK'),
+                    ),
+                  ),
+                ),
+              ),
             const SizedBox(height: 8),
             AgendaDeHoje(
               aoConcluir: (v) => _marcarAtendido(v.cliente.id, visita: v),

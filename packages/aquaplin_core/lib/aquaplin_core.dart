@@ -11,6 +11,7 @@ export 'src/atualizacao/servico_atualizacao.dart';
 export 'src/auditoria/servico_auditoria.dart';
 export 'src/backup/servico_backup.dart';
 export 'src/banco/banco.dart';
+export 'src/banco/cifra_banco.dart';
 export 'src/banco/tabelas.dart';
 export 'src/banco/tabelas_agua.dart';
 export 'src/banco/tabelas_clientes.dart';
