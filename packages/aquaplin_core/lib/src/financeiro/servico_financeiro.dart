@@ -10,6 +10,7 @@ import '../ids.dart';
 import '../seguranca/permissoes.dart';
 import '../seguranca/servico_autenticacao.dart';
 import '../seguranca/servico_permissoes.dart';
+import '../sincronizacao/conflito.dart';
 import '../estoque/servico_estoque.dart'
     show MotivoMovimentacao, ServicoEstoque;
 import '../produtos/servico_produtos.dart';

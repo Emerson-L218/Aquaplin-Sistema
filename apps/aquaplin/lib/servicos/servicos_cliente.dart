@@ -7,6 +7,7 @@ import '../dados/sincronizacao.dart';
 import '../estoque/seletor_produto.dart';
 import '../financeiro/financeiro_os.dart';
 import '../tema.dart';
+import '../ui/dialogo_quantidade.dart';
 import '../ui/formatos.dart';
 import '../ui/painel.dart';
 import 'anexos.dart';
@@ -396,6 +397,38 @@ class _DialogoServicoDetalheState extends ConsumerState<DialogoServicoDetalhe> {
     }
   }
 
+  /// Corrige a quantidade de um produto aplicado (estorna e lança de novo).
+  Future<void> _corrigirProduto(AplicacaoDetalhe a) async {
+    final q = await pedirQuantidade(
+      context,
+      titulo: 'Corrigir ${a.produto.produto.nome}',
+      mensagem:
+          'Lançado: ${formatarQuantidade(a.aplicacao.quantidade, a.produto.produto.unidadeMedida)}. '
+          'O estoque do cliente é acertado sozinho.',
+      inicial: a.aplicacao.quantidade,
+      unidade: a.produto.produto.unidadeMedida,
+      chave: 'corrigirProduto',
+    );
+    if (q == null || q == a.aplicacao.quantidade) return;
+    try {
+      await ref
+          .read(servicoAtendimentosProvider)
+          .corrigirAplicacao(_executor, a.aplicacao.id, q);
+      ref.read(versaoEstoqueProvider.notifier).alterou();
+      _alterou = true;
+      await _carregar();
+    } on ErroRegra catch (e) {
+      _avisar(e.mensagem);
+    } on AcessoNegado catch (e) {
+      _avisar('$e');
+    }
+  }
+
+  void _avisar(String texto) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
+  }
+
   Future<void> _situacao(SituacaoServico nova) async {
     try {
       await ref
@@ -416,6 +449,17 @@ class _DialogoServicoDetalheState extends ConsumerState<DialogoServicoDetalhe> {
     final s = _s;
     final sessao = ref.watch(sessaoProvider)!;
     final pode = sessao.pode(P.servicosRegistrar) && !widget.clienteArquivado;
+    final celular = ref.watch(modoCelularProvider);
+    // No celular o técnico corrige o que ele mesmo registrou; no PC, quem
+    // pode ajustar o estoque corrige qualquer produto aplicado.
+    final proprio = s?.servico.criadoPor == sessao.usuarioId;
+    final podeCorrigir = pode && (!celular || proprio);
+    bool podeCorrigirProduto(AplicacaoDetalhe a) =>
+        pode &&
+        !a.estornada &&
+        (celular
+            ? a.aplicacao.criadoPor == sessao.usuarioId
+            : sessao.pode(P.estoqueAjustar));
     return AlertDialog(
       title: Text(
         s == null
@@ -475,15 +519,29 @@ class _DialogoServicoDetalheState extends ConsumerState<DialogoServicoDetalhe> {
                       const Text('—')
                     else
                       for (final a in s.aplicacoes)
-                        Text(
-                          '${a.produto.descricao}: '
-                          '${formatarQuantidade(a.aplicacao.quantidade, a.produto.produto.unidadeMedida)}'
-                          '${a.estornada ? ' (estornado no estoque)' : ''}',
-                          style: TextStyle(
-                            decoration: a.estornada
-                                ? TextDecoration.lineThrough
-                                : null,
-                          ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${a.produto.descricao}: '
+                                '${formatarQuantidade(a.aplicacao.quantidade, a.produto.produto.unidadeMedida)}'
+                                '${a.estornada ? ' (estornado no estoque)' : ''}',
+                                style: TextStyle(
+                                  decoration: a.estornada
+                                      ? TextDecoration.lineThrough
+                                      : null,
+                                ),
+                              ),
+                            ),
+                            if (podeCorrigirProduto(a))
+                              TextButton(
+                                key: ValueKey(
+                                  'servico.corrigirProduto.${a.produto.produto.nome}',
+                                ),
+                                onPressed: () => _corrigirProduto(a),
+                                child: const Text('Corrigir'),
+                              ),
+                          ],
                         ),
                     const SizedBox(height: 8),
                     const _Rotulo('Materiais utilizados'),
@@ -546,13 +604,14 @@ class _DialogoServicoDetalheState extends ConsumerState<DialogoServicoDetalhe> {
               ),
             ),
           ),
-          // No celular o serviço não é editado depois de guardado.
-          if (!ref.watch(modoCelularProvider))
+          // No celular, o técnico corrige o que ele registrou: a correção
+          // vai ao escritório na sincronização.
+          if (podeCorrigir)
             OutlinedButton.icon(
               key: const ValueKey('servico.editar'),
               onPressed: _editar,
               icon: const Icon(Icons.edit_outlined, size: 18),
-              label: const Text('Editar'),
+              label: Text(celular ? 'Corrigir' : 'Editar'),
             ),
         ],
         FilledButton(
@@ -644,11 +703,16 @@ class DialogoServico extends ConsumerStatefulWidget {
     this.existente,
     this.repetirUltimo = false,
     this.visita,
+    this.aoMedirAgua,
   });
 
   final String clienteId;
   final NaturezaServico natureza;
   final ServicoDetalhe? existente;
+
+  /// Celular: mostra "Salvar e medir água", que guarda o serviço e já abre
+  /// a medição ligada a ele (um toque a menos para o técnico).
+  final void Function(String servicoId)? aoMedirAgua;
 
   /// Visita agendada que este registro conclui (ex.: uma visita de dia
   /// anterior que o técnico esqueceu de concluir). Sem ela, procura a
@@ -697,6 +761,55 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
 
   /// Muda ao repetir o último serviço: recria as listas de escolha.
   int _versaoForm = 0;
+
+  /// Celular: data, situação, técnico e piscina ficam numa linha resumida
+  /// (quase sempre são hoje / concluído / o próprio técnico); "Alterar"
+  /// mostra os campos.
+  bool _mostrarDetalhes = false;
+
+  bool get _compacto {
+    if (_mostrarDetalhes || !_novo || !ref.read(modoCelularProvider)) {
+      return false;
+    }
+    final d = lerData(_data.text);
+    final hoje = DateTime.now();
+    final ehHoje =
+        d != null &&
+        d.year == hoje.year &&
+        d.month == hoje.month &&
+        d.day == hoje.day;
+    return ehHoje && _piscinas.length <= 1;
+  }
+
+  Widget _resumoCompacto() {
+    final tecnico = _responsaveis
+        .where((u) => u.id == _tecnicoId)
+        .firstOrNull
+        ?.nome;
+    final piscina = _piscinas
+        .where((p) => p.id == _piscinaId)
+        .firstOrNull
+        ?.piscina
+        .identificacao;
+    return Row(
+      key: const ValueKey('servico.resumo'),
+      children: [
+        const Icon(Icons.event_available, size: 18, color: CoresAquaplin.medio),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            ['Hoje', _situacao.nome, ?tecnico, ?piscina].join(' · '),
+            style: const TextStyle(color: CoresAquaplin.textoSecundario),
+          ),
+        ),
+        TextButton(
+          key: const ValueKey('servico.maisDetalhes'),
+          onPressed: () => setState(() => _mostrarDetalhes = true),
+          child: const Text('Alterar'),
+        ),
+      ],
+    );
+  }
 
   String get _executor => ref.read(sessaoProvider)!.usuarioId;
   ServicoAtendimentos get _servico => ref.read(servicoAtendimentosProvider);
@@ -802,7 +915,32 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
         final limpeza = _tipos.where((t) => t.nome == 'Limpeza');
         if (limpeza.isNotEmpty) setState(() => _tipoId = limpeza.first.id);
       }
+    } else if (_novo && ref.read(modoCelularProvider)) {
+      _preencherRapido(ultimo);
     }
+  }
+
+  /// Celular: o técnico não pode demorar. O registro já abre com o tipo
+  /// do último serviço do cliente (ou Limpeza), a piscina (se só tem uma)
+  /// e todas as tarefas marcadas — ele só desmarca o que não fez.
+  void _preencherRapido(ServicoDetalhe? ultimo) {
+    setState(() {
+      if (_tipoId == null) {
+        final doUltimo = ultimo?.servico.tipoId;
+        final limpeza = _tipos.where((t) => t.nome == 'Limpeza').firstOrNull;
+        _tipoId = _tipos.any((t) => t.id == doUltimo)
+            ? doUltimo
+            : widget.natureza == NaturezaServico.rotina
+            ? limpeza?.id
+            : null;
+      }
+      final ativas = _piscinas.where((p) => !p.desativada).toList();
+      if (_piscinaId == null && ativas.length == 1) {
+        _piscinaId = ativas.single.id;
+      }
+      _tarefas.addAll(_tarefasDoTipo);
+      _versaoForm++;
+    });
   }
 
   /// Preenche com o último serviço: tipo, piscina, descrição, equipamentos,
@@ -1012,7 +1150,7 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
     });
   }
 
-  Future<void> _salvar() async {
+  Future<void> _salvar({bool medir = false}) async {
     final data = lerData(_data.text);
     final problemas = <String>[
       if (_tipoId == null) 'Escolha o tipo de serviço.',
@@ -1092,7 +1230,10 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
         await _servico.alterar(_executor, widget.existente!.id, dados);
         r = ResultadoServico(widget.existente!.id, 0);
       }
-      if (mounted) Navigator.of(context).pop(r);
+      if (mounted) {
+        Navigator.of(context).pop(r);
+        if (medir) widget.aoMedirAgua?.call(r.servicoId);
+      }
     } on ErroRegra catch (e) {
       setState(() => _problemas = [e.mensagem]);
     } on AcessoNegado catch (e) {
@@ -1121,7 +1262,9 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
         ? (widget.natureza == NaturezaServico.extra
               ? 'Registrar serviço extra'
               : 'Registrar serviço realizado')
-        : 'Editar serviço';
+        : (ref.watch(modoCelularProvider)
+              ? 'Corrigir serviço'
+              : 'Editar serviço');
     return AlertDialog(
       title: Text(titulo),
       content: SizedBox(
@@ -1188,6 +1331,10 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
                             onChanged: (v) => setState(() {
                               _tipoId = v;
                               _tarefas.clear();
+                              // Celular: já vem tudo marcado.
+                              if (_novo && ref.read(modoCelularProvider)) {
+                                _tarefas.addAll(_tarefasDoTipo);
+                              }
                             }),
                           ),
                         ),
@@ -1199,87 +1346,95 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
                             onPressed: _novoTipo,
                             icon: const Icon(Icons.add_circle_outline),
                           ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          flex: 2,
-                          child: TextField(
-                            key: const ValueKey('servico.data'),
-                            controller: _data,
-                            decoration: const InputDecoration(
-                              labelText: 'Data *',
-                              hintText: 'dd/mm/aaaa',
+                        if (!_compacto) ...[
+                          const SizedBox(width: 8),
+                          Expanded(
+                            flex: 2,
+                            child: TextField(
+                              key: const ValueKey('servico.data'),
+                              controller: _data,
+                              decoration: const InputDecoration(
+                                labelText: 'Data *',
+                                hintText: 'dd/mm/aaaa',
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          flex: 2,
-                          child: DropdownButtonFormField<SituacaoServico>(
-                            key: const ValueKey('servico.situacao'),
-                            initialValue: _situacao,
-                            isExpanded: true,
-                            decoration: const InputDecoration(
-                              labelText: 'Situação',
+                          const SizedBox(width: 8),
+                          Expanded(
+                            flex: 2,
+                            child: DropdownButtonFormField<SituacaoServico>(
+                              key: const ValueKey('servico.situacao'),
+                              initialValue: _situacao,
+                              isExpanded: true,
+                              decoration: const InputDecoration(
+                                labelText: 'Situação',
+                              ),
+                              items: [
+                                for (final s in SituacaoServico.values)
+                                  DropdownMenuItem(
+                                    value: s,
+                                    child: Text(s.nome),
+                                  ),
+                              ],
+                              onChanged: (v) => setState(() => _situacao = v!),
                             ),
-                            items: [
-                              for (final s in SituacaoServico.values)
-                                DropdownMenuItem(value: s, child: Text(s.nome)),
-                            ],
-                            onChanged: (v) => setState(() => _situacao = v!),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                     const SizedBox(height: 8),
-                    LinhaAdaptavel(
-                      children: [
-                        Expanded(
-                          child: DropdownButtonFormField<String?>(
-                            key: const ValueKey('servico.tecnico'),
-                            initialValue: _tecnicoId,
-                            isExpanded: true,
-                            decoration: const InputDecoration(
-                              labelText: 'Técnico responsável',
-                            ),
-                            items: [
-                              const DropdownMenuItem(
-                                value: null,
-                                child: Text('—'),
+                    if (_compacto)
+                      _resumoCompacto()
+                    else
+                      LinhaAdaptavel(
+                        children: [
+                          Expanded(
+                            child: DropdownButtonFormField<String?>(
+                              key: const ValueKey('servico.tecnico'),
+                              initialValue: _tecnicoId,
+                              isExpanded: true,
+                              decoration: const InputDecoration(
+                                labelText: 'Técnico responsável',
                               ),
-                              for (final u in _responsaveis)
-                                DropdownMenuItem(
-                                  value: u.id,
-                                  child: Text(u.nome),
+                              items: [
+                                const DropdownMenuItem(
+                                  value: null,
+                                  child: Text('—'),
                                 ),
-                            ],
-                            onChanged: (v) => setState(() => _tecnicoId = v),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: DropdownButtonFormField<String?>(
-                            key: const ValueKey('servico.piscina'),
-                            initialValue: _piscinaId,
-                            isExpanded: true,
-                            decoration: const InputDecoration(
-                              labelText: 'Piscina',
+                                for (final u in _responsaveis)
+                                  DropdownMenuItem(
+                                    value: u.id,
+                                    child: Text(u.nome),
+                                  ),
+                              ],
+                              onChanged: (v) => setState(() => _tecnicoId = v),
                             ),
-                            items: [
-                              const DropdownMenuItem(
-                                value: null,
-                                child: Text('— (geral)'),
-                              ),
-                              for (final p in _piscinas)
-                                DropdownMenuItem(
-                                  value: p.id,
-                                  child: Text(p.piscina.identificacao),
-                                ),
-                            ],
-                            onChanged: _mudarPiscina,
                           ),
-                        ),
-                      ],
-                    ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: DropdownButtonFormField<String?>(
+                              key: const ValueKey('servico.piscina'),
+                              initialValue: _piscinaId,
+                              isExpanded: true,
+                              decoration: const InputDecoration(
+                                labelText: 'Piscina',
+                              ),
+                              items: [
+                                const DropdownMenuItem(
+                                  value: null,
+                                  child: Text('— (geral)'),
+                                ),
+                                for (final p in _piscinas)
+                                  DropdownMenuItem(
+                                    value: p.id,
+                                    child: Text(p.piscina.identificacao),
+                                  ),
+                              ],
+                              onChanged: _mudarPiscina,
+                            ),
+                          ),
+                        ],
+                      ),
                     const SizedBox(height: 8),
                     TextField(
                       key: const ValueKey('servico.descricao'),
@@ -1460,8 +1615,9 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
                         widget.existente!.aplicacoes.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       const Text(
-                        'Os produtos aplicados não mudam por aqui. Para '
-                        'corrigir, use o estorno na aba Estoque.',
+                        'Os produtos aplicados não mudam por aqui: para '
+                        'corrigir a quantidade, toque em Corrigir ao lado do '
+                        'produto, no detalhe do serviço.',
                         style: TextStyle(
                           fontSize: 12,
                           color: CoresAquaplin.textoSecundario,
@@ -1507,11 +1663,26 @@ class _DialogoServicoState extends ConsumerState<DialogoServico> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancelar'),
         ),
-        FilledButton(
-          key: const ValueKey('servico.salvar'),
-          onPressed: _salvando || _carregando ? null : _salvar,
-          child: const Text('Salvar'),
-        ),
+        if (_novo && widget.aoMedirAgua != null) ...[
+          OutlinedButton(
+            key: const ValueKey('servico.salvar'),
+            onPressed: _salvando || _carregando ? null : _salvar,
+            child: const Text('Salvar'),
+          ),
+          FilledButton.icon(
+            key: const ValueKey('servico.salvarMedir'),
+            onPressed: _salvando || _carregando
+                ? null
+                : () => _salvar(medir: true),
+            icon: const Icon(Icons.water_drop_outlined, size: 18),
+            label: const Text('Salvar e medir água'),
+          ),
+        ] else
+          FilledButton(
+            key: const ValueKey('servico.salvar'),
+            onPressed: _salvando || _carregando ? null : _salvar,
+            child: const Text('Salvar'),
+          ),
       ],
     );
   }

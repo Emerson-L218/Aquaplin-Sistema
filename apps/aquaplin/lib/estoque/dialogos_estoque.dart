@@ -475,6 +475,7 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
     final motivos = _motivos(ref.read(sessaoProvider)!);
     _motivo = motivos.firstOrNull;
     _carregarSaldo();
+    if (widget.produto case final p?) _sugerirDose(p);
   }
 
   @override
@@ -517,7 +518,32 @@ class _DialogoLancamentoState extends ConsumerState<DialogoLancamento> {
       _produto = p;
       _saldo = null;
     });
+    await _sugerirDose(p);
     await _carregarSaldo();
+  }
+
+  /// Aplicação: já preenche a quantidade pela dose do produto × volume da
+  /// piscina (se o cliente tem uma só piscina com volume). O técnico confere.
+  Future<void> _sugerirDose(ProdutoComCategoria p) async {
+    if (widget.tipo != TipoLancamentoEstoque.saida ||
+        _quantidade.text.trim().isNotEmpty ||
+        p.produto.dosePorM3 == null) {
+      return;
+    }
+    final piscinas = await ref
+        .read(servicoPiscinasProvider)
+        .listar(
+          ref.read(sessaoProvider)!.usuarioId,
+          widget.clienteId,
+          incluirDesativadas: false,
+        );
+    if (piscinas.length != 1) return;
+    final q = quantidadeSugerida(
+      dosePorM3: p.produto.dosePorM3,
+      volumeM3: piscinas.single.piscina.volumeM3,
+    );
+    if (q == null || q <= 0 || !mounted) return;
+    setState(() => _quantidade.text = formatarQuantidade(q));
   }
 
   String get _titulo => switch (widget.tipo) {

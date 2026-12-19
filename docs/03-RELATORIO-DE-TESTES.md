@@ -294,3 +294,25 @@ muda as tarefas do tipo e *Marcar todas* marca as 3.
 Corrigido junto: a etiqueta de situação do serviço ocupava a linha toda na
 lista do celular.
 
+
+## Corrigir registros e visita mais rápida — Entrega T3 (versão 0.24.0)
+
+Testes novos: `packages/aquaplin_core/test/tecnico_t3_test.dart` (3) e o
+teste de tela `apps/aquaplin/test/tecnico_t3_widget_test.dart` (1); o teste
+da T2 passou a esperar as tarefas já marcadas.
+
+Testado: serviço, produto aplicado, medição, manutenção e despesa
+corrigidos no celular antes de enviar chegam ao PC já corrigidos, sem
+conflito (o produto aplicado tem o mesmo número no PC e no celular; o
+estoque fica 8,5 kg depois de corrigir 2 → 1,5 kg; a despesa vira 2
+parcelas somando R$ 40,00); correção depois de enviada fica no histórico de
+alterações; se o escritório mudou o serviço ou já aprovou a despesa, a
+correção do celular é recusada com o aviso "O escritório também alterou…"
+e o celular volta a mostrar o que está no PC; o técnico só corrige a saída
+de estoque que ele lançou e reenviar não corrige duas vezes. Na tela:
+registro já com Limpeza, 7 de 7 tarefas e a linha "Hoje · Concluído ·
+técnico"; *Salvar e medir água*; *Corrigir* na medição, no serviço, na
+manutenção (pelo histórico do equipamento) e na despesa aguardando
+aprovação; botão de um toque com a despesa mais lançada; tudo enviado ao
+PC sem recusas.
+

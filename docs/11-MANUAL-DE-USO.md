@@ -218,6 +218,17 @@ produto e o período do comparativo.
    casa do cliente*, toque no sino ao lado do produto e escreva um recado
    (opcional). O escritório vê o aviso no **sino** do PC depois da
    sincronização e marca *Resolvido* quando repor.
+   **Registro rápido**: o serviço já vem com o tipo, a piscina e todas as
+   tarefas marcadas: desmarque o que não fez e toque em **Salvar e medir
+   água** para já medir. Para mudar data, situação ou técnico, toque em
+   *Alterar*.
+   **Errou alguma coisa?** Toque no serviço e em **Corrigir** (ou em
+   *Corrigir* ao lado do produto aplicado para acertar a quantidade). Na
+   água, toque em *Corrigir* embaixo da última medição; na manutenção, abra
+   o equipamento, toque na manutenção e em *Corrigir*; na despesa, toque nela
+   enquanto estiver *Aguardando aprovação*. A correção vai ao escritório na
+   sincronização. Se o escritório também tiver mudado o mesmo registro, vale
+   o que está no computador e aparece o aviso em "registros recusados".
 6. **Minhas despesas** (botão na tela inicial) › **Nova despesa**: toque em
    *Fotografar o cupom* — o app lê o valor sozinho; confira. Escreva o que
    comprou, escolha a categoria; a OS de hoje já vem marcada (troque para

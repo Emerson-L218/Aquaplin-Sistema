@@ -10,6 +10,7 @@ import '../produtos/servico_produtos.dart';
 import '../seguranca/permissoes.dart';
 import '../seguranca/servico_autenticacao.dart';
 import '../seguranca/servico_permissoes.dart';
+import '../sincronizacao/conflito.dart';
 import 'tipos_servico.dart';
 
 /// Material usado no serviço (texto livre: peças, areia, conexões…).
@@ -490,8 +491,13 @@ class ServicoAtendimentos {
   ) async {
     var pendencias = 0;
     final agora = _agora();
-    for (final a in aplicacoes) {
-      final aplId = novoId();
+    // IDs fixos pela ordem no serviço: o celular e o PC chegam ao mesmo ID,
+    // e a correção feita no celular encontra a aplicação no PC.
+    final jaTem = await _db.aplicacoesProduto
+        .count(where: (a) => a.servicoId.equals(servicoId))
+        .getSingle();
+    for (final (i, a) in aplicacoes.indexed) {
+      final aplId = idFixo('aplicacao/$servicoId/${jaTem + i}');
       final r = await _estoque.registrarSaida(
         executorId,
         clienteId,
@@ -553,15 +559,24 @@ class ServicoAtendimentos {
   /// Altera os dados do serviço (tipo, data, descrição, situação,
   /// equipamentos e materiais). Os produtos aplicados não mudam por aqui:
   /// correções de estoque são feitas no estoque (estorno).
+  ///
+  /// [versaoBase]: a versão que o celular leu; se o escritório mudou o
+  /// serviço depois disso, a correção é recusada ([ErroConflito]).
   Future<void> alterar(
     String executorId,
     String servicoId,
-    DadosServico dados,
-  ) async {
+    DadosServico dados, {
+    int? versaoBase,
+  }) async {
     await _permissoes.exigir(executorId, P.servicosRegistrar);
     _validar(dados);
     await _db.transaction(() async {
       final atual = await _servicoRow(servicoId);
+      conferirVersao(
+        atual.versao,
+        versaoBase,
+        excluido: atual.excluidoEm != null,
+      );
       await _clienteAtivo(atual.clienteId);
       await _validarVinculos(atual.clienteId, dados);
       final antes = await _detalhe(atual);
@@ -643,6 +658,60 @@ class ServicoAtendimentos {
     });
   }
 
+  /// Corrige a quantidade de um produto aplicado no serviço: a saída de
+  /// estoque é estornada e lançada de novo com a quantidade certa, e a
+  /// aplicação passa a apontar para a nova saída. O técnico só corrige o
+  /// que ele mesmo lançou. [novaSaidaId] vem do celular (reenviar não
+  /// duplica); [versaoBase] é a versão da aplicação que o celular leu.
+  Future<void> corrigirAplicacao(
+    String executorId,
+    String aplicacaoId,
+    double novaQuantidade, {
+    String? novaSaidaId,
+    int? versaoBase,
+  }) async {
+    await _permissoes.exigir(executorId, P.servicosRegistrar);
+    if (!(novaQuantidade > 0)) {
+      throw ErroRegra('Informe a quantidade aplicada.');
+    }
+    final saidaId = novaSaidaId ?? novoId();
+    await _db.transaction(() async {
+      final a = await (_db.select(
+        _db.aplicacoesProduto,
+      )..where((t) => t.id.equals(aplicacaoId))).getSingleOrNull();
+      if (a == null) throw ErroRegra('Aplicação não encontrada.');
+      if (a.movimentacaoId == saidaId) return; // reenvio
+      conferirVersao(a.versao, versaoBase, excluido: a.excluidoEm != null);
+      await _clienteAtivo(a.clienteId);
+      if (a.quantidade == novaQuantidade) return;
+      await _estoque.corrigirSaida(
+        executorId,
+        a.movimentacaoId,
+        novaQuantidade,
+        id: saidaId,
+      );
+      await (_db.update(
+        _db.aplicacoesProduto,
+      )..where((t) => t.id.equals(aplicacaoId))).write(
+        AplicacoesProdutoCompanion(
+          quantidade: Value(novaQuantidade),
+          movimentacaoId: Value(saidaId),
+          atualizadoEm: Value(_agora()),
+          atualizadoPor: Value(executorId),
+          versao: Value(a.versao + 1),
+        ),
+      );
+      await _auditoria.registrarAlteracoes(
+        tabela: 'aplicacoes_produto',
+        registroId: aplicacaoId,
+        antes: {'quantidade': a.quantidade},
+        depois: {'quantidade': novaQuantidade},
+        usuarioId: executorId,
+        dispositivoId: dispositivoId,
+      );
+    });
+  }
+
   // -------------------------------------------------------------------------
   // Manutenções de equipamentos
   // -------------------------------------------------------------------------
@@ -671,6 +740,83 @@ class ServicoAtendimentos {
       await _clienteAtivo(e.clienteId);
       return _inserirManutencao(executorId, equipamentoId, dados, id: id);
     });
+  }
+
+  /// Corrige uma manutenção já registrada (data, tipo, descrição e
+  /// observações). Fica no histórico de alterações. [versaoBase]: a
+  /// versão que o celular leu (se o escritório mudou depois, é recusada).
+  Future<void> alterarManutencao(
+    String executorId,
+    String manutencaoId,
+    DadosManutencao dados, {
+    int? versaoBase,
+  }) async {
+    await _permissoes.exigir(executorId, P.servicosRegistrar);
+    if (dados.descricao.trim().isEmpty) {
+      throw ErroRegra('Descreva o que foi feito.');
+    }
+    await _db.transaction(() async {
+      final m = await (_db.select(
+        _db.manutencoes,
+      )..where((t) => t.id.equals(manutencaoId))).getSingleOrNull();
+      if (m == null) throw ErroRegra('Manutenção não encontrada.');
+      conferirVersao(m.versao, versaoBase, excluido: m.excluidoEm != null);
+      final e = await _equipamento(m.equipamentoId);
+      await _clienteAtivo(e.clienteId);
+      final antes = {
+        'data': m.data.toIso8601String(),
+        'tipo': m.tipo,
+        'descricao': m.descricao,
+        'observacoes': m.observacoes,
+      };
+      final depois = {
+        'data': dados.data.toIso8601String(),
+        'tipo': dados.tipo.codigo,
+        'descricao': dados.descricao.trim(),
+        'observacoes': textoOuNulo(dados.observacoes),
+      };
+      if (antes.toString() == depois.toString()) return;
+      await (_db.update(
+        _db.manutencoes,
+      )..where((t) => t.id.equals(manutencaoId))).write(
+        ManutencoesCompanion(
+          data: Value(dados.data),
+          tipo: Value(dados.tipo.codigo),
+          descricao: Value(dados.descricao.trim()),
+          observacoes: Value(textoOuNulo(dados.observacoes)),
+          atualizadoEm: Value(_agora()),
+          atualizadoPor: Value(executorId),
+          versao: Value(m.versao + 1),
+        ),
+      );
+      await _auditoria.registrarAlteracoes(
+        tabela: _tabelaManutencoes,
+        registroId: manutencaoId,
+        antes: antes,
+        depois: depois,
+        usuarioId: executorId,
+        dispositivoId: dispositivoId,
+      );
+    });
+  }
+
+  /// As descrições de manutenção mais usadas (para tocar em vez de digitar).
+  Future<List<String>> descricoesManutencaoFrequentes(
+    String executorId, {
+    int limite = 6,
+  }) async {
+    await _permissoes.exigir(executorId, P.clientesVer);
+    final linhas = await _db
+        .customSelect(
+          'SELECT descricao, COUNT(*) AS n, MAX(data) AS ultima '
+          'FROM manutencoes WHERE excluido_em IS NULL '
+          'GROUP BY lower(trim(descricao)) ORDER BY n DESC, ultima DESC '
+          'LIMIT ?',
+          variables: [Variable.withInt(limite)],
+          readsFrom: {_db.manutencoes},
+        )
+        .get();
+    return [for (final l in linhas) l.read<String>('descricao').trim()];
   }
 
   /// Manutenções de todos os equipamentos do cliente (inclusive retirados).

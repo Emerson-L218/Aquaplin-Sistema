@@ -45,12 +45,16 @@ class DialogoFotosManutencao extends StatelessWidget {
     required this.manutencaoId,
     required this.titulo,
     this.podeAnexar = true,
+    this.onCorrigir,
   });
 
   final String clienteId;
   final String manutencaoId;
   final String titulo;
   final bool podeAnexar;
+
+  /// Mostra "Corrigir" (o técnico corrige a manutenção que registrou).
+  final VoidCallback? onCorrigir;
 
   @override
   Widget build(BuildContext context) => AlertDialog(
@@ -81,6 +85,16 @@ class DialogoFotosManutencao extends StatelessWidget {
       ),
     ),
     actions: [
+      if (onCorrigir case final corrigir?)
+        TextButton.icon(
+          key: const ValueKey('fotosManutencao.corrigir'),
+          onPressed: () {
+            Navigator.of(context).pop();
+            corrigir();
+          },
+          icon: const Icon(Icons.edit_outlined, size: 18),
+          label: const Text('Corrigir'),
+        ),
       FilledButton(
         key: const ValueKey('fotosManutencao.concluir'),
         onPressed: () => Navigator.of(context).pop(),
@@ -126,6 +140,17 @@ class _TelaEquipamentoTecnicoState
         .read(servicoAtendimentosProvider)
         .historicoEquipamento(_u, _f.id);
     if (mounted) setState(() => _eventos = eventos);
+  }
+
+  Future<void> _corrigir(ManutencaoRow m) async {
+    final ok = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => DialogoManutencao(equipamentos: [_f], existente: m),
+    );
+    if (ok == null) return;
+    ref.read(versaoCelularProvider.notifier).alterou();
+    await _carregar();
   }
 
   Future<void> _registrar() async {
@@ -271,6 +296,10 @@ class _TelaEquipamentoTecnicoState
                               manutencaoId: m.id,
                               titulo: 'Fotos: ${ev.titulo}',
                               podeAnexar: widget.podeRegistrar,
+                              onCorrigir:
+                                  widget.podeRegistrar && m.criadoPor == _u
+                                  ? () => _corrigir(m)
+                                  : null,
                             ),
                           ),
                           null => null,

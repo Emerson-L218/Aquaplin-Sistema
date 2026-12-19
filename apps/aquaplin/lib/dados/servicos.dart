@@ -324,6 +324,18 @@ final registrarDespesaTecnicoProvider =
               .registrarDespesaTecnico(executorId, d),
     );
 
+/// Corrige uma despesa do técnico que aguarda aprovação (no celular, vai
+/// para a fila de envio ao PC).
+final corrigirDespesaTecnicoProvider =
+    Provider<
+      Future<void> Function(String executorId, String id, DadosDespesaTecnico d)
+    >(
+      (ref) =>
+          (executorId, id, d) => ref
+              .read(servicoFinanceiroProvider)
+              .corrigirDespesaTecnico(executorId, id, d),
+    );
+
 // ---------------------------------------------------------------------------
 // Agenda (Entrega F4)
 // ---------------------------------------------------------------------------

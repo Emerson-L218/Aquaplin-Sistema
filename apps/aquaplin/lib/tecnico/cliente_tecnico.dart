@@ -116,19 +116,17 @@ class _TelaClienteTecnicoState extends ConsumerState<TelaClienteTecnico> {
     final r = await showDialog<ResultadoServico>(
       context: context,
       barrierDismissible: false,
-      builder: (_) =>
-          DialogoServico(clienteId: widget.clienteId, natureza: natureza),
+      builder: (_) => DialogoServico(
+        clienteId: widget.clienteId,
+        natureza: natureza,
+        aoMedirAgua: (id) => _medirAgua(servicoId: id),
+      ),
     );
     if (r == null) return;
     _alterou();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        duration: const Duration(seconds: 8),
-        action: SnackBarAction(
-          label: 'Medir água',
-          onPressed: () => _medirAgua(servicoId: r.servicoId),
-        ),
         content: Text(
           r.pendencias > 0
               ? 'Serviço guardado. Algum produto passou do saldo: o '
@@ -137,6 +135,12 @@ class _TelaClienteTecnicoState extends ConsumerState<TelaClienteTecnico> {
         ),
       ),
     );
+  }
+
+  Future<void> _corrigirAgua(MedicaoDetalhe m) async {
+    if (await medirAgua(context, clienteId: widget.clienteId, existente: m)) {
+      _alterou();
+    }
   }
 
   Future<void> _medirAgua({String? servicoId}) async {
@@ -368,6 +372,17 @@ class _TelaClienteTecnicoState extends ConsumerState<TelaClienteTecnico> {
                     ),
                     const SizedBox(height: 4),
                     ResumoMedicao(dados: m.dados, faixas: d.faixas),
+                    if (podeRegistrar &&
+                        m.medicao.criadoPor == sessao.usuarioId)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          key: const ValueKey('cel.corrigirAgua'),
+                          onPressed: () => _corrigirAgua(m),
+                          icon: const Icon(Icons.edit_outlined, size: 18),
+                          label: const Text('Corrigir'),
+                        ),
+                      ),
                   ] else
                     const Text('Nenhuma medição ainda.'),
                   if (podeRegistrar) ...[

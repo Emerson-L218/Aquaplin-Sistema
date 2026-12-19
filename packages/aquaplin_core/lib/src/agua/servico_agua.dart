@@ -9,6 +9,7 @@ import '../produtos/servico_produtos.dart';
 import '../seguranca/permissoes.dart';
 import '../seguranca/servico_autenticacao.dart';
 import '../seguranca/servico_permissoes.dart';
+import '../sincronizacao/conflito.dart';
 import 'parametros_agua.dart';
 
 /// Valores de uma medição da água.
@@ -300,6 +301,81 @@ class ServicoAgua {
       return novo;
     });
   }
+
+  /// Corrige uma medição já salva (valores, aspecto, piscina, data e
+  /// observações). Fica no histórico de alterações. [versaoBase]: a versão
+  /// que o celular leu (se o escritório mudou ou excluiu depois, é
+  /// recusada).
+  Future<void> alterar(
+    String executorId,
+    String medicaoId,
+    DadosMedicao d, {
+    int? versaoBase,
+  }) async {
+    await _permissoes.exigir(executorId, P.servicosRegistrar);
+    final problemas = d.problemas();
+    if (problemas.isNotEmpty) throw ErroRegra(problemas.first);
+    await _db.transaction(() async {
+      final m = await (_db.select(
+        _db.medicoesAgua,
+      )..where((t) => t.id.equals(medicaoId))).getSingleOrNull();
+      if (m == null) throw ErroRegra('Medição não encontrada.');
+      conferirVersao(m.versao, versaoBase, excluido: m.excluidoEm != null);
+      if (m.excluidoEm != null) throw ErroRegra('Medição excluída.');
+      if (d.piscinaId case final pid?) {
+        final p = await (_db.select(
+          _db.piscinas,
+        )..where((t) => t.id.equals(pid))).getSingleOrNull();
+        if (p == null || p.clienteId != m.clienteId) {
+          throw ErroRegra('A piscina não é deste cliente.');
+        }
+      }
+      final antes = _resumo(m);
+      final novo = MedicoesAguaCompanion(
+        piscinaId: Value(d.piscinaId),
+        data: Value(d.data),
+        ph: Value(d.ph),
+        alcalinidade: Value(d.alcalinidade),
+        cloroLivre: Value(d.cloroLivre),
+        cloroTotal: Value(d.cloroTotal),
+        aspecto: Value(d.aspecto?.codigo),
+        observacoes: Value(textoOuNulo(d.observacoes)),
+      );
+      await (_db.update(
+        _db.medicoesAgua,
+      )..where((t) => t.id.equals(medicaoId))).write(
+        novo.copyWith(
+          atualizadoEm: Value(_agora()),
+          atualizadoPor: Value(executorId),
+          versao: Value(m.versao + 1),
+        ),
+      );
+      final depois = _resumo(
+        (await (_db.select(
+          _db.medicoesAgua,
+        )..where((t) => t.id.equals(medicaoId))).getSingle()),
+      );
+      await _auditoria.registrarAlteracoes(
+        tabela: _tabela,
+        registroId: medicaoId,
+        antes: antes,
+        depois: depois,
+        usuarioId: executorId,
+        dispositivoId: dispositivoId,
+      );
+    });
+  }
+
+  static Map<String, Object?> _resumo(MedicaoAguaRow m) => {
+    'data': m.data.toIso8601String(),
+    'piscina_id': m.piscinaId,
+    'ph': m.ph,
+    'alcalinidade': m.alcalinidade,
+    'cloro_livre': m.cloroLivre,
+    'cloro_total': m.cloroTotal,
+    'aspecto': m.aspecto,
+    'observacoes': m.observacoes,
+  };
 
   /// Exclui (lápide) uma medição digitada errada. Só no escritório.
   Future<void> excluir(String executorId, String medicaoId) async {
