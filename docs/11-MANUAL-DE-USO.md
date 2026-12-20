@@ -45,7 +45,7 @@ Abra o cliente e use as abas:
   - **No inverno**: para o cliente fixo que no inverno quer menos visitas
     (exemplo: toda semana no ano todo e a cada 15 dias no inverno),
     escolha a frequência de inverno. Nos meses do inverno (padrão: de
-    junho a agosto) a agenda gera as visitas nessa frequência sozinha;
+    abril a setembro) a agenda gera as visitas nessa frequência sozinha;
     depois volta à normal. *Igual ao resto do ano* = não muda;
   - **Informar mensalidade** / **Reajustar** (administrador e gestor):
     digite o novo valor, a data a partir da qual ele vale e, se quiser, o

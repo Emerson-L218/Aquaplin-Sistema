@@ -267,7 +267,7 @@ const topicosAjuda = <TopicoAjuda>[
           'Para quinzenal e mensal, escolha também um dia em que a visita '
           'acontece. Se o cliente muda no inverno, escolha também a '
           'frequência **No inverno**.',
-      'Os meses do inverno (padrão: de junho a agosto) aparecem na janela de '
+      'Os meses do inverno (padrão: de abril a setembro) aparecem na janela de '
           '**Gerar visitas do mês**; clique em **Alterar meses** para mudar.',
       'Aqui na Agenda, clique em **Gerar visitas do mês**. O programa mostra '
           'a prévia das visitas de todos os clientes. Escolha o tipo de '

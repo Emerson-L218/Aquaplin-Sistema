@@ -634,9 +634,9 @@ abstract final class ChavesConfig {
   static const financeiroMensalidadesOferecidas =
       'financeiro.mensalidades_oferecidas';
 
-  /// Primeiro mês do inverno (1 a 12; padrão 6 = junho).
+  /// Primeiro mês do inverno (1 a 12; padrão 4 = abril).
   static const invernoMesInicio = 'agenda.inverno_mes_inicio';
 
-  /// Último mês do inverno (1 a 12; padrão 8 = agosto).
+  /// Último mês do inverno (1 a 12; padrão 9 = setembro).
   static const invernoMesFim = 'agenda.inverno_mes_fim';
 }

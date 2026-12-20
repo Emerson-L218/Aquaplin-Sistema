@@ -160,7 +160,7 @@ técnico. Os textos ficam em `apps/aquaplin/lib/shell/conteudo_ajuda.dart`
 Para clientes fixos que no inverno pedem menos visitas. Na ficha, campo
 **No inverno** (igual ao resto do ano, semanal, quinzenal ou mensal) e
 **Mensalidade no inverno** (histórico próprio; 0 = volta ao valor
-normal). Os meses do inverno (padrão junho a agosto, pode virar o ano)
+normal). Os meses do inverno (padrão abril a setembro, pode virar o ano)
 ficam na janela **Gerar visitas do mês** (*Alterar meses*). Nesses meses a
 rotina da agenda e o filtro "atendimento do dia" usam a frequência de
 inverno (sem data de referência, a quinzenal conta a partir do 1º dia do

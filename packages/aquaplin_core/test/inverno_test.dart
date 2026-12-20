@@ -13,7 +13,7 @@ void main() {
   late String tecnico;
   late ServicoClientes clientes;
   late ServicoAgenda agenda;
-  final hoje = DateTime(2027, 5, 3, 7); // segunda-feira
+  final hoje = DateTime(2027, 1, 4, 7); // segunda-feira
 
   setUp(() async {
     db = AquaplinDb(NativeDatabase.memory());
@@ -32,10 +32,11 @@ void main() {
   test('período do inverno: padrão, virar o ano e gravar', () async {
     final p = await agenda.periodoInverno();
     expect(p, PeriodoInverno.padrao);
-    expect(p.texto, 'de junho a agosto');
-    expect(p.contem(DateTime(2027, 6, 1)), isTrue);
-    expect(p.contem(DateTime(2027, 8, 31)), isTrue);
-    expect(p.contem(DateTime(2027, 9, 1)), isFalse);
+    expect(p.texto, 'de abril a setembro');
+    expect(p.contem(DateTime(2027, 4, 1)), isTrue);
+    expect(p.contem(DateTime(2027, 9, 30)), isTrue);
+    expect(p.contem(DateTime(2027, 10, 1)), isFalse);
+    expect(p.contem(DateTime(2027, 3, 31)), isFalse);
     const virando = PeriodoInverno(11, 2);
     expect(virando.contem(DateTime(2027, 1, 10)), isTrue);
     expect(virando.contem(DateTime(2027, 3, 1)), isFalse);
@@ -68,34 +69,34 @@ void main() {
     expect(ficha.frequenciaInverno, FrequenciaVisita.quinzenal);
     expect(ficha.dados.frequenciaInverno, FrequenciaVisita.quinzenal);
 
-    // Maio (fora do inverno): toda segunda.
-    expect(dias(await agenda.previaRotina(adm, DateTime(2027, 5)), id), [
-      3,
-      10,
-      17,
-      24,
-      31,
+    // Março (fora do inverno): toda segunda.
+    expect(dias(await agenda.previaRotina(adm, DateTime(2027, 3)), id), [
+      1,
+      8,
+      15,
+      22,
+      29,
     ]);
-    // Junho: sem referência, conta a partir de 01/06 (semana de 31/05).
-    expect(dias(await agenda.previaRotina(adm, DateTime(2027, 6)), id), [
-      14,
-      28,
+    // Abril: sem referência, conta a partir de 01/04 (semana de 29/03).
+    expect(dias(await agenda.previaRotina(adm, DateTime(2027, 4)), id), [
+      12,
+      26,
     ]);
-    // Setembro volta a ser toda semana.
-    expect(dias(await agenda.previaRotina(adm, DateTime(2027, 9)), id), [
-      6,
-      13,
-      20,
-      27,
+    // Outubro volta a ser toda semana.
+    expect(dias(await agenda.previaRotina(adm, DateTime(2027, 10)), id), [
+      4,
+      11,
+      18,
+      25,
     ]);
     // A lista "Atendimento do dia" também respeita o inverno.
     Future<bool> noDia(DateTime d) async => (await clientes.pesquisar(
       adm,
       FiltroClientes(data: d),
     )).itens.any((c) => c.id == id);
-    expect(await noDia(DateTime(2027, 6, 7)), isFalse);
-    expect(await noDia(DateTime(2027, 6, 14)), isTrue);
-    expect(await noDia(DateTime(2027, 5, 10)), isTrue);
+    expect(await noDia(DateTime(2027, 4, 5)), isFalse);
+    expect(await noDia(DateTime(2027, 4, 12)), isTrue);
+    expect(await noDia(DateTime(2027, 3, 8)), isTrue);
   });
 
   test('a data de referência escolhe a semana do inverno', () async {
@@ -140,20 +141,14 @@ void main() {
         frequenciaInverno: FrequenciaVisita.mensal,
       ),
     );
-    expect(
-      (await clientes.ficha(adm, id)).cliente.frequenciaInverno,
-      'MENSAL',
-    );
+    expect((await clientes.ficha(adm, id)).cliente.frequenciaInverno, 'MENSAL');
     // Importação (frequência nula) não mexe.
     await clientes.alterar(
       adm,
       id,
       const DadosCliente(nome: 'Eva', tipo: TipoCliente.fixo),
     );
-    expect(
-      (await clientes.ficha(adm, id)).cliente.frequenciaInverno,
-      'MENSAL',
-    );
+    expect((await clientes.ficha(adm, id)).cliente.frequenciaInverno, 'MENSAL');
     await clientes.alterar(
       adm,
       id,
@@ -203,16 +198,15 @@ void main() {
     );
 
     final fin = ServicoFinanceiro(db, relogio: () => hoje);
-    Future<PreviaMensalidade> mes(int m) async =>
-        (await fin.previaMensalidades(
-          adm,
-          DateTime(2027, m),
-        )).singleWhere((p) => p.cliente.id == id);
-    expect((await mes(5)).valor, 40000);
-    expect((await mes(6)).valor, 25000);
-    expect((await mes(6)).inverno, isTrue);
-    expect((await mes(8)).valor, 25000);
-    expect((await mes(9)).valor, 40000);
+    Future<PreviaMensalidade> mes(int m) async => (await fin.previaMensalidades(
+      adm,
+      DateTime(2027, m),
+    )).singleWhere((p) => p.cliente.id == id);
+    expect((await mes(3)).valor, 40000);
+    expect((await mes(4)).valor, 25000);
+    expect((await mes(4)).inverno, isTrue);
+    expect((await mes(9)).valor, 25000);
+    expect((await mes(10)).valor, 40000);
 
     expect(await fin.gerarMensalidades(adm, DateTime(2027, 7), {id}), 1);
     final l = await (db.select(

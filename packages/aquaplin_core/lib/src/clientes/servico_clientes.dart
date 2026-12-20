@@ -89,8 +89,8 @@ bool visitaPrevistaNoDia(
 class PeriodoInverno {
   const PeriodoInverno(this.inicio, this.fim);
 
-  /// Padrão: de junho a agosto.
-  static const padrao = PeriodoInverno(6, 8);
+  /// Padrão: de abril a setembro.
+  static const padrao = PeriodoInverno(4, 9);
 
   final int inicio;
   final int fim;

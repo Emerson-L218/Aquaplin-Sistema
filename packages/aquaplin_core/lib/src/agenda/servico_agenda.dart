@@ -328,7 +328,7 @@ class ServicoAgenda {
   // Inverno
   // -------------------------------------------------------------------------
 
-  /// Meses do inverno (padrão: de junho a agosto).
+  /// Meses do inverno (padrão: de abril a setembro).
   Future<PeriodoInverno> periodoInverno() => lerPeriodoInverno(_db);
 
   /// Grava os meses do inverno. Vale para as próximas visitas geradas e

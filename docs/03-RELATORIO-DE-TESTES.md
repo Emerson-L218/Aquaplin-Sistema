@@ -392,12 +392,12 @@ Testes novos: `packages/aquaplin_core/test/inverno_test.dart` (6), um em
 `apps/aquaplin/test/widget_test.dart` e um em
 `apps/aquaplin/test/agenda_widget_test.dart`.
 
-Testado: período padrão (junho a agosto), período que vira o ano
+Testado: período padrão (abril a setembro), período que vira o ano
 (novembro a fevereiro), gravar o período (técnico não pode; mês 0 não
 vale); cliente semanal com quinzenal no inverno gera toda segunda em maio
 e setembro e segunda sim, segunda não em junho; a data de referência
 escolhe a semana; "igual ao resto do ano" grava nulo e importação não
-mexe; mensalidade de inverno cobrada de junho a agosto e a normal nos
+mexe; mensalidade de inverno cobrada de abril a setembro e a normal nos
 outros meses, com "(inverno)" na descrição; 0 no inverno volta ao normal;
 reajuste em lote inclui o valor de inverno. Na tela: escolher
 "No inverno: quinzenal" na ficha e salvar, informar a mensalidade de

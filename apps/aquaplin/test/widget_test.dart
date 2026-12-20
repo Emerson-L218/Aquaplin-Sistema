@@ -1168,7 +1168,7 @@ void main() {
       await abrirListaClientes(tester);
       await tocarEsperando(tester, find.text('Ana Souza'));
 
-      expect(find.text('No inverno (de junho a agosto)'), findsOneWidget);
+      expect(find.text('No inverno (de abril a setembro)'), findsOneWidget);
       await tester.ensureVisible(find.byKey(const ValueKey('ficha.dia.SEG')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('ficha.dia.SEG')));
