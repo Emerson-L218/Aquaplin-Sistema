@@ -200,9 +200,18 @@ const topicosAjuda = <TopicoAjuda>[
           '**Ctrl+S**).',
       'Para quinzenal e mensal, escolha a **data de referência**: um dia em '
           'que a visita acontece. A agenda conta a partir dela.',
+      '**No inverno**: para o cliente fixo que no inverno quer menos visitas '
+          '(ex.: semanal no ano todo e quinzenal no inverno), escolha a '
+          'frequência de inverno. Nos meses do inverno a agenda usa essa '
+          'frequência sozinha; depois volta à normal. Deixe **Igual ao resto '
+          'do ano** para quem não muda.',
       '**Informar mensalidade** / **Reajustar**: digite o valor, a data a '
           'partir da qual vale e o motivo. O valor antigo fica no **Histórico '
           'da mensalidade**.',
+      '**Mensalidade no inverno**: clique em **Informar valor de inverno** '
+          'se o cliente paga outro valor no inverno. O Financeiro cobra esse '
+          'valor nos meses do inverno e o normal nos outros. Para parar, '
+          'informe 0.',
       '**Piscinas**: formato e medidas; o volume aparece na hora.',
       '**Equipamentos**: motores e aparelhos com potência e horário; o '
           'consumo de energia aparece na hora. Para trocar um motor, use '
@@ -256,7 +265,10 @@ const topicosAjuda = <TopicoAjuda>[
       'Primeiro, na **ficha de cada cliente**, informe os **dias de '
           'atendimento** e a **frequência** (semanal, quinzenal ou mensal). '
           'Para quinzenal e mensal, escolha também um dia em que a visita '
-          'acontece.',
+          'acontece. Se o cliente muda no inverno, escolha também a '
+          'frequência **No inverno**.',
+      'Os meses do inverno (padrão: de abril a setembro) aparecem na janela de '
+          '**Gerar visitas do mês**; clique em **Alterar meses** para mudar.',
       'Aqui na Agenda, clique em **Gerar visitas do mês**. O programa mostra '
           'a prévia das visitas de todos os clientes. Escolha o tipo de '
           'serviço, o técnico e a hora e clique em **Gerar**.',

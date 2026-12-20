@@ -48,16 +48,26 @@ enum FrequenciaVisita {
 /// referência (ou 2, 4, 6… semanas depois/antes); na mensal, a mesma
 /// semana do mês da referência (1ª, 2ª, 3ª ou 4ª; dia 29 a 31 = última).
 /// Sem referência, quinzenal e mensal valem toda semana (até informar).
+///
+/// Com [inverno] e [frequenciaInverno], nos meses do inverno vale a
+/// frequência de inverno; sem referência, a quinzenal do inverno conta a
+/// partir do 1º dia do inverno.
 bool visitaPrevistaNoDia(
   String? diasAtendimento,
   String? frequencia,
   DateTime? referencia,
-  DateTime dia,
-) {
+  DateTime dia, {
+  String? frequenciaInverno,
+  PeriodoInverno? inverno,
+}) {
   if (!DiaSemana.lerTexto(diasAtendimento).contains(DiaSemana.daData(dia))) {
     return false;
   }
-  final f = FrequenciaVisita.doCodigo(frequencia);
+  var f = FrequenciaVisita.doCodigo(frequencia);
+  if (frequenciaInverno != null && inverno != null && inverno.contem(dia)) {
+    f = FrequenciaVisita.doCodigo(frequenciaInverno);
+    referencia ??= inverno.inicioAte(dia);
+  }
   if (f == FrequenciaVisita.semanal || referencia == null) return true;
   if (f == FrequenciaVisita.quinzenal) {
     DateTime segunda(DateTime d) =>
@@ -72,6 +82,67 @@ bool visitaPrevistaNoDia(
     return DateTime(dia.year, dia.month, dia.day + 7).month != dia.month;
   }
   return semanaDoMes(dia) == alvo;
+}
+
+/// Meses do inverno (do mês [inicio] ao mês [fim], inclusive; pode virar
+/// o ano, ex.: de novembro a fevereiro). Configurado pelo escritório.
+class PeriodoInverno {
+  const PeriodoInverno(this.inicio, this.fim);
+
+  /// Padrão: de abril a setembro.
+  static const padrao = PeriodoInverno(4, 9);
+
+  final int inicio;
+  final int fim;
+
+  static const nomesMeses = [
+    'janeiro',
+    'fevereiro',
+    'março',
+    'abril',
+    'maio',
+    'junho',
+    'julho',
+    'agosto',
+    'setembro',
+    'outubro',
+    'novembro',
+    'dezembro',
+  ];
+
+  /// Se o mês de [d] está no inverno.
+  bool contem(DateTime d) => inicio <= fim
+      ? d.month >= inicio && d.month <= fim
+      : d.month >= inicio || d.month <= fim;
+
+  /// 1º dia do inverno que contém [d] (ou do último que começou antes).
+  DateTime inicioAte(DateTime d) =>
+      DateTime(d.month >= inicio ? d.year : d.year - 1, inicio);
+
+  /// Ex.: "de junho a agosto".
+  String get texto => 'de ${nomesMeses[inicio - 1]} a ${nomesMeses[fim - 1]}';
+
+  @override
+  bool operator ==(Object other) =>
+      other is PeriodoInverno && other.inicio == inicio && other.fim == fim;
+
+  @override
+  int get hashCode => Object.hash(inicio, fim);
+}
+
+/// Período do inverno gravado nas configurações (ou o padrão).
+Future<PeriodoInverno> lerPeriodoInverno(AquaplinDb db) async {
+  int? mes(String? v) {
+    final n = int.tryParse(v ?? '');
+    return n != null && n >= 1 && n <= 12 ? n : null;
+  }
+
+  return PeriodoInverno(
+    mes(await db.lerConfiguracao(ChavesConfig.invernoMesInicio)) ??
+        PeriodoInverno.padrao.inicio,
+    mes(await db.lerConfiguracao(ChavesConfig.invernoMesFim)) ??
+        PeriodoInverno.padrao.fim,
+  );
 }
 
 /// Dia da semana de atendimento.
@@ -145,6 +216,7 @@ class DadosCliente {
     this.diasAtendimento,
     this.frequenciaVisita,
     this.referenciaVisita,
+    this.frequenciaInverno,
   });
 
   final String nome;
@@ -173,6 +245,10 @@ class DadosCliente {
 
   /// Data que marca a semana da visita quinzenal/mensal.
   final DateTime? referenciaVisita;
+
+  /// Frequência nos meses do inverno (nulo = a mesma do resto do ano).
+  /// Só é gravada junto com [frequenciaVisita].
+  final FrequenciaVisita? frequenciaInverno;
 
   /// Telefones informados, só com dígitos.
   Iterable<String> get telefones => [
@@ -238,12 +314,18 @@ class FichaCliente {
     diasAtendimento: diasAtendimento,
     frequenciaVisita: FrequenciaVisita.doCodigo(cliente.frequenciaVisita),
     referenciaVisita: cliente.referenciaVisita,
+    frequenciaInverno: frequenciaInverno,
   );
 
   Set<DiaSemana> get diasAtendimento =>
       DiaSemana.lerTexto(cliente.diasAtendimento);
   FrequenciaVisita get frequenciaVisita =>
       FrequenciaVisita.doCodigo(cliente.frequenciaVisita);
+
+  /// Frequência no inverno (nulo = a mesma do resto do ano).
+  FrequenciaVisita? get frequenciaInverno => cliente.frequenciaInverno == null
+      ? null
+      : FrequenciaVisita.doCodigo(cliente.frequenciaInverno);
 }
 
 /// Linha da lista de clientes.
@@ -264,13 +346,17 @@ class ResumoCliente {
   FrequenciaVisita get frequenciaVisita =>
       FrequenciaVisita.doCodigo(cliente.frequenciaVisita);
 
-  /// Visita prevista nesta data (dias + frequência).
-  bool visitaNoDia(DateTime d) => visitaPrevistaNoDia(
-    cliente.diasAtendimento,
-    cliente.frequenciaVisita,
-    cliente.referenciaVisita,
-    d,
-  );
+  /// Visita prevista nesta data (dias + frequência; no inverno, a de
+  /// inverno, se houver).
+  bool visitaNoDia(DateTime d, {PeriodoInverno? inverno}) =>
+      visitaPrevistaNoDia(
+        cliente.diasAtendimento,
+        cliente.frequenciaVisita,
+        cliente.referenciaVisita,
+        d,
+        frequenciaInverno: cliente.frequenciaInverno,
+        inverno: inverno,
+      );
 }
 
 enum SituacaoFiltro { ativos, arquivados, todos }
@@ -390,6 +476,7 @@ class PreviaReajuste {
     required this.valorAtual,
     required this.valorNovo,
     this.jaTemReajuste = false,
+    this.inverno = false,
   });
 
   final String clienteId;
@@ -401,6 +488,9 @@ class PreviaReajuste {
   /// Já existe valor cadastrado nesta data ou depois: fica de fora para
   /// não reajustar duas vezes.
   final bool jaTemReajuste;
+
+  /// Linha da mensalidade de inverno (não a normal).
+  final bool inverno;
 }
 
 /// Mensalidade em vigor hoje e, se houver, um reajuste já agendado.
@@ -472,6 +562,7 @@ class ServicoClientes {
       final candidatos = await (_db.select(
         _db.clientes,
       )..where(condicao)).get();
+      final inverno = await lerPeriodoInverno(_db);
       final fora = {
         for (final c in candidatos)
           if (!visitaPrevistaNoDia(
@@ -479,6 +570,8 @@ class ServicoClientes {
             c.frequenciaVisita,
             c.referenciaVisita,
             data,
+            frequenciaInverno: c.frequenciaInverno,
+            inverno: inverno,
           ))
             c.id,
       };
@@ -589,13 +682,15 @@ class ServicoClientes {
   // -------------------------------------------------------------------------
 
   /// Mensalidade em vigor hoje (e o próximo reajuste, se já cadastrado).
+  /// Com [inverno], a mensalidade de inverno (valor 0 = sem valor próprio).
   /// Só administrador e gestor (o técnico não vê valores).
   Future<SituacaoMensalidade> mensalidade(
     String executorId,
-    String clienteId,
-  ) async {
+    String clienteId, {
+    bool inverno = false,
+  }) async {
     await _permissoes.exigir(executorId, P.mensalidadesGerenciar);
-    final linhas = await _mensalidades(clienteId);
+    final linhas = await _mensalidades(clienteId, inverno: inverno);
     final hoje = _dia(_agora());
     MensalidadeRow? atual;
     MensalidadeRow? proxima;
@@ -615,10 +710,11 @@ class ServicoClientes {
   /// com o valor anterior e quem registrou.
   Future<List<ItemMensalidade>> historicoMensalidades(
     String executorId,
-    String clienteId,
-  ) async {
+    String clienteId, {
+    bool inverno = false,
+  }) async {
     await _permissoes.exigir(executorId, P.mensalidadesGerenciar);
-    final linhas = await _mensalidades(clienteId);
+    final linhas = await _mensalidades(clienteId, inverno: inverno);
     final ids = {for (final m in linhas) ?m.criadoPor};
     final nomes = {
       for (final u in await (_db.select(
@@ -637,16 +733,18 @@ class ServicoClientes {
   }
 
   /// Registra o valor da mensalidade a partir de [vigenteDesde]. O valor
-  /// anterior continua no histórico; nada é apagado.
+  /// anterior continua no histórico; nada é apagado. Com [inverno], é o
+  /// valor dos meses do inverno (0 = o inverno volta ao valor normal).
   Future<String> reajustarMensalidade(
     String executorId,
     String clienteId, {
     required double valor,
     required DateTime vigenteDesde,
     String? motivo,
+    bool inverno = false,
   }) async {
     await _permissoes.exigir(executorId, P.mensalidadesGerenciar);
-    if (valor.isNaN || valor <= 0) {
+    if (valor.isNaN || valor < 0 || (valor == 0 && !inverno)) {
       throw ErroRegra('Informe um valor de mensalidade maior que zero.');
     }
     if (valor > 1000000) {
@@ -670,6 +768,7 @@ class ServicoClientes {
               valor: (valor * 100).roundToDouble() / 100,
               vigenteDesde: _dia(vigenteDesde),
               motivo: Value(textoOuNulo(motivo)),
+              inverno: Value(inverno),
             ),
           );
       await _auditoria.registrarOperacao(
@@ -741,15 +840,16 @@ class ServicoClientes {
                 (m) => OrderingTerm.desc(m.id),
               ]))
             .get();
-    final porCliente = <String, List<MensalidadeRow>>{};
+    // Normal e inverno são reajustados cada um no seu histórico.
+    final porCliente = <(String, bool), List<MensalidadeRow>>{};
     for (final m in linhas) {
-      porCliente.putIfAbsent(m.clienteId, () => []).add(m);
+      porCliente.putIfAbsent((m.clienteId, m.inverno), () => []).add(m);
     }
     final clientes =
         await (_db.select(_db.clientes)
               ..where(
                 (c) =>
-                    c.id.isIn(porCliente.keys) &
+                    c.id.isIn({for (final k in porCliente.keys) k.$1}) &
                     c.excluidoEm.isNull() &
                     c.arquivadoEm.isNull(),
               )
@@ -757,24 +857,29 @@ class ServicoClientes {
             .get();
     final previa = <PreviaReajuste>[];
     for (final c in clientes) {
-      final ms = porCliente[c.id]!;
-      final vigente = ms.where((m) => !m.vigenteDesde.isAfter(dia));
-      if (vigente.isEmpty) continue;
-      final atual = vigente.first.valor;
-      final bruto = atual * (1 + percentual / 100);
-      final novo = arredondarReais
-          ? bruto.roundToDouble()
-          : (bruto * 100).roundToDouble() / 100;
-      previa.add(
-        PreviaReajuste(
-          clienteId: c.id,
-          clienteNome: c.nome,
-          codigo: formatarCodigoCliente(c.codigo),
-          valorAtual: atual,
-          valorNovo: novo,
-          jaTemReajuste: ms.any((m) => !m.vigenteDesde.isBefore(dia)),
-        ),
-      );
+      for (final inverno in [false, true]) {
+        final ms = porCliente[(c.id, inverno)];
+        if (ms == null) continue;
+        final vigente = ms.where((m) => !m.vigenteDesde.isAfter(dia));
+        if (vigente.isEmpty) continue;
+        final atual = vigente.first.valor;
+        if (atual <= 0) continue;
+        final bruto = atual * (1 + percentual / 100);
+        final novo = arredondarReais
+            ? bruto.roundToDouble()
+            : (bruto * 100).roundToDouble() / 100;
+        previa.add(
+          PreviaReajuste(
+            clienteId: c.id,
+            clienteNome: c.nome,
+            codigo: formatarCodigoCliente(c.codigo),
+            valorAtual: atual,
+            valorNovo: novo,
+            jaTemReajuste: ms.any((m) => !m.vigenteDesde.isBefore(dia)),
+            inverno: inverno,
+          ),
+        );
+      }
     }
     return previa;
   }
@@ -799,6 +904,7 @@ class ServicoClientes {
           valor: i.valorNovo,
           vigenteDesde: vigenteDesde,
           motivo: motivo,
+          inverno: i.inverno,
         );
         n++;
       }
@@ -806,10 +912,16 @@ class ServicoClientes {
     return n;
   }
 
-  Future<List<MensalidadeRow>> _mensalidades(String clienteId) =>
+  Future<List<MensalidadeRow>> _mensalidades(
+    String clienteId, {
+    bool inverno = false,
+  }) =>
       (_db.select(_db.mensalidades)
             ..where(
-              (m) => m.clienteId.equals(clienteId) & m.excluidoEm.isNull(),
+              (m) =>
+                  m.clienteId.equals(clienteId) &
+                  m.excluidoEm.isNull() &
+                  m.inverno.equals(inverno),
             )
             ..orderBy([
               (m) => OrderingTerm.desc(m.vigenteDesde),
@@ -826,10 +938,18 @@ class ServicoClientes {
 
   static DateTime? _dataRef(DadosCliente d) =>
       d.frequenciaVisita == null ||
-          d.frequenciaVisita == FrequenciaVisita.semanal ||
-          d.referenciaVisita == null
+          d.referenciaVisita == null ||
+          (d.frequenciaVisita == FrequenciaVisita.semanal &&
+              (d.frequenciaInverno ?? FrequenciaVisita.semanal) ==
+                  FrequenciaVisita.semanal)
       ? null
       : _dia(d.referenciaVisita!);
+
+  /// Igual à do resto do ano grava nulo.
+  static String? _frequenciaInverno(DadosCliente d) =>
+      d.frequenciaInverno == null || d.frequenciaInverno == d.frequenciaVisita
+      ? null
+      : d.frequenciaInverno!.codigo;
 
   /// Cadastra um cliente e devolve o ID. Temporários entram na temporada
   /// vigente (ou na próxima, se cadastrados fora da temporada).
@@ -865,6 +985,7 @@ class ServicoClientes {
               ),
               frequenciaVisita: Value(_frequencia(dados.frequenciaVisita)),
               referenciaVisita: Value(_dataRef(dados)),
+              frequenciaInverno: Value(_frequenciaInverno(dados)),
               indiceBusca: _indice(codigo, dados),
             ),
           );
@@ -937,6 +1058,9 @@ class ServicoClientes {
           referenciaVisita: dados.frequenciaVisita == null
               ? const Value.absent()
               : Value(_dataRef(dados)),
+          frequenciaInverno: dados.frequenciaVisita == null
+              ? const Value.absent()
+              : Value(_frequenciaInverno(dados)),
           indiceBusca: Value(_indice(c.codigo, dados)),
           atualizadoEm: Value(agora),
           atualizadoPor: Value(executorId),
@@ -1458,6 +1582,7 @@ class ServicoClientes {
         0,
         10,
       ),
+      'frequencia_inverno': c.frequenciaInverno,
       'cep': e?.cep,
       'logradouro': e?.logradouro,
       'numero': e?.numero,

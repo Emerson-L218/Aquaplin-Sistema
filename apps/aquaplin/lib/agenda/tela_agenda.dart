@@ -1000,6 +1000,75 @@ class _DialogoAgendarState extends ConsumerState<DialogoAgendar> {
   }
 }
 
+/// Escolhe os meses do inverno (de qual mês a qual mês).
+class DialogoPeriodoInverno extends StatefulWidget {
+  const DialogoPeriodoInverno({super.key, required this.atual});
+
+  final PeriodoInverno atual;
+
+  @override
+  State<DialogoPeriodoInverno> createState() => _DialogoPeriodoInvernoState();
+}
+
+class _DialogoPeriodoInvernoState extends State<DialogoPeriodoInverno> {
+  late int _inicio = widget.atual.inicio;
+  late int _fim = widget.atual.fim;
+
+  Widget _mes(String rotulo, int valor, ValueChanged<int> mudar, String k) =>
+      Expanded(
+        child: DropdownButtonFormField<int>(
+          key: ValueKey(k),
+          initialValue: valor,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: rotulo, isDense: true),
+          items: [
+            for (var m = 1; m <= 12; m++)
+              DropdownMenuItem(value: m, child: Text(_meses[m - 1])),
+          ],
+          onChanged: (v) => setState(() => mudar(v ?? valor)),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Meses do inverno'),
+    content: SizedBox(
+      width: 380,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Nestes meses, os clientes com frequência de inverno na ficha '
+            '(ex.: quinzenal) têm as visitas geradas nessa frequência, e a '
+            'mensalidade de inverno, se informada, é a cobrada.',
+            style: TextStyle(fontSize: 12),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              _mes('Do mês', _inicio, (v) => _inicio = v, 'inverno.inicio'),
+              const SizedBox(width: 10),
+              _mes('Até o mês', _fim, (v) => _fim = v, 'inverno.fim'),
+            ],
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancelar'),
+      ),
+      FilledButton(
+        key: const ValueKey('inverno.salvar'),
+        onPressed: () => Navigator.pop(context, PeriodoInverno(_inicio, _fim)),
+        child: const Text('Salvar'),
+      ),
+    ],
+  );
+}
+
 /// Prévia e geração das visitas do mês pelos dias de atendimento e pela
 /// frequência de cada cliente.
 class DialogoGerarRotina extends ConsumerStatefulWidget {
@@ -1018,6 +1087,7 @@ class DialogoGerarRotina extends ConsumerStatefulWidget {
 
 class _DialogoGerarRotinaState extends ConsumerState<DialogoGerarRotina> {
   List<VisitaPrevista>? _previa;
+  PeriodoInverno _inverno = PeriodoInverno.padrao;
   List<TipoServicoRow> _tipos = const [];
   String? _tipoId;
   String? _tecnicoId;
@@ -1040,15 +1110,40 @@ class _DialogoGerarRotinaState extends ConsumerState<DialogoGerarRotina> {
       final previa = await ref
           .read(servicoAgendaProvider)
           .previaRotina(_u, widget.mes);
+      final inverno = await ref.read(servicoAgendaProvider).periodoInverno();
       final tipos = await ref.read(servicoAtendimentosProvider).tipos(_u);
       if (!mounted) return;
       setState(() {
         _previa = previa;
+        _inverno = inverno;
         _tipos = tipos;
         _tipoId =
             tipos.where((t) => t.nome == 'Limpeza').firstOrNull?.id ??
             tipos.firstOrNull?.id;
       });
+    } on Object catch (e) {
+      if (mounted) setState(() => _erro = e);
+    }
+  }
+
+  /// Frequência que vale para o cliente neste mês (a de inverno, se for o
+  /// caso).
+  FrequenciaVisita _frequenciaNoMes(ClienteRow c) => FrequenciaVisita.doCodigo(
+    _inverno.contem(widget.mes) && c.frequenciaInverno != null
+        ? c.frequenciaInverno
+        : c.frequenciaVisita,
+  );
+
+  Future<void> _mudarInverno() async {
+    final novo = await showDialog<PeriodoInverno>(
+      context: context,
+      builder: (_) => DialogoPeriodoInverno(atual: _inverno),
+    );
+    if (novo == null || novo == _inverno) return;
+    try {
+      await ref.read(servicoAgendaProvider).definirPeriodoInverno(_u, novo);
+      setState(() => _previa = null);
+      await _carregar();
     } on Object catch (e) {
       if (mounted) setState(() => _erro = e);
     }
@@ -1105,7 +1200,30 @@ class _DialogoGerarRotinaState extends ConsumerState<DialogoGerarRotina> {
                     'serviço ficam de fora. Gerar de novo não duplica.',
                     style: TextStyle(color: CoresAquaplin.textoSecundario),
                   ),
-                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.ac_unit,
+                        size: 16,
+                        color: CoresAquaplin.marinho,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          'Inverno: ${_inverno.texto}'
+                          '${_inverno.contem(widget.mes) ? ' (este mês usa a frequência de inverno de cada cliente)' : ''}',
+                          key: const ValueKey('rotina.inverno'),
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      TextButton(
+                        key: const ValueKey('rotina.mudarInverno'),
+                        onPressed: _mudarInverno,
+                        child: const Text('Alterar meses'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
                   Row(
                     children: [
                       Expanded(
@@ -1188,7 +1306,7 @@ class _DialogoGerarRotinaState extends ConsumerState<DialogoGerarRotina> {
                             dense: true,
                             title: Text(e.key),
                             subtitle: Text(
-                              '${FrequenciaVisita.doCodigo(e.value.first.cliente.frequenciaVisita).nome}: '
+                              '${_frequenciaNoMes(e.value.first.cliente).nome}: '
                               '${e.value.map((v) => '${DiaSemana.daData(v.data).curto} ${v.data.day}').join(', ')}',
                             ),
                           ),

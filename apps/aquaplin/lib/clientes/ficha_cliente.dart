@@ -63,6 +63,10 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
   Set<DiaSemana> _dias = {};
   FrequenciaVisita _frequencia = FrequenciaVisita.semanal;
   DateTime? _referenciaVisita;
+
+  /// Frequência no inverno (nulo = igual ao resto do ano).
+  FrequenciaVisita? _frequenciaInverno;
+  PeriodoInverno _inverno = PeriodoInverno.padrao;
   bool _tipoFaltando = false;
   bool _carregando = true;
   bool _salvando = false;
@@ -95,6 +99,8 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
   }
 
   Future<void> _carregar() async {
+    final inverno = await ref.read(servicoAgendaProvider).periodoInverno();
+    if (mounted) _inverno = inverno;
     if (_novo) {
       setState(() => _carregando = false);
       return;
@@ -147,6 +153,7 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
     _dias = {...?d.diasAtendimento};
     _frequencia = d.frequenciaVisita ?? FrequenciaVisita.semanal;
     _referenciaVisita = d.referenciaVisita;
+    _frequenciaInverno = d.frequenciaInverno;
     _c['nome']!.text = d.nome;
     _c['documento']!.text = formatarDocumento(d.documento);
     _c['telefone1']!.text = formatarTelefone(d.telefone1);
@@ -174,6 +181,7 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
       _dias = {};
       _frequencia = FrequenciaVisita.semanal;
       _referenciaVisita = null;
+      _frequenciaInverno = null;
       _tipoFaltando = false;
       _mensagemCep = null;
       _ultimoCepBuscado = '';
@@ -205,6 +213,7 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
       diasAtendimento: _dias,
       frequenciaVisita: _frequencia,
       referenciaVisita: _referenciaVisita,
+      frequenciaInverno: _frequenciaInverno,
     );
   }
 
@@ -1089,7 +1098,32 @@ class _FichaClienteState extends ConsumerState<TelaFichaCliente> {
                     : null,
               ),
             ),
-            if (_frequencia != FrequenciaVisita.semanal)
+            SizedBox(
+              width: 380,
+              child: DropdownButtonFormField<FrequenciaVisita?>(
+                key: const ValueKey('ficha.frequenciaInverno'),
+                initialValue: _frequenciaInverno,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: 'No inverno (${_inverno.texto})',
+                  isDense: true,
+                ),
+                items: [
+                  const DropdownMenuItem(
+                    value: null,
+                    child: Text('Igual ao resto do ano'),
+                  ),
+                  for (final f in FrequenciaVisita.values)
+                    DropdownMenuItem(value: f, child: Text(f.nome)),
+                ],
+                onChanged: editavel
+                    ? (v) => setState(() => _frequenciaInverno = v)
+                    : null,
+              ),
+            ),
+            if (_frequencia != FrequenciaVisita.semanal ||
+                (_frequenciaInverno ?? FrequenciaVisita.semanal) !=
+                    FrequenciaVisita.semanal)
               OutlinedButton.icon(
                 key: const ValueKey('ficha.referenciaVisita'),
                 onPressed: !editavel

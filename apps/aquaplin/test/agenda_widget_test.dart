@@ -110,6 +110,37 @@ void main() {
     expect(cancelada.observacoes, contains('Chuva'));
   });
 
+  testWidgets('agenda: alterar os meses do inverno', (tester) async {
+    final db = await abrirApp(tester);
+    await tester.tap(find.byKey(const ValueKey('menu.agenda')));
+    await tester.pumpAndSettle();
+    await tocarEsperando(
+      tester,
+      find.byKey(const ValueKey('menu.agenda.calendario')),
+    );
+    await esperar(tester);
+    await tocarEsperando(tester, find.byKey(const ValueKey('agenda.gerar')));
+    await esperar(tester);
+    expect(find.textContaining('Inverno: de abril a setembro'), findsOneWidget);
+    await tocarEsperando(
+      tester,
+      find.byKey(const ValueKey('rotina.mudarInverno')),
+    );
+    await tester.tap(find.byKey(const ValueKey('inverno.inicio')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('maio').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('inverno.fim')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('agosto').last);
+    await tester.pumpAndSettle();
+    await tocarEsperando(tester, find.byKey(const ValueKey('inverno.salvar')));
+    await esperar(tester);
+    expect(find.textContaining('Inverno: de maio a agosto'), findsOneWidget);
+    final p = await tester.runAsync(() => lerPeriodoInverno(db));
+    expect(p, const PeriodoInverno(5, 8));
+  });
+
   testWidgets('celular avisa a visita de ontem que ficou sem concluir', (
     tester,
   ) async {

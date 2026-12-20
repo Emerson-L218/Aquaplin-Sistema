@@ -325,6 +325,54 @@ class ServicoAgenda {
   }
 
   // -------------------------------------------------------------------------
+  // Inverno
+  // -------------------------------------------------------------------------
+
+  /// Meses do inverno (padrão: de abril a setembro).
+  Future<PeriodoInverno> periodoInverno() => lerPeriodoInverno(_db);
+
+  /// Grava os meses do inverno. Vale para as próximas visitas geradas e
+  /// para as mensalidades de inverno. Fica no histórico.
+  Future<void> definirPeriodoInverno(
+    String executorId,
+    PeriodoInverno periodo,
+  ) async {
+    await _permissoes.exigir(executorId, P.agendaGerenciar);
+    if (periodo.inicio < 1 ||
+        periodo.inicio > 12 ||
+        periodo.fim < 1 ||
+        periodo.fim > 12) {
+      throw ErroRegra('Escolha meses de 1 a 12.');
+    }
+    final antes = await lerPeriodoInverno(_db);
+    if (antes == periodo) return;
+    await _db.transaction(() async {
+      for (final (chave, valor) in [
+        (ChavesConfig.invernoMesInicio, periodo.inicio),
+        (ChavesConfig.invernoMesFim, periodo.fim),
+      ]) {
+        await _db
+            .into(_db.configuracoes)
+            .insertOnConflictUpdate(
+              ConfiguracoesCompanion.insert(
+                chave: chave,
+                valor: '$valor',
+                atualizadoEm: _agora(),
+              ),
+            );
+      }
+      await _auditoria.registrarAlteracoes(
+        tabela: 'configuracoes',
+        registroId: 'agenda.inverno',
+        antes: {'inverno': antes.texto},
+        depois: {'inverno': periodo.texto},
+        usuarioId: executorId,
+        dispositivoId: dispositivoId,
+      );
+    });
+  }
+
+  // -------------------------------------------------------------------------
   // Rotina do mês pelos dias de atendimento
   // -------------------------------------------------------------------------
 
@@ -366,6 +414,7 @@ class ServicoAgenda {
       }
       existentes.add('${s.clienteId}|${_dia(s.data)}');
     }
+    final inverno = await lerPeriodoInverno(_db);
     final saida = <VisitaPrevista>[];
     for (
       var d = ini;
@@ -379,6 +428,8 @@ class ServicoAgenda {
           c.frequenciaVisita,
           c.referenciaVisita,
           d,
+          frequenciaInverno: c.frequenciaInverno,
+          inverno: inverno,
         )) {
           continue;
         }

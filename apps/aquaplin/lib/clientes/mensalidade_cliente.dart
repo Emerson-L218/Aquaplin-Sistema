@@ -24,7 +24,10 @@ class BlocoMensalidade extends ConsumerStatefulWidget {
 
 class _BlocoMensalidadeState extends ConsumerState<BlocoMensalidade> {
   SituacaoMensalidade? _situacao;
+  SituacaoMensalidade? _inverno;
+  PeriodoInverno _periodo = PeriodoInverno.padrao;
   List<ItemMensalidade> _historico = const [];
+  List<ItemMensalidade> _historicoInverno = const [];
   int? _diaVencimento;
   Object? _erro;
 
@@ -44,12 +47,26 @@ class _BlocoMensalidadeState extends ConsumerState<BlocoMensalidade> {
         _executor,
         widget.clienteId,
       );
+      final si = await _servico.mensalidade(
+        _executor,
+        widget.clienteId,
+        inverno: true,
+      );
+      final hi = await _servico.historicoMensalidades(
+        _executor,
+        widget.clienteId,
+        inverno: true,
+      );
+      final periodo = await ref.read(servicoAgendaProvider).periodoInverno();
       final ficha = await _servico.ficha(_executor, widget.clienteId);
       if (mounted) {
         setState(() {
           _diaVencimento = ficha.cliente.diaVencimento;
           _situacao = s;
+          _inverno = si;
+          _periodo = periodo;
           _historico = h;
+          _historicoInverno = hi;
           _erro = null;
         });
       }
@@ -113,12 +130,16 @@ class _BlocoMensalidadeState extends ConsumerState<BlocoMensalidade> {
     }
   }
 
-  Future<void> _reajustar() async {
+  Future<void> _reajustar({bool inverno = false}) async {
+    final atualInverno = _inverno?.atual?.valor;
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => DialogoReajuste(
         clienteId: widget.clienteId,
-        valorAtual: _situacao?.atual?.valor,
+        valorAtual: inverno
+            ? (atualInverno == null || atualInverno == 0 ? null : atualInverno)
+            : _situacao?.atual?.valor,
+        inverno: inverno ? _periodo : null,
       ),
     );
     if (ok == true) {
@@ -227,6 +248,8 @@ class _BlocoMensalidadeState extends ConsumerState<BlocoMensalidade> {
           ],
         ),
         const SizedBox(height: 10),
+        _blocoInverno(),
+        const SizedBox(height: 10),
         const Text(
           'Histórico da mensalidade',
           style: TextStyle(
@@ -245,7 +268,70 @@ class _BlocoMensalidadeState extends ConsumerState<BlocoMensalidade> {
           )
         else
           for (final i in _historico) _LinhaHistorico(i),
+        for (final i in _historicoInverno) _LinhaHistorico(i),
       ],
+    );
+  }
+
+  /// Valor só dos meses do inverno (entra e sai sozinho no Financeiro).
+  Widget _blocoInverno() {
+    final atual = _inverno?.atual;
+    final proxima = _inverno?.proxima;
+    final temValor = atual != null && atual.valor > 0;
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: CoresAquaplin.claro.withValues(alpha: 0.25),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.ac_unit, size: 18, color: CoresAquaplin.marinho),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Mensalidade no inverno (${_periodo.texto})',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: CoresAquaplin.textoSecundario,
+                  ),
+                ),
+                Text(
+                  temValor
+                      ? formatarReais(atual.valor)
+                      : 'Igual à mensalidade normal',
+                  key: const ValueKey('ficha.mensalidade.inverno'),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: temValor
+                        ? CoresAquaplin.marinho
+                        : CoresAquaplin.textoSecundario,
+                  ),
+                ),
+                if (proxima != null)
+                  Text(
+                    proxima.valor > 0
+                        ? 'Próximo valor de inverno: '
+                              '${formatarReais(proxima.valor)} a partir de '
+                              '${formatarData(proxima.vigenteDesde)}'
+                        : 'Volta ao valor normal a partir de '
+                              '${formatarData(proxima.vigenteDesde)}',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+              ],
+            ),
+          ),
+          if (widget.editavel)
+            TextButton(
+              key: const ValueKey('ficha.mensalidade.invernoBotao'),
+              onPressed: () => _reajustar(inverno: true),
+              child: Text(temValor ? 'Mudar' : 'Informar valor de inverno'),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -274,6 +360,11 @@ class _LinhaHistorico extends StatelessWidget {
           Text.rich(
             TextSpan(
               children: [
+                if (item.registro.inverno)
+                  const TextSpan(
+                    text: 'Inverno · ',
+                    style: TextStyle(color: CoresAquaplin.marinho),
+                  ),
                 TextSpan(
                   text: 'A partir de ${formatarData(item.vigenteDesde)}: ',
                 ),
@@ -285,7 +376,9 @@ class _LinhaHistorico extends StatelessWidget {
                     ),
                   ),
                 TextSpan(
-                  text: formatarReais(item.valor),
+                  text: item.registro.inverno && item.valor == 0
+                      ? 'igual à normal'
+                      : formatarReais(item.valor),
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 if (anterior == null)
@@ -312,10 +405,18 @@ class _LinhaHistorico extends StatelessWidget {
 
 /// Pede o novo valor, a data a partir da qual vale e o motivo.
 class DialogoReajuste extends ConsumerStatefulWidget {
-  const DialogoReajuste({super.key, required this.clienteId, this.valorAtual});
+  const DialogoReajuste({
+    super.key,
+    required this.clienteId,
+    this.valorAtual,
+    this.inverno,
+  });
 
   final String clienteId;
   final double? valorAtual;
+
+  /// Informado = valor da mensalidade de inverno (aceita 0 = igual à normal).
+  final PeriodoInverno? inverno;
 
   @override
   ConsumerState<DialogoReajuste> createState() => _DialogoReajusteState();
@@ -341,6 +442,7 @@ class _DialogoReajusteState extends ConsumerState<DialogoReajuste> {
     try {
       final v = lerDecimal(texto ?? '');
       if (v == null) return 'Informe o valor';
+      if (widget.inverno != null && v == 0) return null;
       if (v <= 0) return 'Maior que zero';
       return null;
     } on FormatException {
@@ -363,6 +465,7 @@ class _DialogoReajusteState extends ConsumerState<DialogoReajuste> {
             valor: lerDecimal(_valor.text)!,
             vigenteDesde: lerData(_data.text)!,
             motivo: _motivo.text,
+            inverno: widget.inverno != null,
           );
       if (mounted) Navigator.pop(context, true);
     } on ErroRegra catch (e) {
@@ -379,7 +482,11 @@ class _DialogoReajusteState extends ConsumerState<DialogoReajuste> {
     final atual = widget.valorAtual;
     return AlertDialog(
       title: Text(
-        atual == null ? 'Informar mensalidade' : 'Reajustar mensalidade',
+        widget.inverno != null
+            ? 'Mensalidade de inverno'
+            : atual == null
+            ? 'Informar mensalidade'
+            : 'Reajustar mensalidade',
       ),
       content: SizedBox(
         width: 380,
@@ -389,6 +496,17 @@ class _DialogoReajusteState extends ConsumerState<DialogoReajuste> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (widget.inverno case final p?)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text(
+                    'Nos meses do inverno (${p.texto}) o Financeiro gera a '
+                    'mensalidade com este valor; nos outros meses, com o '
+                    'normal. Informe 0 para voltar a cobrar o valor normal '
+                    'no inverno.',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
               if (atual != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
@@ -671,7 +789,10 @@ class _DialogoReajusteEmLoteState extends ConsumerState<DialogoReajusteEmLote> {
                     children: [
                       for (final p in previa)
                         CheckboxListTile(
-                          key: ValueKey('lote.cliente.${p.clienteNome}'),
+                          key: ValueKey(
+                            'lote.cliente.${p.clienteNome}'
+                            '${p.inverno ? '.inverno' : ''}',
+                          ),
                           dense: true,
                           controlAffinity: ListTileControlAffinity.leading,
                           value:
@@ -683,7 +804,10 @@ class _DialogoReajusteEmLoteState extends ConsumerState<DialogoReajusteEmLote> {
                                       ? _fora.remove(p.clienteId)
                                       : _fora.add(p.clienteId),
                                 ),
-                          title: Text('${p.codigo} · ${p.clienteNome}'),
+                          title: Text(
+                            '${p.codigo} · ${p.clienteNome}'
+                            '${p.inverno ? ' (inverno)' : ''}',
+                          ),
                           subtitle: p.jaTemReajuste
                               ? const Text(
                                   'Já tem valor nesta data ou depois: fica '

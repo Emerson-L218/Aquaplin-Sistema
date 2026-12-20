@@ -39,6 +39,10 @@ class Clientes extends Table with ColunasPadrao {
   /// das visitas quinzenais e mensais.
   DateTimeColumn get referenciaVisita => dateTime().nullable()();
 
+  /// Frequência da visita nos meses do inverno: `SEMANAL`, `QUINZENAL` ou
+  /// `MENSAL`. Nulo = a mesma do resto do ano.
+  TextColumn get frequenciaInverno => text().nullable()();
+
   /// Dia do mês de vencimento da mensalidade (1 a 31; nulo = dia 10).
   IntColumn get diaVencimento => integer().nullable()();
 
@@ -107,4 +111,8 @@ class Mensalidades extends Table with ColunasPadrao {
 
   /// Motivo do reajuste (opcional).
   TextColumn get motivo => text().nullable()();
+
+  /// Valor só dos meses do inverno (mensalidade de inverno). Valor 0 numa
+  /// linha de inverno = a partir dali o inverno volta ao valor normal.
+  BoolColumn get inverno => boolean().withDefault(const Constant(false))();
 }
