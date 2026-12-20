@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 
 import '../auditoria/servico_auditoria.dart';
 import '../banco/banco.dart';
+import '../clientes/servico_clientes.dart' show lerPeriodoInverno;
 import '../clientes/validacoes.dart';
 import '../ids.dart';
 import '../seguranca/permissoes.dart';
@@ -373,9 +374,17 @@ class PreviaMensalidade {
     required this.valor,
     required this.vencimento,
     this.lancamentoExistente,
+    this.mensalidadeId,
+    this.inverno = false,
   });
 
   final ClienteRow cliente;
+
+  /// Registro de mensalidade usado (normal ou de inverno).
+  final String? mensalidadeId;
+
+  /// Valor da mensalidade de inverno.
+  final bool inverno;
 
   /// Valor vigente no vencimento (centavos).
   final int valor;
@@ -1962,6 +1971,7 @@ class ServicoFinanceiro {
                 (m) => OrderingTerm.desc(m.criadoEm),
               ]))
             .get();
+    final ehInverno = (await lerPeriodoInverno(_db)).contem(ini);
     final previa = <PreviaMensalidade>[];
     for (final c in clientes) {
       final venc = somarMeses(
@@ -1969,9 +1979,19 @@ class ServicoFinanceiro {
         0,
         dia: c.diaVencimento ?? diaVencimentoPadrao,
       );
-      final vigente = todas
-          .where((m) => m.clienteId == c.id && !m.vigenteDesde.isAfter(venc))
+      MensalidadeRow? vigenteDe(bool inverno) => todas
+          .where(
+            (m) =>
+                m.clienteId == c.id &&
+                m.inverno == inverno &&
+                !m.vigenteDesde.isAfter(venc),
+          )
           .firstOrNull;
+      final normal = vigenteDe(false);
+      final deInverno = ehInverno ? vigenteDe(true) : null;
+      final vigente = deInverno != null && deInverno.valor > 0
+          ? deInverno
+          : normal;
       if (vigente == null) continue;
       final existente =
           await (_db.select(_db.lancamentos)..where(
@@ -1984,6 +2004,8 @@ class ServicoFinanceiro {
           valor: (vigente.valor * 100).round(),
           vencimento: venc,
           lancamentoExistente: existente?.id,
+          mensalidadeId: vigente.id,
+          inverno: vigente.inverno,
         ),
       );
     }
@@ -2008,22 +2030,12 @@ class ServicoFinanceiro {
     await _db.transaction(() async {
       for (final p in previa) {
         if (p.jaGerada || !clienteIds.contains(p.cliente.id)) continue;
-        final vigente =
-            await (_db.select(_db.mensalidades)
-                  ..where(
-                    (m) =>
-                        m.clienteId.equals(p.cliente.id) &
-                        m.excluidoEm.isNull() &
-                        m.vigenteDesde.isSmallerOrEqualValue(p.vencimento),
-                  )
-                  ..orderBy([(m) => OrderingTerm.desc(m.vigenteDesde)])
-                  ..limit(1))
-                .getSingle();
         await _registrar(
           executorId,
           DadosLancamento(
             tipo: TipoLancamento.receita,
-            descricao: 'Mensalidade ${mesAno(ini)}',
+            descricao:
+                'Mensalidade ${mesAno(ini)}${p.inverno ? ' (inverno)' : ''}',
             categoriaId: categoriaId,
             valorTotal: p.valor,
             dataOperacao: ini,
@@ -2032,7 +2044,7 @@ class ServicoFinanceiro {
             clienteId: p.cliente.id,
           ),
           chaveOrigem: _chaveMensalidade(p.cliente.id, ini),
-          origemId: vigente.id,
+          origemId: p.mensalidadeId,
         );
         geradas++;
       }

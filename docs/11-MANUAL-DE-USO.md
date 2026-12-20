@@ -42,11 +42,21 @@ Abra o cliente e use as abas:
     mesma semana). Para quinzenal e mensal, escolha a **data de
     referência**: um dia em que a visita acontece (exemplo: a próxima
     visita). A agenda conta as semanas a partir dela;
+  - **No inverno**: para o cliente fixo que no inverno quer menos visitas
+    (exemplo: toda semana no ano todo e a cada 15 dias no inverno),
+    escolha a frequência de inverno. Nos meses do inverno (padrão: de
+    junho a agosto) a agenda gera as visitas nessa frequência sozinha;
+    depois volta à normal. *Igual ao resto do ano* = não muda;
   - **Informar mensalidade** / **Reajustar** (administrador e gestor):
     digite o novo valor, a data a partir da qual ele vale e, se quiser, o
     motivo. O valor antigo fica guardado no **Histórico da mensalidade**,
     com a data e quem registrou. Um reajuste com data futura aparece como
     "Próximo valor" até a data chegar. O técnico **não** vê valores.
+  - **Mensalidade no inverno**: *Informar valor de inverno* grava o valor
+    só dos meses do inverno. Ao gerar as mensalidades no Financeiro, esses
+    meses saem com o valor de inverno (descrição "Mensalidade 07/2027
+    (inverno)") e os outros com o normal. Para voltar a cobrar o normal no
+    inverno, informe 0. O reajuste em lote reajusta os dois valores.
 - **Piscinas**: cadastre formato e medidas; o volume aparece na hora.
 - **Equipamentos**: cadastre motores e outros aparelhos com potência e
   horário; o consumo em kWh e o custo aparecem na hora. Para trocar um
@@ -86,6 +96,9 @@ Abra o cliente e use as abas:
   de cada cliente (pelos dias de atendimento e pela frequência). Escolha o
   tipo de serviço, o técnico e a hora e clique em *Gerar*. Pode gerar de
   novo sem medo: o que já existe não é repetido.
+  A janela mostra os **meses do inverno**; clique em *Alterar meses* para
+  mudar (ex.: de maio a setembro). Nesses meses vale a frequência de
+  inverno de cada cliente.
 - **Agendar serviço**: para uma visita fora da rotina (cliente, tipo,
   piscina, técnico, data, hora e duração).
 - Quando alguém registra o serviço de um cliente que tem visita agendada no

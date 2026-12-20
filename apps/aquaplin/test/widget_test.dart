@@ -1162,6 +1162,67 @@ void main() {
       expect(find.text('Seg, Qui'), findsOneWidget);
     });
 
+    testWidgets('frequência e mensalidade de inverno na ficha', (tester) async {
+      final db = await abrirApp(tester);
+      await criarCliente(tester, db, 'Ana Souza');
+      await abrirListaClientes(tester);
+      await tocarEsperando(tester, find.text('Ana Souza'));
+
+      expect(find.text('No inverno (de junho a agosto)'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('ficha.dia.SEG')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('ficha.dia.SEG')));
+      await tester.pumpAndSettle();
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('ficha.frequenciaInverno')),
+      );
+      await tester.tap(find.text(FrequenciaVisita.quinzenal.nome).last);
+      await tester.pumpAndSettle();
+      // Quinzenal no inverno pede a visita de referência.
+      expect(
+        find.byKey(const ValueKey('ficha.referenciaVisita')),
+        findsOneWidget,
+      );
+      await tocarEsperando(tester, find.byKey(const ValueKey('ficha.salvar')));
+      final c = await tester.runAsync(
+        () => (db.select(
+          db.clientes,
+        )..where((c) => c.nome.equals('Ana Souza'))).getSingle(),
+      );
+      expect(c!.frequenciaVisita, isNull);
+      expect(c.frequenciaInverno, 'QUINZENAL');
+
+      // Mensalidade de inverno.
+      expect(find.text('Igual à mensalidade normal'), findsOneWidget);
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('ficha.mensalidade.invernoBotao')),
+      );
+      expect(find.text('Mensalidade de inverno'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('reajuste.valor')),
+        '180',
+      );
+      await tocarEsperando(
+        tester,
+        find.byKey(const ValueKey('reajuste.salvar')),
+      );
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const ValueKey('ficha.mensalidade.inverno')),
+            )
+            .data,
+        'R\$ 180,00',
+      );
+      expect(find.text('Não informada'), findsOneWidget);
+      final m = (await tester.runAsync(
+        () => db.select(db.mensalidades).get(),
+      ))!;
+      expect(m.single.inverno, isTrue);
+    });
+
     testWidgets('cadastra piscina com volume calculado na hora', (
       tester,
     ) async {

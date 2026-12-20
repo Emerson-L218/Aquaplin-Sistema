@@ -399,6 +399,21 @@ class AquaplinDb extends _$AquaplinDb {
           );
         }
       }
+      if (from < 21) {
+        // Inverno: frequência de visita e mensalidade próprias nos meses
+        // do inverno. Só acrescenta.
+        if (!await _temColuna('clientes', 'frequencia_inverno')) {
+          await customStatement(
+            'ALTER TABLE clientes ADD COLUMN frequencia_inverno TEXT',
+          );
+        }
+        if (!await _temColuna('mensalidades', 'inverno')) {
+          await customStatement(
+            'ALTER TABLE mensalidades ADD COLUMN inverno INTEGER NOT NULL '
+            'DEFAULT 0 CHECK (inverno IN (0, 1))',
+          );
+        }
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -592,7 +607,7 @@ class AquaplinDb extends _$AquaplinDb {
 }
 
 /// Versão atual da estrutura do banco (gravada em `PRAGMA user_version`).
-const versaoEsquemaAtual = 20;
+const versaoEsquemaAtual = 21;
 
 /// Chaves conhecidas da tabela de configurações.
 abstract final class ChavesConfig {
@@ -618,4 +633,10 @@ abstract final class ChavesConfig {
   /// mensalidades ao abrir o Financeiro (oferece uma vez por mês).
   static const financeiroMensalidadesOferecidas =
       'financeiro.mensalidades_oferecidas';
+
+  /// Primeiro mês do inverno (1 a 12; padrão 6 = junho).
+  static const invernoMesInicio = 'agenda.inverno_mes_inicio';
+
+  /// Último mês do inverno (1 a 12; padrão 8 = agosto).
+  static const invernoMesFim = 'agenda.inverno_mes_fim';
 }

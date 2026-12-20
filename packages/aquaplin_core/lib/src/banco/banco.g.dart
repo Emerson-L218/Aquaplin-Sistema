@@ -5510,6 +5510,18 @@ class $ClientesTable extends Clientes
         type: DriftSqlType.dateTime,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _frequenciaInvernoMeta = const VerificationMeta(
+    'frequenciaInverno',
+  );
+  @override
+  late final GeneratedColumn<String> frequenciaInverno =
+      GeneratedColumn<String>(
+        'frequencia_inverno',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _diaVencimentoMeta = const VerificationMeta(
     'diaVencimento',
   );
@@ -5567,6 +5579,7 @@ class $ClientesTable extends Clientes
     diasAtendimento,
     frequenciaVisita,
     referenciaVisita,
+    frequenciaInverno,
     diaVencimento,
     motivoArquivamento,
     indiceBusca,
@@ -5751,6 +5764,15 @@ class $ClientesTable extends Clientes
         ),
       );
     }
+    if (data.containsKey('frequencia_inverno')) {
+      context.handle(
+        _frequenciaInvernoMeta,
+        frequenciaInverno.isAcceptableOrUnknown(
+          data['frequencia_inverno']!,
+          _frequenciaInvernoMeta,
+        ),
+      );
+    }
     if (data.containsKey('dia_vencimento')) {
       context.handle(
         _diaVencimentoMeta,
@@ -5877,6 +5899,10 @@ class $ClientesTable extends Clientes
         DriftSqlType.dateTime,
         data['${effectivePrefix}referencia_visita'],
       ),
+      frequenciaInverno: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}frequencia_inverno'],
+      ),
       diaVencimento: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}dia_vencimento'],
@@ -5949,6 +5975,10 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
   /// das visitas quinzenais e mensais.
   final DateTime? referenciaVisita;
 
+  /// Frequência da visita nos meses do inverno: `SEMANAL`, `QUINZENAL` ou
+  /// `MENSAL`. Nulo = a mesma do resto do ano.
+  final String? frequenciaInverno;
+
   /// Dia do mês de vencimento da mensalidade (1 a 31; nulo = dia 10).
   final int? diaVencimento;
 
@@ -5981,6 +6011,7 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
     this.diasAtendimento,
     this.frequenciaVisita,
     this.referenciaVisita,
+    this.frequenciaInverno,
     this.diaVencimento,
     this.motivoArquivamento,
     required this.indiceBusca,
@@ -6039,6 +6070,9 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
     }
     if (!nullToAbsent || referenciaVisita != null) {
       map['referencia_visita'] = Variable<DateTime>(referenciaVisita);
+    }
+    if (!nullToAbsent || frequenciaInverno != null) {
+      map['frequencia_inverno'] = Variable<String>(frequenciaInverno);
     }
     if (!nullToAbsent || diaVencimento != null) {
       map['dia_vencimento'] = Variable<int>(diaVencimento);
@@ -6104,6 +6138,9 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
       referenciaVisita: referenciaVisita == null && nullToAbsent
           ? const Value.absent()
           : Value(referenciaVisita),
+      frequenciaInverno: frequenciaInverno == null && nullToAbsent
+          ? const Value.absent()
+          : Value(frequenciaInverno),
       diaVencimento: diaVencimento == null && nullToAbsent
           ? const Value.absent()
           : Value(diaVencimento),
@@ -6146,6 +6183,9 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
       referenciaVisita: serializer.fromJson<DateTime?>(
         json['referenciaVisita'],
       ),
+      frequenciaInverno: serializer.fromJson<String?>(
+        json['frequenciaInverno'],
+      ),
       diaVencimento: serializer.fromJson<int?>(json['diaVencimento']),
       motivoArquivamento: serializer.fromJson<String?>(
         json['motivoArquivamento'],
@@ -6179,6 +6219,7 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
       'diasAtendimento': serializer.toJson<String?>(diasAtendimento),
       'frequenciaVisita': serializer.toJson<String?>(frequenciaVisita),
       'referenciaVisita': serializer.toJson<DateTime?>(referenciaVisita),
+      'frequenciaInverno': serializer.toJson<String?>(frequenciaInverno),
       'diaVencimento': serializer.toJson<int?>(diaVencimento),
       'motivoArquivamento': serializer.toJson<String?>(motivoArquivamento),
       'indiceBusca': serializer.toJson<String>(indiceBusca),
@@ -6208,6 +6249,7 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
     Value<String?> diasAtendimento = const Value.absent(),
     Value<String?> frequenciaVisita = const Value.absent(),
     Value<DateTime?> referenciaVisita = const Value.absent(),
+    Value<String?> frequenciaInverno = const Value.absent(),
     Value<int?> diaVencimento = const Value.absent(),
     Value<String?> motivoArquivamento = const Value.absent(),
     String? indiceBusca,
@@ -6244,6 +6286,9 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
     referenciaVisita: referenciaVisita.present
         ? referenciaVisita.value
         : this.referenciaVisita,
+    frequenciaInverno: frequenciaInverno.present
+        ? frequenciaInverno.value
+        : this.frequenciaInverno,
     diaVencimento: diaVencimento.present
         ? diaVencimento.value
         : this.diaVencimento,
@@ -6296,6 +6341,9 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
       referenciaVisita: data.referenciaVisita.present
           ? data.referenciaVisita.value
           : this.referenciaVisita,
+      frequenciaInverno: data.frequenciaInverno.present
+          ? data.frequenciaInverno.value
+          : this.frequenciaInverno,
       diaVencimento: data.diaVencimento.present
           ? data.diaVencimento.value
           : this.diaVencimento,
@@ -6333,6 +6381,7 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
           ..write('diasAtendimento: $diasAtendimento, ')
           ..write('frequenciaVisita: $frequenciaVisita, ')
           ..write('referenciaVisita: $referenciaVisita, ')
+          ..write('frequenciaInverno: $frequenciaInverno, ')
           ..write('diaVencimento: $diaVencimento, ')
           ..write('motivoArquivamento: $motivoArquivamento, ')
           ..write('indiceBusca: $indiceBusca')
@@ -6364,6 +6413,7 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
     diasAtendimento,
     frequenciaVisita,
     referenciaVisita,
+    frequenciaInverno,
     diaVencimento,
     motivoArquivamento,
     indiceBusca,
@@ -6394,6 +6444,7 @@ class ClienteRow extends DataClass implements Insertable<ClienteRow> {
           other.diasAtendimento == this.diasAtendimento &&
           other.frequenciaVisita == this.frequenciaVisita &&
           other.referenciaVisita == this.referenciaVisita &&
+          other.frequenciaInverno == this.frequenciaInverno &&
           other.diaVencimento == this.diaVencimento &&
           other.motivoArquivamento == this.motivoArquivamento &&
           other.indiceBusca == this.indiceBusca);
@@ -6422,6 +6473,7 @@ class ClientesCompanion extends UpdateCompanion<ClienteRow> {
   final Value<String?> diasAtendimento;
   final Value<String?> frequenciaVisita;
   final Value<DateTime?> referenciaVisita;
+  final Value<String?> frequenciaInverno;
   final Value<int?> diaVencimento;
   final Value<String?> motivoArquivamento;
   final Value<String> indiceBusca;
@@ -6449,6 +6501,7 @@ class ClientesCompanion extends UpdateCompanion<ClienteRow> {
     this.diasAtendimento = const Value.absent(),
     this.frequenciaVisita = const Value.absent(),
     this.referenciaVisita = const Value.absent(),
+    this.frequenciaInverno = const Value.absent(),
     this.diaVencimento = const Value.absent(),
     this.motivoArquivamento = const Value.absent(),
     this.indiceBusca = const Value.absent(),
@@ -6477,6 +6530,7 @@ class ClientesCompanion extends UpdateCompanion<ClienteRow> {
     this.diasAtendimento = const Value.absent(),
     this.frequenciaVisita = const Value.absent(),
     this.referenciaVisita = const Value.absent(),
+    this.frequenciaInverno = const Value.absent(),
     this.diaVencimento = const Value.absent(),
     this.motivoArquivamento = const Value.absent(),
     required String indiceBusca,
@@ -6511,6 +6565,7 @@ class ClientesCompanion extends UpdateCompanion<ClienteRow> {
     Expression<String>? diasAtendimento,
     Expression<String>? frequenciaVisita,
     Expression<DateTime>? referenciaVisita,
+    Expression<String>? frequenciaInverno,
     Expression<int>? diaVencimento,
     Expression<String>? motivoArquivamento,
     Expression<String>? indiceBusca,
@@ -6539,6 +6594,7 @@ class ClientesCompanion extends UpdateCompanion<ClienteRow> {
       if (diasAtendimento != null) 'dias_atendimento': diasAtendimento,
       if (frequenciaVisita != null) 'frequencia_visita': frequenciaVisita,
       if (referenciaVisita != null) 'referencia_visita': referenciaVisita,
+      if (frequenciaInverno != null) 'frequencia_inverno': frequenciaInverno,
       if (diaVencimento != null) 'dia_vencimento': diaVencimento,
       if (motivoArquivamento != null) 'motivo_arquivamento': motivoArquivamento,
       if (indiceBusca != null) 'indice_busca': indiceBusca,
@@ -6569,6 +6625,7 @@ class ClientesCompanion extends UpdateCompanion<ClienteRow> {
     Value<String?>? diasAtendimento,
     Value<String?>? frequenciaVisita,
     Value<DateTime?>? referenciaVisita,
+    Value<String?>? frequenciaInverno,
     Value<int?>? diaVencimento,
     Value<String?>? motivoArquivamento,
     Value<String>? indiceBusca,
@@ -6597,6 +6654,7 @@ class ClientesCompanion extends UpdateCompanion<ClienteRow> {
       diasAtendimento: diasAtendimento ?? this.diasAtendimento,
       frequenciaVisita: frequenciaVisita ?? this.frequenciaVisita,
       referenciaVisita: referenciaVisita ?? this.referenciaVisita,
+      frequenciaInverno: frequenciaInverno ?? this.frequenciaInverno,
       diaVencimento: diaVencimento ?? this.diaVencimento,
       motivoArquivamento: motivoArquivamento ?? this.motivoArquivamento,
       indiceBusca: indiceBusca ?? this.indiceBusca,
@@ -6673,6 +6731,9 @@ class ClientesCompanion extends UpdateCompanion<ClienteRow> {
     if (referenciaVisita.present) {
       map['referencia_visita'] = Variable<DateTime>(referenciaVisita.value);
     }
+    if (frequenciaInverno.present) {
+      map['frequencia_inverno'] = Variable<String>(frequenciaInverno.value);
+    }
     if (diaVencimento.present) {
       map['dia_vencimento'] = Variable<int>(diaVencimento.value);
     }
@@ -6713,6 +6774,7 @@ class ClientesCompanion extends UpdateCompanion<ClienteRow> {
           ..write('diasAtendimento: $diasAtendimento, ')
           ..write('frequenciaVisita: $frequenciaVisita, ')
           ..write('referenciaVisita: $referenciaVisita, ')
+          ..write('frequenciaInverno: $frequenciaInverno, ')
           ..write('diaVencimento: $diaVencimento, ')
           ..write('motivoArquivamento: $motivoArquivamento, ')
           ..write('indiceBusca: $indiceBusca, ')
@@ -9747,6 +9809,21 @@ class $MensalidadesTable extends Mensalidades
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _invernoMeta = const VerificationMeta(
+    'inverno',
+  );
+  @override
+  late final GeneratedColumn<bool> inverno = GeneratedColumn<bool>(
+    'inverno',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("inverno" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -9763,6 +9840,7 @@ class $MensalidadesTable extends Mensalidades
     valor,
     vigenteDesde,
     motivo,
+    inverno,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -9887,6 +9965,12 @@ class $MensalidadesTable extends Mensalidades
         motivo.isAcceptableOrUnknown(data['motivo']!, _motivoMeta),
       );
     }
+    if (data.containsKey('inverno')) {
+      context.handle(
+        _invernoMeta,
+        inverno.isAcceptableOrUnknown(data['inverno']!, _invernoMeta),
+      );
+    }
     return context;
   }
 
@@ -9952,6 +10036,10 @@ class $MensalidadesTable extends Mensalidades
         DriftSqlType.string,
         data['${effectivePrefix}motivo'],
       ),
+      inverno: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}inverno'],
+      )!,
     );
   }
 
@@ -9993,6 +10081,10 @@ class MensalidadeRow extends DataClass implements Insertable<MensalidadeRow> {
 
   /// Motivo do reajuste (opcional).
   final String? motivo;
+
+  /// Valor só dos meses do inverno (mensalidade de inverno). Valor 0 numa
+  /// linha de inverno = a partir dali o inverno volta ao valor normal.
+  final bool inverno;
   const MensalidadeRow({
     required this.id,
     required this.criadoEm,
@@ -10008,6 +10100,7 @@ class MensalidadeRow extends DataClass implements Insertable<MensalidadeRow> {
     required this.valor,
     required this.vigenteDesde,
     this.motivo,
+    required this.inverno,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -10040,6 +10133,7 @@ class MensalidadeRow extends DataClass implements Insertable<MensalidadeRow> {
     if (!nullToAbsent || motivo != null) {
       map['motivo'] = Variable<String>(motivo);
     }
+    map['inverno'] = Variable<bool>(inverno);
     return map;
   }
 
@@ -10073,6 +10167,7 @@ class MensalidadeRow extends DataClass implements Insertable<MensalidadeRow> {
       motivo: motivo == null && nullToAbsent
           ? const Value.absent()
           : Value(motivo),
+      inverno: Value(inverno),
     );
   }
 
@@ -10098,6 +10193,7 @@ class MensalidadeRow extends DataClass implements Insertable<MensalidadeRow> {
       valor: serializer.fromJson<double>(json['valor']),
       vigenteDesde: serializer.fromJson<DateTime>(json['vigenteDesde']),
       motivo: serializer.fromJson<String?>(json['motivo']),
+      inverno: serializer.fromJson<bool>(json['inverno']),
     );
   }
   @override
@@ -10118,6 +10214,7 @@ class MensalidadeRow extends DataClass implements Insertable<MensalidadeRow> {
       'valor': serializer.toJson<double>(valor),
       'vigenteDesde': serializer.toJson<DateTime>(vigenteDesde),
       'motivo': serializer.toJson<String?>(motivo),
+      'inverno': serializer.toJson<bool>(inverno),
     };
   }
 
@@ -10136,6 +10233,7 @@ class MensalidadeRow extends DataClass implements Insertable<MensalidadeRow> {
     double? valor,
     DateTime? vigenteDesde,
     Value<String?> motivo = const Value.absent(),
+    bool? inverno,
   }) => MensalidadeRow(
     id: id ?? this.id,
     criadoEm: criadoEm ?? this.criadoEm,
@@ -10155,6 +10253,7 @@ class MensalidadeRow extends DataClass implements Insertable<MensalidadeRow> {
     valor: valor ?? this.valor,
     vigenteDesde: vigenteDesde ?? this.vigenteDesde,
     motivo: motivo.present ? motivo.value : this.motivo,
+    inverno: inverno ?? this.inverno,
   );
   MensalidadeRow copyWithCompanion(MensalidadesCompanion data) {
     return MensalidadeRow(
@@ -10186,6 +10285,7 @@ class MensalidadeRow extends DataClass implements Insertable<MensalidadeRow> {
           ? data.vigenteDesde.value
           : this.vigenteDesde,
       motivo: data.motivo.present ? data.motivo.value : this.motivo,
+      inverno: data.inverno.present ? data.inverno.value : this.inverno,
     );
   }
 
@@ -10205,7 +10305,8 @@ class MensalidadeRow extends DataClass implements Insertable<MensalidadeRow> {
           ..write('clienteId: $clienteId, ')
           ..write('valor: $valor, ')
           ..write('vigenteDesde: $vigenteDesde, ')
-          ..write('motivo: $motivo')
+          ..write('motivo: $motivo, ')
+          ..write('inverno: $inverno')
           ..write(')'))
         .toString();
   }
@@ -10226,6 +10327,7 @@ class MensalidadeRow extends DataClass implements Insertable<MensalidadeRow> {
     valor,
     vigenteDesde,
     motivo,
+    inverno,
   );
   @override
   bool operator ==(Object other) =>
@@ -10244,7 +10346,8 @@ class MensalidadeRow extends DataClass implements Insertable<MensalidadeRow> {
           other.clienteId == this.clienteId &&
           other.valor == this.valor &&
           other.vigenteDesde == this.vigenteDesde &&
-          other.motivo == this.motivo);
+          other.motivo == this.motivo &&
+          other.inverno == this.inverno);
 }
 
 class MensalidadesCompanion extends UpdateCompanion<MensalidadeRow> {
@@ -10262,6 +10365,7 @@ class MensalidadesCompanion extends UpdateCompanion<MensalidadeRow> {
   final Value<double> valor;
   final Value<DateTime> vigenteDesde;
   final Value<String?> motivo;
+  final Value<bool> inverno;
   final Value<int> rowid;
   const MensalidadesCompanion({
     this.id = const Value.absent(),
@@ -10278,6 +10382,7 @@ class MensalidadesCompanion extends UpdateCompanion<MensalidadeRow> {
     this.valor = const Value.absent(),
     this.vigenteDesde = const Value.absent(),
     this.motivo = const Value.absent(),
+    this.inverno = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   MensalidadesCompanion.insert({
@@ -10295,6 +10400,7 @@ class MensalidadesCompanion extends UpdateCompanion<MensalidadeRow> {
     required double valor,
     required DateTime vigenteDesde,
     this.motivo = const Value.absent(),
+    this.inverno = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        criadoEm = Value(criadoEm),
@@ -10317,6 +10423,7 @@ class MensalidadesCompanion extends UpdateCompanion<MensalidadeRow> {
     Expression<double>? valor,
     Expression<DateTime>? vigenteDesde,
     Expression<String>? motivo,
+    Expression<bool>? inverno,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -10334,6 +10441,7 @@ class MensalidadesCompanion extends UpdateCompanion<MensalidadeRow> {
       if (valor != null) 'valor': valor,
       if (vigenteDesde != null) 'vigente_desde': vigenteDesde,
       if (motivo != null) 'motivo': motivo,
+      if (inverno != null) 'inverno': inverno,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -10353,6 +10461,7 @@ class MensalidadesCompanion extends UpdateCompanion<MensalidadeRow> {
     Value<double>? valor,
     Value<DateTime>? vigenteDesde,
     Value<String?>? motivo,
+    Value<bool>? inverno,
     Value<int>? rowid,
   }) {
     return MensalidadesCompanion(
@@ -10370,6 +10479,7 @@ class MensalidadesCompanion extends UpdateCompanion<MensalidadeRow> {
       valor: valor ?? this.valor,
       vigenteDesde: vigenteDesde ?? this.vigenteDesde,
       motivo: motivo ?? this.motivo,
+      inverno: inverno ?? this.inverno,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -10419,6 +10529,9 @@ class MensalidadesCompanion extends UpdateCompanion<MensalidadeRow> {
     if (motivo.present) {
       map['motivo'] = Variable<String>(motivo.value);
     }
+    if (inverno.present) {
+      map['inverno'] = Variable<bool>(inverno.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -10442,6 +10555,7 @@ class MensalidadesCompanion extends UpdateCompanion<MensalidadeRow> {
           ..write('valor: $valor, ')
           ..write('vigenteDesde: $vigenteDesde, ')
           ..write('motivo: $motivo, ')
+          ..write('inverno: $inverno, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -66337,6 +66451,7 @@ typedef $$ClientesTableCreateCompanionBuilder = ClientesCompanion Function({
   Value<String?> diasAtendimento,
   Value<String?> frequenciaVisita,
   Value<DateTime?> referenciaVisita,
+  Value<String?> frequenciaInverno,
   Value<int?> diaVencimento,
   Value<String?> motivoArquivamento,
   required String indiceBusca,
@@ -66365,6 +66480,7 @@ typedef $$ClientesTableUpdateCompanionBuilder = ClientesCompanion Function({
   Value<String?> diasAtendimento,
   Value<String?> frequenciaVisita,
   Value<DateTime?> referenciaVisita,
+  Value<String?> frequenciaInverno,
   Value<int?> diaVencimento,
   Value<String?> motivoArquivamento,
   Value<String> indiceBusca,
@@ -66858,6 +66974,11 @@ class $$ClientesTableFilterComposer
 
   ColumnFilters<DateTime> get referenciaVisita => $composableBuilder(
     column: $table.referenciaVisita,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get frequenciaInverno => $composableBuilder(
+    column: $table.frequenciaInverno,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -67471,6 +67592,11 @@ class $$ClientesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get frequenciaInverno => $composableBuilder(
+    column: $table.frequenciaInverno,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get diaVencimento => $composableBuilder(
     column: $table.diaVencimento,
     builder: (column) => ColumnOrderings(column),
@@ -67579,6 +67705,11 @@ class $$ClientesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get referenciaVisita => $composableBuilder(
     column: $table.referenciaVisita,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get frequenciaInverno => $composableBuilder(
+    column: $table.frequenciaInverno,
     builder: (column) => column,
   );
 
@@ -68148,6 +68279,7 @@ class $$ClientesTableTableManager
                 Value<String?> diasAtendimento = const Value.absent(),
                 Value<String?> frequenciaVisita = const Value.absent(),
                 Value<DateTime?> referenciaVisita = const Value.absent(),
+                Value<String?> frequenciaInverno = const Value.absent(),
                 Value<int?> diaVencimento = const Value.absent(),
                 Value<String?> motivoArquivamento = const Value.absent(),
                 Value<String> indiceBusca = const Value.absent(),
@@ -68175,6 +68307,7 @@ class $$ClientesTableTableManager
                 diasAtendimento: diasAtendimento,
                 frequenciaVisita: frequenciaVisita,
                 referenciaVisita: referenciaVisita,
+                frequenciaInverno: frequenciaInverno,
                 diaVencimento: diaVencimento,
                 motivoArquivamento: motivoArquivamento,
                 indiceBusca: indiceBusca,
@@ -68204,6 +68337,7 @@ class $$ClientesTableTableManager
                 Value<String?> diasAtendimento = const Value.absent(),
                 Value<String?> frequenciaVisita = const Value.absent(),
                 Value<DateTime?> referenciaVisita = const Value.absent(),
+                Value<String?> frequenciaInverno = const Value.absent(),
                 Value<int?> diaVencimento = const Value.absent(),
                 Value<String?> motivoArquivamento = const Value.absent(),
                 required String indiceBusca,
@@ -68231,6 +68365,7 @@ class $$ClientesTableTableManager
                 diasAtendimento: diasAtendimento,
                 frequenciaVisita: frequenciaVisita,
                 referenciaVisita: referenciaVisita,
+                frequenciaInverno: frequenciaInverno,
                 diaVencimento: diaVencimento,
                 motivoArquivamento: motivoArquivamento,
                 indiceBusca: indiceBusca,
@@ -70525,6 +70660,7 @@ typedef $$MensalidadesTableCreateCompanionBuilder =
       required double valor,
       required DateTime vigenteDesde,
       Value<String?> motivo,
+      Value<bool> inverno,
       Value<int> rowid,
     });
 typedef $$MensalidadesTableUpdateCompanionBuilder =
@@ -70543,6 +70679,7 @@ typedef $$MensalidadesTableUpdateCompanionBuilder =
       Value<double> valor,
       Value<DateTime> vigenteDesde,
       Value<String?> motivo,
+      Value<bool> inverno,
       Value<int> rowid,
     });
 
@@ -70639,6 +70776,11 @@ class $$MensalidadesTableFilterComposer
 
   ColumnFilters<String> get motivo => $composableBuilder(
     column: $table.motivo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get inverno => $composableBuilder(
+    column: $table.inverno,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -70740,6 +70882,11 @@ class $$MensalidadesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get inverno => $composableBuilder(
+    column: $table.inverno,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ClientesTableOrderingComposer get clienteId {
     final $$ClientesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -70826,6 +70973,9 @@ class $$MensalidadesTableAnnotationComposer
   GeneratedColumn<String> get motivo =>
       $composableBuilder(column: $table.motivo, builder: (column) => column);
 
+  GeneratedColumn<bool> get inverno =>
+      $composableBuilder(column: $table.inverno, builder: (column) => column);
+
   $$ClientesTableAnnotationComposer get clienteId {
     final $$ClientesTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -70892,6 +71042,7 @@ class $$MensalidadesTableTableManager
                 Value<double> valor = const Value.absent(),
                 Value<DateTime> vigenteDesde = const Value.absent(),
                 Value<String?> motivo = const Value.absent(),
+                Value<bool> inverno = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MensalidadesCompanion(
                 id: id,
@@ -70908,6 +71059,7 @@ class $$MensalidadesTableTableManager
                 valor: valor,
                 vigenteDesde: vigenteDesde,
                 motivo: motivo,
+                inverno: inverno,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -70926,6 +71078,7 @@ class $$MensalidadesTableTableManager
                 required double valor,
                 required DateTime vigenteDesde,
                 Value<String?> motivo = const Value.absent(),
+                Value<bool> inverno = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MensalidadesCompanion.insert(
                 id: id,
@@ -70942,6 +71095,7 @@ class $$MensalidadesTableTableManager
                 valor: valor,
                 vigenteDesde: vigenteDesde,
                 motivo: motivo,
+                inverno: inverno,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

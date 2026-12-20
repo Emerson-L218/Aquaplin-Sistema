@@ -155,6 +155,18 @@ permissão) e **Voltar** retorna para onde estava. Inclui o app do
 técnico. Os textos ficam em `apps/aquaplin/lib/shell/conteudo_ajuda.dart`
 (atualizar junto com este manual quando uma tela mudar).
 
+## Inverno: frequência e mensalidade próprias (v0.29.0)
+
+Para clientes fixos que no inverno pedem menos visitas. Na ficha, campo
+**No inverno** (igual ao resto do ano, semanal, quinzenal ou mensal) e
+**Mensalidade no inverno** (histórico próprio; 0 = volta ao valor
+normal). Os meses do inverno (padrão junho a agosto, pode virar o ano)
+ficam na janela **Gerar visitas do mês** (*Alterar meses*). Nesses meses a
+rotina da agenda e o filtro "atendimento do dia" usam a frequência de
+inverno (sem data de referência, a quinzenal conta a partir do 1º dia do
+inverno), e o Financeiro gera a mensalidade com o valor de inverno. O
+reajuste em lote reajusta também o valor de inverno. Esquema 21.
+
 ## Preparado para os módulos futuros
 
 Ordens de Serviço (como módulo próprio) e Equipe já estão
