@@ -11,6 +11,7 @@ import '../tema.dart';
 import '../ui/formatos.dart';
 import '../ui/painel.dart';
 import 'comum_financeiro.dart';
+import 'dialogo_nova_fatura.dart' show CamposPessoaFatura;
 import 'detalhe_lancamento.dart';
 import 'lembrar_pagamento.dart';
 import 'tela_faturas_clientes.dart';
@@ -49,8 +50,11 @@ Future<String?> enviarFaturaWhatsApp(WidgetRef ref, String faturaId) async {
   final base = conversaDoCliente(d.cliente);
   if (base == null) {
     throw ErroRegra(
-      'O cliente não tem WhatsApp nem telefone cadastrado. Preencha na '
-      'ficha do cliente.',
+      d.completa.semCadastro
+          ? 'Esta fatura está sem WhatsApp. Abra a fatura, clique em Alterar '
+                'e preencha.'
+          : 'O cliente não tem WhatsApp nem telefone cadastrado. Preencha na '
+                'ficha do cliente.',
     );
   }
   final empresa = await ref.read(servicoOrcamentosProvider).dadosEmpresa();
@@ -336,7 +340,17 @@ class _DetalheFaturaDialogoState extends ConsumerState<DetalheFaturaDialogo> {
                 titulo: 'Fatura',
                 child: Column(
                   children: [
-                    LinhaInfo('Cliente', d.cliente.nome),
+                    LinhaInfo(
+                      'Cliente',
+                      '${d.cliente.nome}${c.semCadastro ? ' (sem cadastro)' : ''}',
+                    ),
+                    if (c.semCadastro)
+                      LinhaInfo(
+                        'WhatsApp',
+                        f.pessoaWhatsapp == null
+                            ? '—'
+                            : formatarTelefone(f.pessoaWhatsapp),
+                      ),
                     LinhaInfo(
                       'CPF/CNPJ',
                       documento == null ? '—' : formatarDocumento(documento),
@@ -669,6 +683,15 @@ class _DialogoAlterarState extends ConsumerState<_DialogoAlterar> {
     text: formatarData(widget.fatura.vencimento),
   );
   late final _obs = TextEditingController(text: widget.fatura.observacoes);
+  late final _nome = TextEditingController(text: widget.fatura.pessoaNome);
+  late final _whatsapp = TextEditingController(
+    text: formatarTelefone(widget.fatura.pessoaWhatsapp),
+  );
+  late final _documento = TextEditingController(
+    text: formatarDocumento(widget.fatura.pessoaDocumento),
+  );
+  bool get _mensal => widget.fatura.tipo == TipoFatura.mensal.codigo;
+  bool get _semCadastro => widget.fatura.clienteId == null;
   bool _salvando = false;
 
   @override
@@ -676,6 +699,9 @@ class _DialogoAlterarState extends ConsumerState<_DialogoAlterar> {
     _descricao.dispose();
     _vencimento.dispose();
     _obs.dispose();
+    _nome.dispose();
+    _whatsapp.dispose();
+    _documento.dispose();
     super.dispose();
   }
 
@@ -691,6 +717,13 @@ class _DialogoAlterarState extends ConsumerState<_DialogoAlterar> {
             descricao: _descricao.text,
             vencimento: lerData(_vencimento.text)!,
             observacoes: _obs.text,
+            pessoa: _semCadastro
+                ? PessoaFatura(
+                    nome: _nome.text,
+                    whatsapp: _whatsapp.text,
+                    documento: _documento.text,
+                  )
+                : null,
           );
       if (mounted) Navigator.pop(context, true);
     } on Object catch (e) {
@@ -711,15 +744,27 @@ class _DialogoAlterarState extends ConsumerState<_DialogoAlterar> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (_semCadastro) ...[
+                TextFormField(
+                  key: const ValueKey('alterar.nome'),
+                  controller: _nome,
+                  decoration: const InputDecoration(labelText: 'Nome *'),
+                  validator: (t) =>
+                      (t ?? '').trim().isEmpty ? 'Informe o nome' : null,
+                ),
+                const SizedBox(height: 10),
+                CamposPessoaFatura(whatsapp: _whatsapp, documento: _documento),
+                const SizedBox(height: 10),
+              ],
               TextFormField(
                 key: const ValueKey('alterar.descricao'),
                 controller: _descricao,
                 maxLines: 2,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Serviços prestados *',
-                  helperText:
-                      'A próxima fatura do cliente já vem com este '
-                      'texto',
+                  helperText: _mensal
+                      ? 'A próxima fatura do cliente já vem com este texto'
+                      : null,
                 ),
                 validator: (t) =>
                     (t ?? '').trim().isEmpty ? 'Descreva os serviços' : null,

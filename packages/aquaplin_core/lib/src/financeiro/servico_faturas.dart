@@ -34,6 +34,41 @@ enum TipoFatura {
       values.firstWhere((t) => t.codigo == c, orElse: () => mensal);
 }
 
+/// Quem recebe uma fatura avulsa sem estar no cadastro de clientes. Os
+/// dados ficam só na fatura.
+class PessoaFatura {
+  const PessoaFatura({required this.nome, this.whatsapp, this.documento});
+  final String nome;
+  final String? whatsapp;
+  final String? documento;
+
+  List<String> problemas() => [
+    if (nome.trim().isEmpty) 'Informe o nome.',
+    if (nome.trim().length > 160) 'O nome tem mais de 160 letras.',
+    ?validarTelefone(whatsapp),
+    ?validarDocumento(documento),
+  ];
+}
+
+/// A pessoa da fatura no formato de cliente, só para mostrar e procurar:
+/// nunca é gravada. O id junta as faturas da mesma pessoa.
+ClienteRow _pessoaComoCliente(FaturaRow f) {
+  final nome = f.pessoaNome ?? '';
+  final indice = normalizarTexto(nome);
+  return ClienteRow(
+    id: 'PESSOA/${f.pessoaDocumento ?? '$indice/${f.pessoaWhatsapp ?? ''}'}',
+    criadoEm: f.criadoEm,
+    atualizadoEm: f.atualizadoEm,
+    versao: f.versao,
+    codigo: 0,
+    nome: nome,
+    documento: f.pessoaDocumento,
+    tipo: 'AVULSO',
+    whatsapp: f.pessoaWhatsapp,
+    indiceBusca: [indice, ?f.pessoaDocumento, ?f.pessoaWhatsapp].join(' '),
+  );
+}
+
 /// Conta a receber em aberto que ainda não tem fatura.
 class CobrancaSemFatura {
   CobrancaSemFatura(this.lancamento, this.parcela);
@@ -90,7 +125,10 @@ class FaturaCompleta {
   });
 
   final FaturaRow fatura;
+
+  /// Se [semCadastro], só o nome, o documento e o WhatsApp da fatura.
   final ClienteRow cliente;
+  bool get semCadastro => fatura.clienteId == null;
 
   /// Centavos já recebidos (soma dos recebimentos válidos).
   final int recebido;
@@ -252,7 +290,7 @@ extension FaturasClientes on ServicoFinanceiro {
                 atualizadoPor: Value(executorId),
                 dispositivoOrigem: Value(dispositivoId),
                 numero: Value(await _db.proximoValor(_tabFatura)),
-                clienteId: p.cliente.id,
+                clienteId: Value(p.cliente.id),
                 competencia: ini,
                 chave: Value(_chaveFatura(p.cliente.id, ini)),
                 descricao: await _ultimaDescricao(p.cliente.id),
@@ -305,11 +343,12 @@ extension FaturasClientes on ServicoFinanceiro {
     ];
   }
 
-  /// Fatura avulsa, para qualquer cliente: rascunho ou já emitida (vira uma
-  /// conta a receber). Devolve o id.
+  /// Fatura avulsa, para um cliente ou para uma [pessoa] sem cadastro:
+  /// rascunho ou já emitida (vira uma conta a receber). Devolve o id.
   Future<String> criarFaturaAvulsa(
     String executorId, {
-    required String clienteId,
+    String? clienteId,
+    PessoaFatura? pessoa,
     required String descricao,
     required int valor,
     required DateTime vencimento,
@@ -317,6 +356,9 @@ extension FaturasClientes on ServicoFinanceiro {
     bool emitir = false,
   }) async {
     await _podeGerar(executorId);
+    if ((clienteId == null) == (pessoa == null)) {
+      throw ErroRegra('Escolha o cliente ou escreva o nome da pessoa.');
+    }
     if (valor <= 0) throw ErroRegra('Informe um valor maior que zero.');
     if (valor > 100000000000) {
       throw ErroRegra('Valor muito alto. Confira o número.');
@@ -326,6 +368,7 @@ extension FaturasClientes on ServicoFinanceiro {
         executorId,
         tipo: TipoFatura.avulsa,
         clienteId: clienteId,
+        pessoa: pessoa,
         competencia: inicioDoMes(_agora()),
         descricao: descricao,
         valor: valor,
@@ -368,7 +411,7 @@ extension FaturasClientes on ServicoFinanceiro {
       return _inserirAvulsa(
         executorId,
         tipo: TipoFatura.cobranca,
-        clienteId: l.clienteId!,
+        clienteId: l.clienteId,
         competencia: l.competencia,
         descricao: textoOuNulo(descricao) ?? l.descricao,
         valor: l.valorTotal,
@@ -382,7 +425,8 @@ extension FaturasClientes on ServicoFinanceiro {
   Future<String> _inserirAvulsa(
     String executorId, {
     required TipoFatura tipo,
-    required String clienteId,
+    required String? clienteId,
+    PessoaFatura? pessoa,
     required DateTime competencia,
     required String descricao,
     required int valor,
@@ -393,11 +437,13 @@ extension FaturasClientes on ServicoFinanceiro {
     if (descricao.trim().isEmpty) {
       throw ErroRegra('Descreva os serviços prestados.');
     }
-    final c = await (_db.select(
-      _db.clientes,
-    )..where((t) => t.id.equals(clienteId))).getSingleOrNull();
-    if (c == null || c.excluidoEm != null) {
-      throw ErroRegra('Cliente não encontrado.');
+    if (clienteId != null) {
+      final c = await (_db.select(
+        _db.clientes,
+      )..where((t) => t.id.equals(clienteId))).getSingleOrNull();
+      if (c == null || c.excluidoEm != null) {
+        throw ErroRegra('Cliente não encontrado.');
+      }
     }
     final id = novoId();
     final agora = _agora();
@@ -405,31 +451,53 @@ extension FaturasClientes on ServicoFinanceiro {
     await _db
         .into(_db.faturas)
         .insert(
-          FaturasCompanion.insert(
-            id: id,
-            criadoEm: agora,
-            atualizadoEm: agora,
-            criadoPor: Value(executorId),
-            atualizadoPor: Value(executorId),
-            dispositivoOrigem: Value(dispositivoId),
-            numero: Value(await _db.proximoValor(_tabFatura)),
-            tipo: Value(tipo.codigo),
-            clienteId: clienteId,
-            competencia: competencia,
-            descricao: descricao.trim(),
-            valorOriginal: valor,
-            valorFinal: valor,
-            vencimento: soData(vencimento),
-            observacoes: Value(textoOuNulo(observacoes)),
-            lancamentoId: Value(lancamentoId),
-            emitidaEm: Value(emitida ? agora : null),
-            situacao: emitida
-                ? SituacaoFaturaCliente.emitida.codigo
-                : SituacaoFaturaCliente.rascunho.codigo,
-          ),
+          (pessoa == null ? const FaturasCompanion() : _dadosPessoa(pessoa))
+              .copyWith(
+                id: Value(id),
+                criadoEm: Value(agora),
+                atualizadoEm: Value(agora),
+                criadoPor: Value(executorId),
+                atualizadoPor: Value(executorId),
+                dispositivoOrigem: Value(dispositivoId),
+                numero: Value(await _db.proximoValor(_tabFatura)),
+                tipo: Value(tipo.codigo),
+                clienteId: Value(clienteId),
+                competencia: Value(competencia),
+                descricao: Value(descricao.trim()),
+                valorOriginal: Value(valor),
+                valorFinal: Value(valor),
+                vencimento: Value(soData(vencimento)),
+                observacoes: Value(textoOuNulo(observacoes)),
+                lancamentoId: Value(lancamentoId),
+                emitidaEm: Value(emitida ? agora : null),
+                situacao: Value(
+                  emitida
+                      ? SituacaoFaturaCliente.emitida.codigo
+                      : SituacaoFaturaCliente.rascunho.codigo,
+                ),
+              ),
         );
     await _criado(_tabFatura, id, executorId);
     return id;
+  }
+
+  FaturasCompanion _dadosPessoa(PessoaFatura p) {
+    final problemas = p.problemas();
+    if (problemas.isNotEmpty) throw ErroRegra(problemas.join('\n'));
+    return FaturasCompanion(
+      pessoaNome: Value(p.nome.trim().replaceAll(RegExp(r'\s+'), ' ')),
+      pessoaDocumento: Value(textoOuNulo(somenteDigitos(p.documento))),
+      pessoaWhatsapp: Value(textoOuNulo(somenteDigitos(p.whatsapp))),
+    );
+  }
+
+  /// Texto da conta a receber de uma avulsa. Sem cadastro, leva o nome da
+  /// pessoa, porque o lançamento não tem cliente.
+  static String _textoAvulsa(FaturaRow f) {
+    final linha = f.descricao.split('\n').first.trim();
+    final fim = f.pessoaNome == null ? '' : ' · ${f.pessoaNome}';
+    final max = 200 - fim.length;
+    return '${linha.length > max ? linha.substring(0, max) : linha}$fim';
   }
 
   /// Emite os rascunhos: cada um vira uma conta a receber com o valor
@@ -443,7 +511,6 @@ extension FaturasClientes on ServicoFinanceiro {
         if (f.situacao != SituacaoFaturaCliente.rascunho.codigo) continue;
         final mensal = f.tipo == TipoFatura.mensal.codigo;
         if (mensal) await _liberarChave(executorId, f);
-        final linha = f.descricao.split('\n').first.trim();
         final lancamento = (await _registrar(
           executorId,
           DadosLancamento(
@@ -451,9 +518,7 @@ extension FaturasClientes on ServicoFinanceiro {
             descricao: mensal
                 ? 'Mensalidade ${mesAno(f.competencia)}'
                       '${f.inverno ? ' (inverno)' : ''}'
-                : linha.length > 200
-                ? linha.substring(0, 200)
-                : linha,
+                : _textoAvulsa(f),
             categoriaId: idCategoriaPadrao(
               TipoLancamento.receita,
               mensal ? categoriaMensalidades : categoriaServicosExtras,
@@ -465,7 +530,7 @@ extension FaturasClientes on ServicoFinanceiro {
             clienteId: f.clienteId,
           ),
           chaveOrigem: mensal
-              ? ServicoFinanceiro._chaveMensalidade(f.clienteId, f.competencia)
+              ? ServicoFinanceiro._chaveMensalidade(f.clienteId!, f.competencia)
               : null,
           origemId: f.mensalidadeId,
         )).single;
@@ -592,13 +657,15 @@ extension FaturasClientes on ServicoFinanceiro {
     });
   }
 
-  /// Muda a descrição dos serviços, o vencimento e as observações.
+  /// Muda a descrição dos serviços, o vencimento, as observações e, na
+  /// fatura sem cadastro, os dados da [pessoa].
   Future<void> alterarFatura(
     String executorId,
     String id, {
     required String descricao,
     required DateTime vencimento,
     String? observacoes,
+    PessoaFatura? pessoa,
   }) async {
     await _podeGerar(executorId);
     if (descricao.trim().isEmpty) {
@@ -607,15 +674,43 @@ extension FaturasClientes on ServicoFinanceiro {
     await _db.transaction(() async {
       final f = await _faturaCliente(id);
       _exigirAtiva(f);
+      if (pessoa != null && f.clienteId != null) {
+        throw ErroRegra('Os dados do cliente são alterados na ficha dele.');
+      }
       await _gravarFatura(
         executorId,
         f,
-        FaturasCompanion(
-          descricao: Value(descricao.trim()),
-          vencimento: Value(soData(vencimento)),
-          observacoes: Value(textoOuNulo(observacoes)),
-        ),
+        (pessoa == null ? const FaturasCompanion() : _dadosPessoa(pessoa))
+            .copyWith(
+              descricao: Value(descricao.trim()),
+              vencimento: Value(soData(vencimento)),
+              observacoes: Value(textoOuNulo(observacoes)),
+            ),
       );
+      if (pessoa != null && f.lancamentoId != null) {
+        final texto = _textoAvulsa(await _faturaCliente(id));
+        final l = await _lancamento(f.lancamentoId!);
+        if (l.descricao != texto) {
+          await (_db.update(
+            _db.lancamentos,
+          )..where((t) => t.id.equals(l.id))).write(
+            LancamentosCompanion(
+              descricao: Value(texto),
+              atualizadoEm: Value(_agora()),
+              atualizadoPor: Value(executorId),
+              versao: Value(l.versao + 1),
+            ),
+          );
+          await _auditoria.registrarAlteracoes(
+            tabela: ServicoFinanceiro._tabLanc,
+            registroId: l.id,
+            antes: {'descricao': l.descricao},
+            depois: {'descricao': texto},
+            usuarioId: executorId,
+            dispositivoId: dispositivoId,
+          );
+        }
+      }
       if (f.lancamentoId != null &&
           !soData(vencimento).isAtSameMomentAs(f.vencimento)) {
         final p = (await _parcelas(f.lancamentoId!)).single;
@@ -765,7 +860,7 @@ extension FaturasClientes on ServicoFinanceiro {
     final p = _db.lancamentoParcelas;
     final linhas =
         await (_db.select(f).join([
-                innerJoin(c, c.id.equalsExp(f.clienteId)),
+                leftOuterJoin(c, c.id.equalsExp(f.clienteId)),
                 leftOuterJoin(
                   p,
                   p.lancamentoId.equalsExp(f.lancamentoId) &
@@ -775,21 +870,30 @@ extension FaturasClientes on ServicoFinanceiro {
               ..where(filtro)
               ..orderBy([
                 OrderingTerm.asc(f.competencia),
-                OrderingTerm.asc(c.indiceBusca),
                 OrderingTerm.asc(f.numero),
               ]))
             .get();
     final hoje = _agora();
-    return [
+    final r = [
       for (final r in linhas)
         FaturaCompleta(
           fatura: r.readTable(f),
-          cliente: r.readTable(c),
+          cliente: r.readTableOrNull(c) ?? _pessoaComoCliente(r.readTable(f)),
           recebido: r.readTableOrNull(p)?.valorPago ?? 0,
           parcela: r.readTableOrNull(p),
           hoje: hoje,
         ),
     ];
+    // Mês, nome (com e sem cadastro juntos) e número.
+    r.sort((a, b) {
+      final mes = a.fatura.competencia.compareTo(b.fatura.competencia);
+      if (mes != 0) return mes;
+      final nome = a.cliente.indiceBusca.compareTo(b.cliente.indiceBusca);
+      return nome != 0
+          ? nome
+          : (a.fatura.numero ?? 0).compareTo(b.fatura.numero ?? 0);
+    });
+    return r;
   }
 
   Future<FaturaRow> _faturaCliente(String id) async {
@@ -933,7 +1037,7 @@ extension FaturasClientes on ServicoFinanceiro {
   /// repetir: passa a chave para o nome dela, para emitir a nova.
   Future<void> _liberarChave(String executorId, FaturaRow f) async {
     final chave = ServicoFinanceiro._chaveMensalidade(
-      f.clienteId,
+      f.clienteId!,
       f.competencia,
     );
     final l = await (_db.select(

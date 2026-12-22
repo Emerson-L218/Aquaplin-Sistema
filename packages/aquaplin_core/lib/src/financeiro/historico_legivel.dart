@@ -55,6 +55,9 @@ const _nomesDosCampos = {
   'quitadaEm': 'Quitada em',
   'emitidaEm': 'Emitida em',
   'legenda': 'Legenda',
+  'pessoaNome': 'Nome',
+  'pessoaDocumento': 'CPF/CNPJ',
+  'pessoaWhatsapp': 'WhatsApp',
 };
 
 const _camposEmCentavos = {

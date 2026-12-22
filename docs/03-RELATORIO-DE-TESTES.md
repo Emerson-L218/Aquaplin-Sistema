@@ -497,3 +497,14 @@ impedir a fatura da mensalidade; cobrança que já existe ganha fatura sem criar
 outra receita, e cancelar a fatura mantém a cobrança; conciliação com o extrato
 pelo valor final; técnico não cria; cobrança parcelada é recusada; banco 23 →
 24 sem mudar faturas, lançamentos nem recebimentos.
+
+## Fatura para pessoa sem cadastro (versão 0.36.0)
+
+Testes novos: 7 em `fatura_avulsa_test.dart` e um em
+`faturas_widget_test.dart`.
+
+Testado: não cria cliente; nome na conta a receber, no PDF e na mensagem;
+ordem e busca na lista; alterar os dados e cancelar; conciliação pelo nome;
+sobra nunca vira crédito; dados inválidos são recusados; nome de cliente
+existente precisa ser escolhido na lista; banco 24 → 25 com faturas, ajustes,
+lançamentos e parcelas iguais, índices mantidos e ligações íntegras.

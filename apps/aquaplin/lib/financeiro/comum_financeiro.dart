@@ -124,10 +124,14 @@ class CampoBusca extends StatefulWidget {
     required this.valor,
     required this.aoEscolher,
     this.dica,
+    this.aoDigitar,
   });
 
   final String rotulo;
   final String? dica;
+
+  /// Texto digitado sem escolher da lista (campo que aceita texto livre).
+  final ValueChanged<String>? aoDigitar;
   final Future<List<Escolha>> Function(String texto) buscar;
   final Escolha? valor;
   final ValueChanged<Escolha?> aoEscolher;
@@ -164,6 +168,7 @@ class _CampoBuscaState extends State<CampoBusca> {
       fieldViewBuilder: (context, controller, foco, enviar) => TextField(
         controller: controller,
         focusNode: foco,
+        onChanged: widget.aoDigitar,
         decoration: InputDecoration(
           labelText: widget.rotulo,
           hintText: widget.dica ?? 'Digite para procurar',

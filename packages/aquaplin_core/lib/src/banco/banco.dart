@@ -465,6 +465,23 @@ class AquaplinDb extends _$AquaplinDb {
           );
         }
       }
+      if (from < 25) {
+        // Fatura para pessoa sem cadastro: o cliente passa a ser opcional.
+        // O SQLite só permite isso recriando a tabela; todas as linhas são
+        // copiadas como estão.
+        if (!await _temColuna('faturas', 'pessoa_nome')) {
+          await m.alterTable(
+            TableMigration(
+              faturas,
+              newColumns: [
+                faturas.pessoaNome,
+                faturas.pessoaDocumento,
+                faturas.pessoaWhatsapp,
+              ],
+            ),
+          );
+        }
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -699,7 +716,7 @@ class AquaplinDb extends _$AquaplinDb {
 }
 
 /// Versão atual da estrutura do banco (gravada em `PRAGMA user_version`).
-const versaoEsquemaAtual = 24;
+const versaoEsquemaAtual = 25;
 
 /// Chaves conhecidas da tabela de configurações.
 abstract final class ChavesConfig {

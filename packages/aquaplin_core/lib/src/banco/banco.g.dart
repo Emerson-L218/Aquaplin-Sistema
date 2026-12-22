@@ -48838,12 +48838,45 @@ class $FaturasTable extends Faturas with TableInfo<$FaturasTable, FaturaRow> {
   late final GeneratedColumn<String> clienteId = GeneratedColumn<String>(
     'cliente_id',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.string,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
       'REFERENCES clientes (id)',
     ),
+  );
+  static const VerificationMeta _pessoaNomeMeta = const VerificationMeta(
+    'pessoaNome',
+  );
+  @override
+  late final GeneratedColumn<String> pessoaNome = GeneratedColumn<String>(
+    'pessoa_nome',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pessoaDocumentoMeta = const VerificationMeta(
+    'pessoaDocumento',
+  );
+  @override
+  late final GeneratedColumn<String> pessoaDocumento = GeneratedColumn<String>(
+    'pessoa_documento',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pessoaWhatsappMeta = const VerificationMeta(
+    'pessoaWhatsapp',
+  );
+  @override
+  late final GeneratedColumn<String> pessoaWhatsapp = GeneratedColumn<String>(
+    'pessoa_whatsapp',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _competenciaMeta = const VerificationMeta(
     'competencia',
@@ -49032,6 +49065,9 @@ class $FaturasTable extends Faturas with TableInfo<$FaturasTable, FaturaRow> {
     seqServidor,
     numero,
     clienteId,
+    pessoaNome,
+    pessoaDocumento,
+    pessoaWhatsapp,
     competencia,
     chave,
     descricao,
@@ -49149,8 +49185,30 @@ class $FaturasTable extends Faturas with TableInfo<$FaturasTable, FaturaRow> {
         _clienteIdMeta,
         clienteId.isAcceptableOrUnknown(data['cliente_id']!, _clienteIdMeta),
       );
-    } else if (isInserting) {
-      context.missing(_clienteIdMeta);
+    }
+    if (data.containsKey('pessoa_nome')) {
+      context.handle(
+        _pessoaNomeMeta,
+        pessoaNome.isAcceptableOrUnknown(data['pessoa_nome']!, _pessoaNomeMeta),
+      );
+    }
+    if (data.containsKey('pessoa_documento')) {
+      context.handle(
+        _pessoaDocumentoMeta,
+        pessoaDocumento.isAcceptableOrUnknown(
+          data['pessoa_documento']!,
+          _pessoaDocumentoMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pessoa_whatsapp')) {
+      context.handle(
+        _pessoaWhatsappMeta,
+        pessoaWhatsapp.isAcceptableOrUnknown(
+          data['pessoa_whatsapp']!,
+          _pessoaWhatsappMeta,
+        ),
+      );
     }
     if (data.containsKey('competencia')) {
       context.handle(
@@ -49331,7 +49389,19 @@ class $FaturasTable extends Faturas with TableInfo<$FaturasTable, FaturaRow> {
       clienteId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}cliente_id'],
-      )!,
+      ),
+      pessoaNome: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pessoa_nome'],
+      ),
+      pessoaDocumento: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pessoa_documento'],
+      ),
+      pessoaWhatsapp: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pessoa_whatsapp'],
+      ),
       competencia: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}competencia'],
@@ -49426,7 +49496,16 @@ class FaturaRow extends DataClass implements Insertable<FaturaRow> {
 
   /// Número legível (FAT-000001). Gerado no PC.
   final int? numero;
-  final String clienteId;
+
+  /// Nulo só na avulsa para quem não está no cadastro: ver [pessoaNome].
+  final String? clienteId;
+
+  /// Pessoa sem cadastro: os dados ficam só na fatura.
+  final String? pessoaNome;
+
+  /// CPF ou CNPJ só com dígitos.
+  final String? pessoaDocumento;
+  final String? pessoaWhatsapp;
 
   /// Mês de referência (dia 1). Nunca muda com a data do pagamento.
   final DateTime competencia;
@@ -49473,7 +49552,10 @@ class FaturaRow extends DataClass implements Insertable<FaturaRow> {
     this.dispositivoOrigem,
     this.seqServidor,
     this.numero,
-    required this.clienteId,
+    this.clienteId,
+    this.pessoaNome,
+    this.pessoaDocumento,
+    this.pessoaWhatsapp,
     required this.competencia,
     this.chave,
     required this.descricao,
@@ -49518,7 +49600,18 @@ class FaturaRow extends DataClass implements Insertable<FaturaRow> {
     if (!nullToAbsent || numero != null) {
       map['numero'] = Variable<int>(numero);
     }
-    map['cliente_id'] = Variable<String>(clienteId);
+    if (!nullToAbsent || clienteId != null) {
+      map['cliente_id'] = Variable<String>(clienteId);
+    }
+    if (!nullToAbsent || pessoaNome != null) {
+      map['pessoa_nome'] = Variable<String>(pessoaNome);
+    }
+    if (!nullToAbsent || pessoaDocumento != null) {
+      map['pessoa_documento'] = Variable<String>(pessoaDocumento);
+    }
+    if (!nullToAbsent || pessoaWhatsapp != null) {
+      map['pessoa_whatsapp'] = Variable<String>(pessoaWhatsapp);
+    }
     map['competencia'] = Variable<DateTime>(competencia);
     if (!nullToAbsent || chave != null) {
       map['chave'] = Variable<String>(chave);
@@ -49578,7 +49671,18 @@ class FaturaRow extends DataClass implements Insertable<FaturaRow> {
       numero: numero == null && nullToAbsent
           ? const Value.absent()
           : Value(numero),
-      clienteId: Value(clienteId),
+      clienteId: clienteId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(clienteId),
+      pessoaNome: pessoaNome == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pessoaNome),
+      pessoaDocumento: pessoaDocumento == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pessoaDocumento),
+      pessoaWhatsapp: pessoaWhatsapp == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pessoaWhatsapp),
       competencia: Value(competencia),
       chave: chave == null && nullToAbsent
           ? const Value.absent()
@@ -49630,7 +49734,10 @@ class FaturaRow extends DataClass implements Insertable<FaturaRow> {
       ),
       seqServidor: serializer.fromJson<int?>(json['seqServidor']),
       numero: serializer.fromJson<int?>(json['numero']),
-      clienteId: serializer.fromJson<String>(json['clienteId']),
+      clienteId: serializer.fromJson<String?>(json['clienteId']),
+      pessoaNome: serializer.fromJson<String?>(json['pessoaNome']),
+      pessoaDocumento: serializer.fromJson<String?>(json['pessoaDocumento']),
+      pessoaWhatsapp: serializer.fromJson<String?>(json['pessoaWhatsapp']),
       competencia: serializer.fromJson<DateTime>(json['competencia']),
       chave: serializer.fromJson<String?>(json['chave']),
       descricao: serializer.fromJson<String>(json['descricao']),
@@ -49665,7 +49772,10 @@ class FaturaRow extends DataClass implements Insertable<FaturaRow> {
       'dispositivoOrigem': serializer.toJson<String?>(dispositivoOrigem),
       'seqServidor': serializer.toJson<int?>(seqServidor),
       'numero': serializer.toJson<int?>(numero),
-      'clienteId': serializer.toJson<String>(clienteId),
+      'clienteId': serializer.toJson<String?>(clienteId),
+      'pessoaNome': serializer.toJson<String?>(pessoaNome),
+      'pessoaDocumento': serializer.toJson<String?>(pessoaDocumento),
+      'pessoaWhatsapp': serializer.toJson<String?>(pessoaWhatsapp),
       'competencia': serializer.toJson<DateTime>(competencia),
       'chave': serializer.toJson<String?>(chave),
       'descricao': serializer.toJson<String>(descricao),
@@ -49696,7 +49806,10 @@ class FaturaRow extends DataClass implements Insertable<FaturaRow> {
     Value<String?> dispositivoOrigem = const Value.absent(),
     Value<int?> seqServidor = const Value.absent(),
     Value<int?> numero = const Value.absent(),
-    String? clienteId,
+    Value<String?> clienteId = const Value.absent(),
+    Value<String?> pessoaNome = const Value.absent(),
+    Value<String?> pessoaDocumento = const Value.absent(),
+    Value<String?> pessoaWhatsapp = const Value.absent(),
     DateTime? competencia,
     Value<String?> chave = const Value.absent(),
     String? descricao,
@@ -49728,7 +49841,14 @@ class FaturaRow extends DataClass implements Insertable<FaturaRow> {
         : this.dispositivoOrigem,
     seqServidor: seqServidor.present ? seqServidor.value : this.seqServidor,
     numero: numero.present ? numero.value : this.numero,
-    clienteId: clienteId ?? this.clienteId,
+    clienteId: clienteId.present ? clienteId.value : this.clienteId,
+    pessoaNome: pessoaNome.present ? pessoaNome.value : this.pessoaNome,
+    pessoaDocumento: pessoaDocumento.present
+        ? pessoaDocumento.value
+        : this.pessoaDocumento,
+    pessoaWhatsapp: pessoaWhatsapp.present
+        ? pessoaWhatsapp.value
+        : this.pessoaWhatsapp,
     competencia: competencia ?? this.competencia,
     chave: chave.present ? chave.value : this.chave,
     descricao: descricao ?? this.descricao,
@@ -49775,6 +49895,15 @@ class FaturaRow extends DataClass implements Insertable<FaturaRow> {
           : this.seqServidor,
       numero: data.numero.present ? data.numero.value : this.numero,
       clienteId: data.clienteId.present ? data.clienteId.value : this.clienteId,
+      pessoaNome: data.pessoaNome.present
+          ? data.pessoaNome.value
+          : this.pessoaNome,
+      pessoaDocumento: data.pessoaDocumento.present
+          ? data.pessoaDocumento.value
+          : this.pessoaDocumento,
+      pessoaWhatsapp: data.pessoaWhatsapp.present
+          ? data.pessoaWhatsapp.value
+          : this.pessoaWhatsapp,
       competencia: data.competencia.present
           ? data.competencia.value
           : this.competencia,
@@ -49826,6 +49955,9 @@ class FaturaRow extends DataClass implements Insertable<FaturaRow> {
           ..write('seqServidor: $seqServidor, ')
           ..write('numero: $numero, ')
           ..write('clienteId: $clienteId, ')
+          ..write('pessoaNome: $pessoaNome, ')
+          ..write('pessoaDocumento: $pessoaDocumento, ')
+          ..write('pessoaWhatsapp: $pessoaWhatsapp, ')
           ..write('competencia: $competencia, ')
           ..write('chave: $chave, ')
           ..write('descricao: $descricao, ')
@@ -49859,6 +49991,9 @@ class FaturaRow extends DataClass implements Insertable<FaturaRow> {
     seqServidor,
     numero,
     clienteId,
+    pessoaNome,
+    pessoaDocumento,
+    pessoaWhatsapp,
     competencia,
     chave,
     descricao,
@@ -49891,6 +50026,9 @@ class FaturaRow extends DataClass implements Insertable<FaturaRow> {
           other.seqServidor == this.seqServidor &&
           other.numero == this.numero &&
           other.clienteId == this.clienteId &&
+          other.pessoaNome == this.pessoaNome &&
+          other.pessoaDocumento == this.pessoaDocumento &&
+          other.pessoaWhatsapp == this.pessoaWhatsapp &&
           other.competencia == this.competencia &&
           other.chave == this.chave &&
           other.descricao == this.descricao &&
@@ -49920,7 +50058,10 @@ class FaturasCompanion extends UpdateCompanion<FaturaRow> {
   final Value<String?> dispositivoOrigem;
   final Value<int?> seqServidor;
   final Value<int?> numero;
-  final Value<String> clienteId;
+  final Value<String?> clienteId;
+  final Value<String?> pessoaNome;
+  final Value<String?> pessoaDocumento;
+  final Value<String?> pessoaWhatsapp;
   final Value<DateTime> competencia;
   final Value<String?> chave;
   final Value<String> descricao;
@@ -49950,6 +50091,9 @@ class FaturasCompanion extends UpdateCompanion<FaturaRow> {
     this.seqServidor = const Value.absent(),
     this.numero = const Value.absent(),
     this.clienteId = const Value.absent(),
+    this.pessoaNome = const Value.absent(),
+    this.pessoaDocumento = const Value.absent(),
+    this.pessoaWhatsapp = const Value.absent(),
     this.competencia = const Value.absent(),
     this.chave = const Value.absent(),
     this.descricao = const Value.absent(),
@@ -49979,7 +50123,10 @@ class FaturasCompanion extends UpdateCompanion<FaturaRow> {
     this.dispositivoOrigem = const Value.absent(),
     this.seqServidor = const Value.absent(),
     this.numero = const Value.absent(),
-    required String clienteId,
+    this.clienteId = const Value.absent(),
+    this.pessoaNome = const Value.absent(),
+    this.pessoaDocumento = const Value.absent(),
+    this.pessoaWhatsapp = const Value.absent(),
     required DateTime competencia,
     this.chave = const Value.absent(),
     required String descricao,
@@ -49999,7 +50146,6 @@ class FaturasCompanion extends UpdateCompanion<FaturaRow> {
   }) : id = Value(id),
        criadoEm = Value(criadoEm),
        atualizadoEm = Value(atualizadoEm),
-       clienteId = Value(clienteId),
        competencia = Value(competencia),
        descricao = Value(descricao),
        valorOriginal = Value(valorOriginal),
@@ -50019,6 +50165,9 @@ class FaturasCompanion extends UpdateCompanion<FaturaRow> {
     Expression<int>? seqServidor,
     Expression<int>? numero,
     Expression<String>? clienteId,
+    Expression<String>? pessoaNome,
+    Expression<String>? pessoaDocumento,
+    Expression<String>? pessoaWhatsapp,
     Expression<DateTime>? competencia,
     Expression<String>? chave,
     Expression<String>? descricao,
@@ -50049,6 +50198,9 @@ class FaturasCompanion extends UpdateCompanion<FaturaRow> {
       if (seqServidor != null) 'seq_servidor': seqServidor,
       if (numero != null) 'numero': numero,
       if (clienteId != null) 'cliente_id': clienteId,
+      if (pessoaNome != null) 'pessoa_nome': pessoaNome,
+      if (pessoaDocumento != null) 'pessoa_documento': pessoaDocumento,
+      if (pessoaWhatsapp != null) 'pessoa_whatsapp': pessoaWhatsapp,
       if (competencia != null) 'competencia': competencia,
       if (chave != null) 'chave': chave,
       if (descricao != null) 'descricao': descricao,
@@ -50080,7 +50232,10 @@ class FaturasCompanion extends UpdateCompanion<FaturaRow> {
     Value<String?>? dispositivoOrigem,
     Value<int?>? seqServidor,
     Value<int?>? numero,
-    Value<String>? clienteId,
+    Value<String?>? clienteId,
+    Value<String?>? pessoaNome,
+    Value<String?>? pessoaDocumento,
+    Value<String?>? pessoaWhatsapp,
     Value<DateTime>? competencia,
     Value<String?>? chave,
     Value<String>? descricao,
@@ -50111,6 +50266,9 @@ class FaturasCompanion extends UpdateCompanion<FaturaRow> {
       seqServidor: seqServidor ?? this.seqServidor,
       numero: numero ?? this.numero,
       clienteId: clienteId ?? this.clienteId,
+      pessoaNome: pessoaNome ?? this.pessoaNome,
+      pessoaDocumento: pessoaDocumento ?? this.pessoaDocumento,
+      pessoaWhatsapp: pessoaWhatsapp ?? this.pessoaWhatsapp,
       competencia: competencia ?? this.competencia,
       chave: chave ?? this.chave,
       descricao: descricao ?? this.descricao,
@@ -50168,6 +50326,15 @@ class FaturasCompanion extends UpdateCompanion<FaturaRow> {
     }
     if (clienteId.present) {
       map['cliente_id'] = Variable<String>(clienteId.value);
+    }
+    if (pessoaNome.present) {
+      map['pessoa_nome'] = Variable<String>(pessoaNome.value);
+    }
+    if (pessoaDocumento.present) {
+      map['pessoa_documento'] = Variable<String>(pessoaDocumento.value);
+    }
+    if (pessoaWhatsapp.present) {
+      map['pessoa_whatsapp'] = Variable<String>(pessoaWhatsapp.value);
     }
     if (competencia.present) {
       map['competencia'] = Variable<DateTime>(competencia.value);
@@ -50235,6 +50402,9 @@ class FaturasCompanion extends UpdateCompanion<FaturaRow> {
           ..write('seqServidor: $seqServidor, ')
           ..write('numero: $numero, ')
           ..write('clienteId: $clienteId, ')
+          ..write('pessoaNome: $pessoaNome, ')
+          ..write('pessoaDocumento: $pessoaDocumento, ')
+          ..write('pessoaWhatsapp: $pessoaWhatsapp, ')
           ..write('competencia: $competencia, ')
           ..write('chave: $chave, ')
           ..write('descricao: $descricao, ')
@@ -104566,7 +104736,10 @@ typedef $$FaturasTableCreateCompanionBuilder = FaturasCompanion Function({
   Value<String?> dispositivoOrigem,
   Value<int?> seqServidor,
   Value<int?> numero,
-  required String clienteId,
+  Value<String?> clienteId,
+  Value<String?> pessoaNome,
+  Value<String?> pessoaDocumento,
+  Value<String?> pessoaWhatsapp,
   required DateTime competencia,
   Value<String?> chave,
   required String descricao,
@@ -104596,7 +104769,10 @@ typedef $$FaturasTableUpdateCompanionBuilder = FaturasCompanion Function({
   Value<String?> dispositivoOrigem,
   Value<int?> seqServidor,
   Value<int?> numero,
-  Value<String> clienteId,
+  Value<String?> clienteId,
+  Value<String?> pessoaNome,
+  Value<String?> pessoaDocumento,
+  Value<String?> pessoaWhatsapp,
   Value<DateTime> competencia,
   Value<String?> chave,
   Value<String> descricao,
@@ -104622,9 +104798,9 @@ final class $$FaturasTableReferences
   static $ClientesTable _clienteIdTable(_$AquaplinDb db) =>
       db.clientes.createAlias('faturas__cliente_id__clientes__id');
 
-  $$ClientesTableProcessedTableManager get clienteId {
-    final $_column = $_itemColumn<String>('cliente_id')!;
-
+  $$ClientesTableProcessedTableManager? get clienteId {
+    final $_column = $_itemColumn<String>('cliente_id');
+    if ($_column == null) return null;
     final manager = $$ClientesTableTableManager(
       $_db,
       $_db.clientes,
@@ -104750,6 +104926,21 @@ class $$FaturasTableFilterComposer
 
   ColumnFilters<int> get numero => $composableBuilder(
     column: $table.numero,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pessoaNome => $composableBuilder(
+    column: $table.pessoaNome,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pessoaDocumento => $composableBuilder(
+    column: $table.pessoaDocumento,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pessoaWhatsapp => $composableBuilder(
+    column: $table.pessoaWhatsapp,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -104977,6 +105168,21 @@ class $$FaturasTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get pessoaNome => $composableBuilder(
+    column: $table.pessoaNome,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pessoaDocumento => $composableBuilder(
+    column: $table.pessoaDocumento,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pessoaWhatsapp => $composableBuilder(
+    column: $table.pessoaWhatsapp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get competencia => $composableBuilder(
     column: $table.competencia,
     builder: (column) => ColumnOrderings(column),
@@ -105165,6 +105371,21 @@ class $$FaturasTableAnnotationComposer
 
   GeneratedColumn<int> get numero =>
       $composableBuilder(column: $table.numero, builder: (column) => column);
+
+  GeneratedColumn<String> get pessoaNome => $composableBuilder(
+    column: $table.pessoaNome,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get pessoaDocumento => $composableBuilder(
+    column: $table.pessoaDocumento,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get pessoaWhatsapp => $composableBuilder(
+    column: $table.pessoaWhatsapp,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get competencia => $composableBuilder(
     column: $table.competencia,
@@ -105358,7 +105579,10 @@ class $$FaturasTableTableManager
                 Value<String?> dispositivoOrigem = const Value.absent(),
                 Value<int?> seqServidor = const Value.absent(),
                 Value<int?> numero = const Value.absent(),
-                Value<String> clienteId = const Value.absent(),
+                Value<String?> clienteId = const Value.absent(),
+                Value<String?> pessoaNome = const Value.absent(),
+                Value<String?> pessoaDocumento = const Value.absent(),
+                Value<String?> pessoaWhatsapp = const Value.absent(),
                 Value<DateTime> competencia = const Value.absent(),
                 Value<String?> chave = const Value.absent(),
                 Value<String> descricao = const Value.absent(),
@@ -105388,6 +105612,9 @@ class $$FaturasTableTableManager
                 seqServidor: seqServidor,
                 numero: numero,
                 clienteId: clienteId,
+                pessoaNome: pessoaNome,
+                pessoaDocumento: pessoaDocumento,
+                pessoaWhatsapp: pessoaWhatsapp,
                 competencia: competencia,
                 chave: chave,
                 descricao: descricao,
@@ -105418,7 +105645,10 @@ class $$FaturasTableTableManager
                 Value<String?> dispositivoOrigem = const Value.absent(),
                 Value<int?> seqServidor = const Value.absent(),
                 Value<int?> numero = const Value.absent(),
-                required String clienteId,
+                Value<String?> clienteId = const Value.absent(),
+                Value<String?> pessoaNome = const Value.absent(),
+                Value<String?> pessoaDocumento = const Value.absent(),
+                Value<String?> pessoaWhatsapp = const Value.absent(),
                 required DateTime competencia,
                 Value<String?> chave = const Value.absent(),
                 required String descricao,
@@ -105448,6 +105678,9 @@ class $$FaturasTableTableManager
                 seqServidor: seqServidor,
                 numero: numero,
                 clienteId: clienteId,
+                pessoaNome: pessoaNome,
+                pessoaDocumento: pessoaDocumento,
+                pessoaWhatsapp: pessoaWhatsapp,
                 competencia: competencia,
                 chave: chave,
                 descricao: descricao,

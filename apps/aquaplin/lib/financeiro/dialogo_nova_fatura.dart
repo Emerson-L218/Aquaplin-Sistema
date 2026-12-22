@@ -7,7 +7,49 @@ import '../tema.dart';
 import '../ui/formatos.dart';
 import 'comum_financeiro.dart';
 
-/// Fatura avulsa, para qualquer cliente: uma cobrança nova ou o documento
+/// Os dados de quem não está no cadastro (ficam só na fatura).
+class CamposPessoaFatura extends StatelessWidget {
+  const CamposPessoaFatura({
+    super.key,
+    required this.whatsapp,
+    required this.documento,
+  });
+  final TextEditingController whatsapp;
+  final TextEditingController documento;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Expanded(
+        child: TextFormField(
+          key: const ValueKey('pessoa.whatsapp'),
+          controller: whatsapp,
+          decoration: const InputDecoration(
+            labelText: 'WhatsApp',
+            hintText: 'Para enviar a fatura',
+          ),
+          validator: validarTelefone,
+        ),
+      ),
+      const SizedBox(width: 10),
+      Expanded(
+        child: TextFormField(
+          key: const ValueKey('pessoa.documento'),
+          controller: documento,
+          decoration: const InputDecoration(
+            labelText: 'CPF/CNPJ',
+            hintText: 'Se quiser',
+          ),
+          validator: validarDocumento,
+        ),
+      ),
+    ],
+  );
+}
+
+/// Fatura avulsa, para um cliente do cadastro ou para uma pessoa digitada
+/// na hora (que não vira cliente): uma cobrança nova ou o documento
 /// de uma conta a receber que já existe (OS, orçamento aprovado).
 /// Devolve o id da fatura criada, ou `null`.
 class DialogoNovaFatura extends ConsumerStatefulWidget {
@@ -29,6 +71,11 @@ class _DialogoNovaFaturaState extends ConsumerState<DialogoNovaFatura> {
     text: formatarData(DateTime.now().add(const Duration(days: 7))),
   );
   final _obs = TextEditingController();
+  final _whatsapp = TextEditingController();
+  final _documento = TextEditingController();
+
+  /// Nome digitado sem escolher um cliente da lista.
+  String _nome = '';
   late Escolha? _cliente = widget.cliente;
   late CobrancaSemFatura? _cobranca = widget.cobranca;
   List<CobrancaSemFatura> _abertas = const [];
@@ -49,7 +96,14 @@ class _DialogoNovaFaturaState extends ConsumerState<DialogoNovaFatura> {
 
   @override
   void dispose() {
-    for (final c in [_descricao, _valor, _vencimento, _obs]) {
+    for (final c in [
+      _descricao,
+      _valor,
+      _vencimento,
+      _obs,
+      _whatsapp,
+      _documento,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -64,6 +118,7 @@ class _DialogoNovaFaturaState extends ConsumerState<DialogoNovaFatura> {
   Future<void> _escolherCliente(Escolha? e) async {
     setState(() {
       _cliente = e;
+      _nome = '';
       _cobranca = null;
       _abertas = const [];
       _erro = null;
@@ -79,8 +134,9 @@ class _DialogoNovaFaturaState extends ConsumerState<DialogoNovaFatura> {
 
   Future<void> _salvar({required bool emitir}) async {
     final cliente = _cliente;
-    if (cliente == null) {
-      setState(() => _erro = 'Escolha o cliente.');
+    final nome = _nome.trim();
+    if (cliente == null && nome.isEmpty) {
+      setState(() => _erro = 'Escolha o cliente ou escreva o nome.');
       return;
     }
     if (!_form.currentState!.validate()) return;
@@ -89,6 +145,16 @@ class _DialogoNovaFaturaState extends ConsumerState<DialogoNovaFatura> {
       _erro = null;
     });
     try {
+      if (cliente == null && await _jaCadastrado(nome)) {
+        if (!mounted) return;
+        setState(() {
+          _salvando = false;
+          _erro =
+              '$nome já está no cadastro: escolha na lista que aparece ao '
+              'digitar. Se for outra pessoa, complete o nome.';
+        });
+        return;
+      }
       final String id;
       if (_cobranca case final c?) {
         id = await _fin.criarFaturaDaCobranca(
@@ -100,7 +166,14 @@ class _DialogoNovaFaturaState extends ConsumerState<DialogoNovaFatura> {
       } else {
         id = await _fin.criarFaturaAvulsa(
           _u,
-          clienteId: cliente.id,
+          clienteId: cliente?.id,
+          pessoa: cliente == null
+              ? PessoaFatura(
+                  nome: nome,
+                  whatsapp: _whatsapp.text,
+                  documento: _documento.text,
+                )
+              : null,
           descricao: _descricao.text,
           valor: lerReais(_valor.text)!,
           vencimento: lerData(_vencimento.text)!,
@@ -116,8 +189,18 @@ class _DialogoNovaFaturaState extends ConsumerState<DialogoNovaFatura> {
     }
   }
 
+  /// Evita uma fatura solta quando o cliente existe e só faltou escolher.
+  Future<bool> _jaCadastrado(String nome) async {
+    final r = await ref
+        .read(servicoClientesProvider)
+        .pesquisar(_u, FiltroClientes(texto: nome, limite: 50));
+    final n = normalizarTexto(nome);
+    return r.itens.any((c) => normalizarTexto(c.cliente.nome) == n);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final semCadastro = _cliente == null && _nome.trim().isNotEmpty;
     final existente = _cobranca != null;
     const espaco = SizedBox(height: 10);
     return AlertDialog(
@@ -135,11 +218,15 @@ class _DialogoNovaFaturaState extends ConsumerState<DialogoNovaFatura> {
                 if (widget.cobranca == null)
                   CampoBusca(
                     key: const ValueKey('novaFatura.cliente'),
-                    rotulo: 'Cliente *',
-                    dica: 'Nome, telefone ou documento (qualquer tipo)',
+                    rotulo: 'Cliente ou nome da pessoa *',
+                    dica: 'Escolha na lista ou escreva um nome novo',
                     valor: _cliente,
                     buscar: (t) => buscarClientes(ref, t),
                     aoEscolher: _escolherCliente,
+                    aoDigitar: (t) => setState(() {
+                      _nome = t;
+                      _erro = null;
+                    }),
                   )
                 else
                   Text('Cliente: ${_cliente?.nome ?? ''}'),
@@ -154,6 +241,23 @@ class _DialogoNovaFaturaState extends ConsumerState<DialogoNovaFatura> {
                       ),
                     ),
                   ),
+                if (semCadastro) ...[
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Se não escolher ninguém da lista, a fatura sai neste '
+                    'nome, sem cadastrar a pessoa como cliente.',
+                    key: ValueKey('novaFatura.semCadastro'),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: CoresAquaplin.textoSecundario,
+                    ),
+                  ),
+                  espaco,
+                  CamposPessoaFatura(
+                    whatsapp: _whatsapp,
+                    documento: _documento,
+                  ),
+                ],
                 if (_abertas.isNotEmpty && widget.cobranca == null) ...[
                   espaco,
                   DropdownButtonFormField<CobrancaSemFatura?>(

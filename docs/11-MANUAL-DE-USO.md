@@ -219,7 +219,8 @@ Abra o cliente e use as abas:
   administrador), guarde a chave para ela ir em todas as mensagens. O botão também aparece ao abrir uma
   mensalidade em aberto em *Lançamentos*.
 - **Nova fatura (avulsa)**: para serviço extra ou cliente que não é fixo nem
-  temporário. Escolha o cliente, escreva o serviço, o valor e o vencimento e
+  temporário. Escolha o cliente na lista ou escreva o nome de quem não é
+  cliente (não precisa cadastrar). Escreva o serviço, o valor e o vencimento e
   clique em *Emitir fatura*. Se o serviço já foi lançado, escolha a cobrança
   em *O que cobrar* para não cobrar duas vezes.
 - **Enviar a fatura ao cliente**: depois de emitir, clique no balão na linha

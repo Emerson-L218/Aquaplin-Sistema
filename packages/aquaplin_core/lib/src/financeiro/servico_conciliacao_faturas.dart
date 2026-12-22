@@ -698,14 +698,14 @@ extension ConciliacaoFaturas on ServicoFinanceiro {
         'Sobram ${formatarDinheiro(resto)}. Escolha o que fazer com a sobra.',
       );
     }
-    final clientes = <String>{};
+    final clientes = <String, FaturaCompleta>{};
     for (final MapEntry(key: id, value: valor) in partes.entries) {
       final f = (await _faturasCompletas(_db.faturas.id.equals(id)))
           .firstOrNull;
       if (f == null || !f.emitida || f.parcelaId == null) {
         throw ErroRegra('Só fatura emitida pode ser conciliada.');
       }
-      clientes.add(f.cliente.id);
+      clientes[f.cliente.id] = f;
       final baixa = await _baixar(
         executorId,
         f.parcelaId!,
@@ -734,29 +734,40 @@ extension ConciliacaoFaturas on ServicoFinanceiro {
       await _guardarSobra(
         executorId,
         t,
-        clientes.single,
+        clientes.values.single,
         resto,
         credito: sobra == SobraPagamento.credito,
       );
     }
-    if (lembrarPagador && clientes.length == 1) {
-      await _aprenderPagador(executorId, t, clientes.single);
+    if (lembrarPagador &&
+        clientes.length == 1 &&
+        !clientes.values.single.semCadastro) {
+      await _aprenderPagador(executorId, t, clientes.keys.single);
     }
   }
 
   Future<void> _guardarSobra(
     String executorId,
     ExtratoTransacaoRow t,
-    String clienteId,
+    FaturaCompleta fatura,
     int valor, {
     required bool credito,
   }) async {
+    final clienteId = fatura.fatura.clienteId;
+    if (credito && clienteId == null) {
+      throw ErroRegra(
+        '${fatura.cliente.nome} não está no cadastro, então a sobra não pode '
+        'virar crédito. Escolha lançar como outra receita.',
+      );
+    }
     final lancamento = (await _registrar(
       executorId,
       DadosLancamento(
         tipo: TipoLancamento.receita,
         descricao: credito
             ? 'Crédito para a próxima fatura'
+            : clienteId == null
+            ? 'Pagamento a mais · ${fatura.cliente.nome}'
             : 'Pagamento a mais',
         categoriaId: idCategoriaPadrao(
           TipoLancamento.receita,
@@ -794,7 +805,7 @@ extension ConciliacaoFaturas on ServicoFinanceiro {
             criadoPor: Value(executorId),
             atualizadoPor: Value(executorId),
             dispositivoOrigem: Value(dispositivoId),
-            clienteId: clienteId,
+            clienteId: clienteId!,
             transacaoId: t.id,
             lancamentoId: lancamento,
             valor: valor,
@@ -1012,6 +1023,7 @@ extension ConciliacaoFaturas on ServicoFinanceiro {
   /// a fatura espera a próxima (a fatura não pode ficar zerada).
   Future<void> _abaterCreditos(String executorId, String faturaId) async {
     final clienteId = (await _faturaCliente(faturaId)).clienteId;
+    if (clienteId == null) return;
     for (final c in await _creditosLivres(clienteId)) {
       final f = await _faturaCliente(faturaId);
       if (c.valor >= f.valorFinal) continue;

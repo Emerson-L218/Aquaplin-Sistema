@@ -226,6 +226,276 @@ void main() {
     expect(await db.select(db.faturas).get(), isEmpty);
   });
 
+  const joao = PessoaFatura(nome: 'João da  Silva', whatsapp: '48 99999-0000');
+  Future<String> semCadastro({
+    PessoaFatura pessoa = joao,
+    int valor = 45000,
+    String servico = 'Troca da areia do filtro',
+  }) => fin.criarFaturaAvulsa(
+    gestor,
+    pessoa: pessoa,
+    descricao: servico,
+    valor: valor,
+    vencimento: vence,
+    emitir: true,
+  );
+
+  Future<void> extrato(String valor, String memo) async {
+    final conta = await fin.salvarConta(
+      adm,
+      nome: 'Itaú',
+      tipo: TipoConta.banco,
+    );
+    await fin.importarExtrato(
+      adm,
+      conta,
+      'a.ofx',
+      utf8.encode(
+        'OFXHEADER:100\n<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS>\n'
+        '<BANKACCTFROM><ACCTID>1</BANKACCTFROM><BANKTRANLIST>\n'
+        '<STMTTRN>\n<TRNTYPE>CREDIT\n<DTPOSTED>20261219\n<TRNAMT>$valor\n'
+        '<FITID>A1\n<MEMO>$memo\n</STMTTRN>\n'
+        '</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>',
+      ),
+    );
+  }
+
+  group('pessoa sem cadastro', () {
+    test('sai com o nome digitado e não cria cliente', () async {
+      final clientesAntes = await db.select(db.clientes).get();
+      final id = await semCadastro();
+      expect(await db.select(db.clientes).get(), clientesAntes);
+      final d = await fin.detalheFaturaCliente(adm, id);
+      expect(d.completa.semCadastro, isTrue);
+      expect(
+        (d.cliente.nome, d.cliente.whatsapp),
+        ('João da Silva', '48999990000'),
+      );
+      expect(d.endereco, isNull);
+      expect(d.nomeArquivoPdf, contains('João_da_Silva'));
+      // Conta a receber com o nome; nada no caixa até receber.
+      final l = await db.select(db.lancamentos).getSingle();
+      expect(l.clienteId, isNull);
+      expect(l.descricao, 'Troca da areia do filtro · João da Silva');
+      expect((await fin.resumo(adm, dez)).aReceberNoMes, 45000);
+      expect(await caixa(), 0);
+      expect(mensagemEnvioFatura(d.completa, 'AquaPlin'), contains('João'));
+      expect(
+        (await gerarPdfFatura(d, const DadosEmpresa(nome: 'AquaPlin'))).length,
+        greaterThan(1000),
+      );
+      await fin.baixar(
+        adm,
+        d.completa.parcelaId!,
+        DadosBaixa(data: hoje, valor: 45000),
+      );
+      expect((await fatura(id)).situacao, SituacaoFaturaCliente.paga);
+      expect(await caixa(), 45000);
+    });
+
+    test('entra na lista por nome, junto com os clientes', () async {
+      await avulsa();
+      await semCadastro();
+      await fin.gerarMensalidades(adm, dez, {ana});
+      final nomes = [
+        for (final f in await fin.faturasClientes(adm, mes: dez))
+          f.cliente.nome,
+      ];
+      expect(nomes, ['Ana Souza', 'João da Silva', 'Leo Prado']);
+      expect(
+        await fin.faturasClientes(adm, mes: dez, texto: 'joao'),
+        hasLength(1),
+      );
+    });
+
+    test('alterar os dados e cancelar', () async {
+      final id = await semCadastro();
+      await fin.alterarFatura(
+        gestor,
+        id,
+        descricao: 'Troca da areia do filtro',
+        vencimento: vence,
+        pessoa: const PessoaFatura(
+          nome: 'João Souza',
+          documento: '529.982.247-25',
+        ),
+      );
+      final d = await fin.detalheFaturaCliente(adm, id);
+      expect(
+        (d.cliente.nome, d.cliente.documento, d.cliente.whatsapp),
+        ('João Souza', '52998224725', null),
+      );
+      expect(
+        (await db.select(db.lancamentos).getSingle()).descricao,
+        'Troca da areia do filtro · João Souza',
+      );
+      expect(
+        d.historico.map((h) => h.mudanca),
+        contains('Nome: de João da Silva para João Souza'),
+      );
+      await fin.cancelarFatura(adm, id, 'Desistiu');
+      expect((await fatura(id)).situacao, SituacaoFaturaCliente.cancelada);
+    });
+
+    test('concilia pelo nome e pelo valor da fatura', () async {
+      final id = await semCadastro();
+      await extrato('450.00', 'PIX RECEBIDO JOAO DA SILVA');
+      final l = (await fin.quadroConciliacao(adm, dez, jan)).linhas.single;
+      expect((l.fatura!.fatura.id, l.segura), (id, true));
+      expect(await fin.conciliarFaturasSeguras(adm, dez, jan), 1);
+      expect(await caixa(), 45000);
+      expect(await db.select(db.pagadoresConhecidos).get(), isEmpty);
+    });
+
+    test('sobra vira outra receita, nunca crédito', () async {
+      final id = await semCadastro();
+      await extrato('500.00', 'PIX RECEBIDO JOAO DA SILVA');
+      final t = (await db.select(db.extratoTransacoes).getSingle()).id;
+      await expectLater(
+        () => fin.conciliarComFaturas(adm, t, {
+          id: 45000,
+        }, sobra: SobraPagamento.credito),
+        throwsA(isA<ErroRegra>()),
+      );
+      expect(await caixa(), 0);
+      await fin.conciliarComFaturas(adm, t, {
+        id: 45000,
+      }, sobra: SobraPagamento.outraReceita);
+      expect(await caixa(), 50000);
+      expect(
+        (await db.select(db.lancamentos).get()).map((l) => l.descricao),
+        contains('Pagamento a mais · João da Silva'),
+      );
+    });
+
+    test('exige nome e dados válidos', () async {
+      for (final p in const [
+        PessoaFatura(nome: ' '),
+        PessoaFatura(nome: 'João', whatsapp: '12'),
+        PessoaFatura(nome: 'João', documento: '11111111111'),
+      ]) {
+        await expectLater(
+          () => semCadastro(pessoa: p),
+          throwsA(isA<ErroRegra>()),
+        );
+      }
+      await expectLater(
+        () => fin.criarFaturaAvulsa(
+          adm,
+          descricao: 'x',
+          valor: 100,
+          vencimento: vence,
+        ),
+        throwsA(isA<ErroRegra>()),
+      );
+      expect(await db.select(db.faturas).get(), isEmpty);
+    });
+  });
+
+  test('banco da versão 0.35: cliente opcional, tudo copiado', () async {
+    final arquivo = sql.sqlite3.openInMemory();
+    AquaplinDb abrir() => AquaplinDb(
+      NativeDatabase.opened(arquivo, closeUnderlyingOnClose: false),
+    );
+    final antigo = abrir();
+    final a = await criarUsuario(antigo, Perfil.administrador);
+    final c = await ServicoClientes(
+      antigo,
+      relogio: () => hoje,
+    ).criar(a, const DadosCliente(nome: 'Ana', tipo: TipoCliente.avulso));
+    final f = ServicoFinanceiro(antigo, relogio: () => hoje);
+    for (var i = 0; i < 3; i++) {
+      final id = await f.criarFaturaAvulsa(
+        a,
+        clienteId: c,
+        descricao: 'Serviço $i',
+        valor: 10000,
+        vencimento: vence,
+        emitir: i > 0,
+      );
+      await f.ajustarFatura(
+        a,
+        id,
+        tipo: TipoAjusteFatura.desconto,
+        valor: 1000,
+        justificativa: 'x',
+      );
+    }
+    await antigo.close();
+
+    // Volta a tabela ao formato da 0.35 (cliente obrigatório).
+    const pessoa = ['pessoa_nome', 'pessoa_documento', 'pessoa_whatsapp'];
+    arquivo.execute('PRAGMA foreign_keys = OFF');
+    for (final x in pessoa) {
+      arquivo.execute('ALTER TABLE faturas DROP COLUMN $x');
+    }
+    String criacao() =>
+        arquivo
+                .select("SELECT sql FROM sqlite_master WHERE name = 'faturas'")
+                .single['sql']
+            as String;
+    final indices = [
+      for (final r in arquivo.select(
+        "SELECT sql FROM sqlite_master WHERE type = 'index' "
+        "AND tbl_name = 'faturas' AND sql IS NOT NULL ORDER BY name",
+      ))
+        r['sql'] as String,
+    ];
+    expect(indices, hasLength(2));
+    final velha = criacao().replaceFirst(
+      '"cliente_id" TEXT NULL',
+      '"cliente_id" TEXT NOT NULL',
+    );
+    expect(velha, contains('"cliente_id" TEXT NOT NULL'));
+    arquivo
+      ..execute('PRAGMA legacy_alter_table = ON')
+      ..execute('ALTER TABLE faturas RENAME TO f_tmp')
+      ..execute(velha)
+      ..execute('INSERT INTO faturas SELECT * FROM f_tmp')
+      ..execute('DROP TABLE f_tmp')
+      ..execute('PRAGMA legacy_alter_table = OFF');
+    indices.forEach(arquivo.execute);
+    arquivo.execute('PRAGMA user_version = 24');
+    final colunas = [
+      for (final r in arquivo.select('PRAGMA table_info(faturas)'))
+        r['name'] as String,
+    ].join(', ');
+    List<List<Object?>> tudo() => [
+      for (final q in [
+        'SELECT $colunas FROM faturas ORDER BY id',
+        'SELECT * FROM fatura_ajustes ORDER BY id',
+        'SELECT * FROM lancamentos ORDER BY id',
+        'SELECT * FROM lancamento_parcelas ORDER BY id',
+      ])
+        for (final r in arquivo.select(q)) r.values,
+    ];
+    final antes = tudo();
+
+    final novo = abrir();
+    final fin2 = ServicoFinanceiro(novo, relogio: () => hoje);
+    expect(await fin2.faturasClientes(a), hasLength(3));
+    expect(tudo(), antes);
+    expect(arquivo.select('PRAGMA foreign_key_check'), isEmpty);
+    expect(
+      arquivo.select(
+        "SELECT 1 FROM sqlite_master WHERE type = 'index' "
+        "AND tbl_name = 'faturas' AND sql IS NOT NULL",
+      ),
+      hasLength(2),
+    );
+    await fin2.criarFaturaAvulsa(
+      a,
+      pessoa: joao,
+      descricao: 'Limpeza',
+      valor: 100,
+      vencimento: vence,
+      emitir: true,
+    );
+    expect(await fin2.faturasClientes(a), hasLength(4));
+    await novo.close();
+    arquivo.close();
+  });
+
   test('banco da versão 0.34 ganha a fatura avulsa sem mudar nada', () async {
     final arquivo = sql.sqlite3.openInMemory();
     AquaplinDb abrir() => AquaplinDb(
