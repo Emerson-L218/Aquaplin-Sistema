@@ -48975,6 +48975,16 @@ class $FaturasTable extends Faturas with TableInfo<$FaturasTable, FaturaRow> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _tipoMeta = const VerificationMeta('tipo');
+  @override
+  late final GeneratedColumn<String> tipo = GeneratedColumn<String>(
+    'tipo',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('MENSAL'),
+  );
   static const VerificationMeta _observacoesMeta = const VerificationMeta(
     'observacoes',
   );
@@ -49033,6 +49043,7 @@ class $FaturasTable extends Faturas with TableInfo<$FaturasTable, FaturaRow> {
     lancamentoId,
     mensalidadeId,
     inverno,
+    tipo,
     observacoes,
     canceladaEm,
     motivoCancelamento,
@@ -49231,6 +49242,12 @@ class $FaturasTable extends Faturas with TableInfo<$FaturasTable, FaturaRow> {
         inverno.isAcceptableOrUnknown(data['inverno']!, _invernoMeta),
       );
     }
+    if (data.containsKey('tipo')) {
+      context.handle(
+        _tipoMeta,
+        tipo.isAcceptableOrUnknown(data['tipo']!, _tipoMeta),
+      );
+    }
     if (data.containsKey('observacoes')) {
       context.handle(
         _observacoesMeta,
@@ -49359,6 +49376,10 @@ class $FaturasTable extends Faturas with TableInfo<$FaturasTable, FaturaRow> {
         DriftSqlType.bool,
         data['${effectivePrefix}inverno'],
       )!,
+      tipo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tipo'],
+      )!,
       observacoes: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}observacoes'],
@@ -49410,8 +49431,8 @@ class FaturaRow extends DataClass implements Insertable<FaturaRow> {
   /// Mês de referência (dia 1). Nunca muda com a data do pagamento.
   final DateTime competencia;
 
-  /// `<cliente>/2026-12`: impede duas faturas do mesmo cliente e mês.
-  /// Nulo quando cancelada.
+  /// `<cliente>/2026-12`: impede duas faturas mensais do mesmo cliente e
+  /// mês. Nulo quando cancelada ou avulsa.
   final String? chave;
 
   /// Serviços prestados.
@@ -49433,6 +49454,10 @@ class FaturaRow extends DataClass implements Insertable<FaturaRow> {
   final String? lancamentoId;
   final String? mensalidadeId;
   final bool inverno;
+
+  /// `MENSAL`, `AVULSA` ou `COBRANCA` (de uma conta a receber que já
+  /// existia, como a de uma OS): ver `TipoFatura`.
+  final String tipo;
   final String? observacoes;
   final DateTime? canceladaEm;
   final String? motivoCancelamento;
@@ -49460,6 +49485,7 @@ class FaturaRow extends DataClass implements Insertable<FaturaRow> {
     this.lancamentoId,
     this.mensalidadeId,
     required this.inverno,
+    required this.tipo,
     this.observacoes,
     this.canceladaEm,
     this.motivoCancelamento,
@@ -49512,6 +49538,7 @@ class FaturaRow extends DataClass implements Insertable<FaturaRow> {
       map['mensalidade_id'] = Variable<String>(mensalidadeId);
     }
     map['inverno'] = Variable<bool>(inverno);
+    map['tipo'] = Variable<String>(tipo);
     if (!nullToAbsent || observacoes != null) {
       map['observacoes'] = Variable<String>(observacoes);
     }
@@ -49571,6 +49598,7 @@ class FaturaRow extends DataClass implements Insertable<FaturaRow> {
           ? const Value.absent()
           : Value(mensalidadeId),
       inverno: Value(inverno),
+      tipo: Value(tipo),
       observacoes: observacoes == null && nullToAbsent
           ? const Value.absent()
           : Value(observacoes),
@@ -49614,6 +49642,7 @@ class FaturaRow extends DataClass implements Insertable<FaturaRow> {
       lancamentoId: serializer.fromJson<String?>(json['lancamentoId']),
       mensalidadeId: serializer.fromJson<String?>(json['mensalidadeId']),
       inverno: serializer.fromJson<bool>(json['inverno']),
+      tipo: serializer.fromJson<String>(json['tipo']),
       observacoes: serializer.fromJson<String?>(json['observacoes']),
       canceladaEm: serializer.fromJson<DateTime?>(json['canceladaEm']),
       motivoCancelamento: serializer.fromJson<String?>(
@@ -49648,6 +49677,7 @@ class FaturaRow extends DataClass implements Insertable<FaturaRow> {
       'lancamentoId': serializer.toJson<String?>(lancamentoId),
       'mensalidadeId': serializer.toJson<String?>(mensalidadeId),
       'inverno': serializer.toJson<bool>(inverno),
+      'tipo': serializer.toJson<String>(tipo),
       'observacoes': serializer.toJson<String?>(observacoes),
       'canceladaEm': serializer.toJson<DateTime?>(canceladaEm),
       'motivoCancelamento': serializer.toJson<String?>(motivoCancelamento),
@@ -49678,6 +49708,7 @@ class FaturaRow extends DataClass implements Insertable<FaturaRow> {
     Value<String?> lancamentoId = const Value.absent(),
     Value<String?> mensalidadeId = const Value.absent(),
     bool? inverno,
+    String? tipo,
     Value<String?> observacoes = const Value.absent(),
     Value<DateTime?> canceladaEm = const Value.absent(),
     Value<String?> motivoCancelamento = const Value.absent(),
@@ -49711,6 +49742,7 @@ class FaturaRow extends DataClass implements Insertable<FaturaRow> {
         ? mensalidadeId.value
         : this.mensalidadeId,
     inverno: inverno ?? this.inverno,
+    tipo: tipo ?? this.tipo,
     observacoes: observacoes.present ? observacoes.value : this.observacoes,
     canceladaEm: canceladaEm.present ? canceladaEm.value : this.canceladaEm,
     motivoCancelamento: motivoCancelamento.present
@@ -49766,6 +49798,7 @@ class FaturaRow extends DataClass implements Insertable<FaturaRow> {
           ? data.mensalidadeId.value
           : this.mensalidadeId,
       inverno: data.inverno.present ? data.inverno.value : this.inverno,
+      tipo: data.tipo.present ? data.tipo.value : this.tipo,
       observacoes: data.observacoes.present
           ? data.observacoes.value
           : this.observacoes,
@@ -49804,6 +49837,7 @@ class FaturaRow extends DataClass implements Insertable<FaturaRow> {
           ..write('lancamentoId: $lancamentoId, ')
           ..write('mensalidadeId: $mensalidadeId, ')
           ..write('inverno: $inverno, ')
+          ..write('tipo: $tipo, ')
           ..write('observacoes: $observacoes, ')
           ..write('canceladaEm: $canceladaEm, ')
           ..write('motivoCancelamento: $motivoCancelamento')
@@ -49836,6 +49870,7 @@ class FaturaRow extends DataClass implements Insertable<FaturaRow> {
     lancamentoId,
     mensalidadeId,
     inverno,
+    tipo,
     observacoes,
     canceladaEm,
     motivoCancelamento,
@@ -49867,6 +49902,7 @@ class FaturaRow extends DataClass implements Insertable<FaturaRow> {
           other.lancamentoId == this.lancamentoId &&
           other.mensalidadeId == this.mensalidadeId &&
           other.inverno == this.inverno &&
+          other.tipo == this.tipo &&
           other.observacoes == this.observacoes &&
           other.canceladaEm == this.canceladaEm &&
           other.motivoCancelamento == this.motivoCancelamento);
@@ -49896,6 +49932,7 @@ class FaturasCompanion extends UpdateCompanion<FaturaRow> {
   final Value<String?> lancamentoId;
   final Value<String?> mensalidadeId;
   final Value<bool> inverno;
+  final Value<String> tipo;
   final Value<String?> observacoes;
   final Value<DateTime?> canceladaEm;
   final Value<String?> motivoCancelamento;
@@ -49924,6 +49961,7 @@ class FaturasCompanion extends UpdateCompanion<FaturaRow> {
     this.lancamentoId = const Value.absent(),
     this.mensalidadeId = const Value.absent(),
     this.inverno = const Value.absent(),
+    this.tipo = const Value.absent(),
     this.observacoes = const Value.absent(),
     this.canceladaEm = const Value.absent(),
     this.motivoCancelamento = const Value.absent(),
@@ -49953,6 +49991,7 @@ class FaturasCompanion extends UpdateCompanion<FaturaRow> {
     this.lancamentoId = const Value.absent(),
     this.mensalidadeId = const Value.absent(),
     this.inverno = const Value.absent(),
+    this.tipo = const Value.absent(),
     this.observacoes = const Value.absent(),
     this.canceladaEm = const Value.absent(),
     this.motivoCancelamento = const Value.absent(),
@@ -49991,6 +50030,7 @@ class FaturasCompanion extends UpdateCompanion<FaturaRow> {
     Expression<String>? lancamentoId,
     Expression<String>? mensalidadeId,
     Expression<bool>? inverno,
+    Expression<String>? tipo,
     Expression<String>? observacoes,
     Expression<DateTime>? canceladaEm,
     Expression<String>? motivoCancelamento,
@@ -50020,6 +50060,7 @@ class FaturasCompanion extends UpdateCompanion<FaturaRow> {
       if (lancamentoId != null) 'lancamento_id': lancamentoId,
       if (mensalidadeId != null) 'mensalidade_id': mensalidadeId,
       if (inverno != null) 'inverno': inverno,
+      if (tipo != null) 'tipo': tipo,
       if (observacoes != null) 'observacoes': observacoes,
       if (canceladaEm != null) 'cancelada_em': canceladaEm,
       if (motivoCancelamento != null) 'motivo_cancelamento': motivoCancelamento,
@@ -50051,6 +50092,7 @@ class FaturasCompanion extends UpdateCompanion<FaturaRow> {
     Value<String?>? lancamentoId,
     Value<String?>? mensalidadeId,
     Value<bool>? inverno,
+    Value<String>? tipo,
     Value<String?>? observacoes,
     Value<DateTime?>? canceladaEm,
     Value<String?>? motivoCancelamento,
@@ -50080,6 +50122,7 @@ class FaturasCompanion extends UpdateCompanion<FaturaRow> {
       lancamentoId: lancamentoId ?? this.lancamentoId,
       mensalidadeId: mensalidadeId ?? this.mensalidadeId,
       inverno: inverno ?? this.inverno,
+      tipo: tipo ?? this.tipo,
       observacoes: observacoes ?? this.observacoes,
       canceladaEm: canceladaEm ?? this.canceladaEm,
       motivoCancelamento: motivoCancelamento ?? this.motivoCancelamento,
@@ -50159,6 +50202,9 @@ class FaturasCompanion extends UpdateCompanion<FaturaRow> {
     if (inverno.present) {
       map['inverno'] = Variable<bool>(inverno.value);
     }
+    if (tipo.present) {
+      map['tipo'] = Variable<String>(tipo.value);
+    }
     if (observacoes.present) {
       map['observacoes'] = Variable<String>(observacoes.value);
     }
@@ -50200,6 +50246,7 @@ class FaturasCompanion extends UpdateCompanion<FaturaRow> {
           ..write('lancamentoId: $lancamentoId, ')
           ..write('mensalidadeId: $mensalidadeId, ')
           ..write('inverno: $inverno, ')
+          ..write('tipo: $tipo, ')
           ..write('observacoes: $observacoes, ')
           ..write('canceladaEm: $canceladaEm, ')
           ..write('motivoCancelamento: $motivoCancelamento, ')
@@ -104531,6 +104578,7 @@ typedef $$FaturasTableCreateCompanionBuilder = FaturasCompanion Function({
   Value<String?> lancamentoId,
   Value<String?> mensalidadeId,
   Value<bool> inverno,
+  Value<String> tipo,
   Value<String?> observacoes,
   Value<DateTime?> canceladaEm,
   Value<String?> motivoCancelamento,
@@ -104560,6 +104608,7 @@ typedef $$FaturasTableUpdateCompanionBuilder = FaturasCompanion Function({
   Value<String?> lancamentoId,
   Value<String?> mensalidadeId,
   Value<bool> inverno,
+  Value<String> tipo,
   Value<String?> observacoes,
   Value<DateTime?> canceladaEm,
   Value<String?> motivoCancelamento,
@@ -104746,6 +104795,11 @@ class $$FaturasTableFilterComposer
 
   ColumnFilters<bool> get inverno => $composableBuilder(
     column: $table.inverno,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tipo => $composableBuilder(
+    column: $table.tipo,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -104968,6 +105022,11 @@ class $$FaturasTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get observacoes => $composableBuilder(
     column: $table.observacoes,
     builder: (column) => ColumnOrderings(column),
@@ -105142,6 +105201,9 @@ class $$FaturasTableAnnotationComposer
   GeneratedColumn<bool> get inverno =>
       $composableBuilder(column: $table.inverno, builder: (column) => column);
 
+  GeneratedColumn<String> get tipo =>
+      $composableBuilder(column: $table.tipo, builder: (column) => column);
+
   GeneratedColumn<String> get observacoes => $composableBuilder(
     column: $table.observacoes,
     builder: (column) => column,
@@ -105308,6 +105370,7 @@ class $$FaturasTableTableManager
                 Value<String?> lancamentoId = const Value.absent(),
                 Value<String?> mensalidadeId = const Value.absent(),
                 Value<bool> inverno = const Value.absent(),
+                Value<String> tipo = const Value.absent(),
                 Value<String?> observacoes = const Value.absent(),
                 Value<DateTime?> canceladaEm = const Value.absent(),
                 Value<String?> motivoCancelamento = const Value.absent(),
@@ -105336,6 +105399,7 @@ class $$FaturasTableTableManager
                 lancamentoId: lancamentoId,
                 mensalidadeId: mensalidadeId,
                 inverno: inverno,
+                tipo: tipo,
                 observacoes: observacoes,
                 canceladaEm: canceladaEm,
                 motivoCancelamento: motivoCancelamento,
@@ -105366,6 +105430,7 @@ class $$FaturasTableTableManager
                 Value<String?> lancamentoId = const Value.absent(),
                 Value<String?> mensalidadeId = const Value.absent(),
                 Value<bool> inverno = const Value.absent(),
+                Value<String> tipo = const Value.absent(),
                 Value<String?> observacoes = const Value.absent(),
                 Value<DateTime?> canceladaEm = const Value.absent(),
                 Value<String?> motivoCancelamento = const Value.absent(),
@@ -105394,6 +105459,7 @@ class $$FaturasTableTableManager
                 lancamentoId: lancamentoId,
                 mensalidadeId: mensalidadeId,
                 inverno: inverno,
+                tipo: tipo,
                 observacoes: observacoes,
                 canceladaEm: canceladaEm,
                 motivoCancelamento: motivoCancelamento,

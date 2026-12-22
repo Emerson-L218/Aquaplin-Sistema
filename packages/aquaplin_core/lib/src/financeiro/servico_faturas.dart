@@ -14,6 +14,34 @@ enum SituacaoFaturaCliente {
   final String nome;
 }
 
+/// De onde vem a fatura.
+enum TipoFatura {
+  /// Da mensalidade do cadastro: uma por cliente e mês.
+  mensal('MENSAL', 'Mensal'),
+
+  /// Serviço extra, para qualquer cliente: a conta a receber nasce com ela.
+  avulsa('AVULSA', 'Avulsa'),
+
+  /// Documento de uma conta a receber que já existia (OS, orçamento). Não
+  /// cria outra; cancelar a fatura não cancela a cobrança.
+  cobranca('COBRANCA', 'Avulsa');
+
+  const TipoFatura(this.codigo, this.nome);
+  final String codigo;
+  final String nome;
+
+  static TipoFatura doCodigo(String c) =>
+      values.firstWhere((t) => t.codigo == c, orElse: () => mensal);
+}
+
+/// Conta a receber em aberto que ainda não tem fatura.
+class CobrancaSemFatura {
+  CobrancaSemFatura(this.lancamento, this.parcela);
+  final LancamentoRow lancamento;
+  final ParcelaRow parcela;
+  int get saldo => parcela.valor - parcela.valorPago;
+}
+
 /// Tipo de ajuste pontual da fatura.
 enum TipoAjusteFatura {
   desconto('DESCONTO', 'Desconto', -1),
@@ -71,6 +99,9 @@ class FaturaCompleta {
   /// Conta a receber criada na emissão (nulo no rascunho).
   final ParcelaRow? parcela;
   String? get parcelaId => parcela?.id;
+
+  TipoFatura get tipo => TipoFatura.doCodigo(fatura.tipo);
+  bool get mensal => tipo == TipoFatura.mensal;
 
   int get ajustes => fatura.valorFinal - fatura.valorOriginal;
   bool get emitida => fatura.situacao == SituacaoFaturaCliente.emitida.codigo;
@@ -140,7 +171,9 @@ class DetalheFaturaCliente {
         .trim()
         .replaceAll(RegExp(r'\s+'), '_');
     return 'Fatura_${f.competencia.year}-'
-        '${f.competencia.month.toString().padLeft(2, '0')}_$nome.pdf';
+        '${f.competencia.month.toString().padLeft(2, '0')}_$nome'
+        // Pode haver mais de uma avulsa no mês.
+        '${completa.mensal ? '' : '_${f.numero ?? ''}'}.pdf';
   }
 }
 
@@ -239,6 +272,166 @@ extension FaturasClientes on ServicoFinanceiro {
     });
   }
 
+  /// Contas a receber em aberto do cliente que ainda não têm fatura e podem
+  /// ganhar uma (só as de uma parcela).
+  Future<List<CobrancaSemFatura>> cobrancasSemFatura(
+    String executorId,
+    String clienteId,
+  ) async {
+    await _permissoes.exigir(executorId, P.financeiroVer);
+    final l = _db.lancamentos, p = _db.lancamentoParcelas, f = _db.faturas;
+    return [
+      for (final r
+          in await (_db.select(l).join([
+                  innerJoin(
+                    p,
+                    p.lancamentoId.equalsExp(l.id) & p.excluidoEm.isNull(),
+                  ),
+                  leftOuterJoin(f, f.lancamentoId.equalsExp(l.id)),
+                ])
+                ..where(
+                  l.clienteId.equals(clienteId) &
+                      l.tipo.equals(TipoLancamento.receita.codigo) &
+                      l.canceladoEm.isNull() &
+                      l.excluidoEm.isNull() &
+                      l.aprovacao.equals(AprovacaoLancamento.aprovado.codigo) &
+                      f.id.isNull() &
+                      p.totalParcelas.equals(1) &
+                      p.situacao.equals(SituacaoParcela.pago.codigo).not(),
+                )
+                ..orderBy([OrderingTerm.desc(p.vencimento)]))
+              .get())
+        CobrancaSemFatura(r.readTable(l), r.readTable(p)),
+    ];
+  }
+
+  /// Fatura avulsa, para qualquer cliente: rascunho ou já emitida (vira uma
+  /// conta a receber). Devolve o id.
+  Future<String> criarFaturaAvulsa(
+    String executorId, {
+    required String clienteId,
+    required String descricao,
+    required int valor,
+    required DateTime vencimento,
+    String? observacoes,
+    bool emitir = false,
+  }) async {
+    await _podeGerar(executorId);
+    if (valor <= 0) throw ErroRegra('Informe um valor maior que zero.');
+    if (valor > 100000000000) {
+      throw ErroRegra('Valor muito alto. Confira o número.');
+    }
+    return _db.transaction(() async {
+      final id = await _inserirAvulsa(
+        executorId,
+        tipo: TipoFatura.avulsa,
+        clienteId: clienteId,
+        competencia: inicioDoMes(_agora()),
+        descricao: descricao,
+        valor: valor,
+        vencimento: vencimento,
+        observacoes: observacoes,
+      );
+      await _abaterCreditos(executorId, id);
+      if (emitir) await emitirFaturas(executorId, [id]);
+      return id;
+    });
+  }
+
+  /// Fatura de uma conta a receber que já existe (OS, orçamento aprovado).
+  /// Já sai emitida e **não** cria outra receita. Devolve o id.
+  Future<String> criarFaturaDaCobranca(
+    String executorId,
+    String lancamentoId, {
+    String? descricao,
+    String? observacoes,
+  }) async {
+    await _podeGerar(executorId);
+    return _db.transaction(() async {
+      final l = await _lancamento(lancamentoId);
+      if (l.tipo != TipoLancamento.receita.codigo || l.clienteId == null) {
+        throw ErroRegra('Só uma receita com cliente pode ter fatura.');
+      }
+      if (l.canceladoEm != null) {
+        throw ErroRegra('Este lançamento está cancelado.');
+      }
+      if (await _faturaDe(l.id) != null) {
+        throw ErroRegra('Esta cobrança já tem fatura.');
+      }
+      final parcelas = await _parcelas(l.id);
+      if (parcelas.length != 1) {
+        throw ErroRegra(
+          'Esta cobrança é parcelada. A fatura só pode ser feita para '
+          'cobrança de uma parcela.',
+        );
+      }
+      return _inserirAvulsa(
+        executorId,
+        tipo: TipoFatura.cobranca,
+        clienteId: l.clienteId!,
+        competencia: l.competencia,
+        descricao: textoOuNulo(descricao) ?? l.descricao,
+        valor: l.valorTotal,
+        vencimento: parcelas.single.vencimento,
+        observacoes: observacoes,
+        lancamentoId: l.id,
+      );
+    });
+  }
+
+  Future<String> _inserirAvulsa(
+    String executorId, {
+    required TipoFatura tipo,
+    required String clienteId,
+    required DateTime competencia,
+    required String descricao,
+    required int valor,
+    required DateTime vencimento,
+    String? observacoes,
+    String? lancamentoId,
+  }) async {
+    if (descricao.trim().isEmpty) {
+      throw ErroRegra('Descreva os serviços prestados.');
+    }
+    final c = await (_db.select(
+      _db.clientes,
+    )..where((t) => t.id.equals(clienteId))).getSingleOrNull();
+    if (c == null || c.excluidoEm != null) {
+      throw ErroRegra('Cliente não encontrado.');
+    }
+    final id = novoId();
+    final agora = _agora();
+    final emitida = lancamentoId != null;
+    await _db
+        .into(_db.faturas)
+        .insert(
+          FaturasCompanion.insert(
+            id: id,
+            criadoEm: agora,
+            atualizadoEm: agora,
+            criadoPor: Value(executorId),
+            atualizadoPor: Value(executorId),
+            dispositivoOrigem: Value(dispositivoId),
+            numero: Value(await _db.proximoValor(_tabFatura)),
+            tipo: Value(tipo.codigo),
+            clienteId: clienteId,
+            competencia: competencia,
+            descricao: descricao.trim(),
+            valorOriginal: valor,
+            valorFinal: valor,
+            vencimento: soData(vencimento),
+            observacoes: Value(textoOuNulo(observacoes)),
+            lancamentoId: Value(lancamentoId),
+            emitidaEm: Value(emitida ? agora : null),
+            situacao: emitida
+                ? SituacaoFaturaCliente.emitida.codigo
+                : SituacaoFaturaCliente.rascunho.codigo,
+          ),
+        );
+    await _criado(_tabFatura, id, executorId);
+    return id;
+  }
+
   /// Emite os rascunhos: cada um vira uma conta a receber com o valor
   /// final. Os que já foram emitidos são ignorados. Devolve quantos emitiu.
   Future<int> emitirFaturas(String executorId, Iterable<String> ids) async {
@@ -248,28 +441,32 @@ extension FaturasClientes on ServicoFinanceiro {
       for (final id in ids) {
         final f = await _faturaCliente(id);
         if (f.situacao != SituacaoFaturaCliente.rascunho.codigo) continue;
-        await _liberarChave(executorId, f);
+        final mensal = f.tipo == TipoFatura.mensal.codigo;
+        if (mensal) await _liberarChave(executorId, f);
+        final linha = f.descricao.split('\n').first.trim();
         final lancamento = (await _registrar(
           executorId,
           DadosLancamento(
             tipo: TipoLancamento.receita,
-            descricao:
-                'Mensalidade ${mesAno(f.competencia)}'
-                '${f.inverno ? ' (inverno)' : ''}',
+            descricao: mensal
+                ? 'Mensalidade ${mesAno(f.competencia)}'
+                      '${f.inverno ? ' (inverno)' : ''}'
+                : linha.length > 200
+                ? linha.substring(0, 200)
+                : linha,
             categoriaId: idCategoriaPadrao(
               TipoLancamento.receita,
-              categoriaMensalidades,
+              mensal ? categoriaMensalidades : categoriaServicosExtras,
             ),
             valorTotal: f.valorFinal,
-            dataOperacao: f.competencia,
+            dataOperacao: mensal ? f.competencia : soData(_agora()),
             competencia: f.competencia,
             primeiroVencimento: f.vencimento,
             clienteId: f.clienteId,
           ),
-          chaveOrigem: ServicoFinanceiro._chaveMensalidade(
-            f.clienteId,
-            f.competencia,
-          ),
+          chaveOrigem: mensal
+              ? ServicoFinanceiro._chaveMensalidade(f.clienteId, f.competencia)
+              : null,
           origemId: f.mensalidadeId,
         )).single;
         await _gravarFatura(
@@ -443,11 +640,23 @@ extension FaturasClientes on ServicoFinanceiro {
     await _db.transaction(() async {
       final f = await _faturaCliente(id);
       _exigirAtiva(f);
-      if (f.lancamentoId != null) {
+      if (f.lancamentoId != null && f.tipo != TipoFatura.cobranca.codigo) {
         // Cancela a conta a receber, que cancela a fatura junto.
         await cancelar(executorId, f.lancamentoId!, motivo);
       } else {
+        // Rascunho, ou fatura de uma cobrança que já existia: a cobrança
+        // continua valendo e pode ganhar outra fatura.
+        if (f.lancamentoId != null) {
+          await _permissoes.exigir(executorId, P.financeiroAprovar);
+        }
         await _marcarFaturaCancelada(executorId, f, motivo);
+        if (f.lancamentoId != null) {
+          await _gravarFatura(
+            executorId,
+            await _faturaCliente(id),
+            const FaturasCompanion(lancamentoId: Value(null)),
+          );
+        }
       }
     });
   }
@@ -606,7 +815,11 @@ extension FaturasClientes on ServicoFinanceiro {
   /// Texto da última fatura do cliente (agilidade: não digitar de novo).
   Future<String> _ultimaDescricao(String clienteId) async =>
       (await (_db.select(_db.faturas)
-                ..where((f) => f.clienteId.equals(clienteId))
+                ..where(
+                  (f) =>
+                      f.clienteId.equals(clienteId) &
+                      f.tipo.equals(TipoFatura.mensal.codigo),
+                )
                 ..orderBy([
                   (f) => OrderingTerm.desc(f.competencia),
                   (f) => OrderingTerm.desc(f.criadoEm),

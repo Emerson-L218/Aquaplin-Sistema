@@ -10,6 +10,7 @@ import '../ui/rolagem.dart';
 import 'comum_financeiro.dart';
 import 'detalhe_fatura_cliente.dart';
 import 'detalhe_lancamento.dart';
+import 'dialogo_nova_fatura.dart';
 import 'lembrar_pagamento.dart';
 
 /// Cor da etiqueta de cada situação.
@@ -96,6 +97,22 @@ class _TelaFaturasClientesState extends ConsumerState<TelaFaturasClientes> {
     if (aviso == null) return;
     ref.read(versaoFinanceiroProvider.notifier).alterou();
     if (mounted) mostrarAviso(context, aviso);
+  }
+
+  /// Fatura avulsa: ao criar, mostra o mês dela e abre a fatura.
+  Future<void> _nova() async {
+    final id = await showDialog<String>(
+      context: context,
+      builder: (_) => const DialogoNovaFatura(),
+    );
+    if (id == null) return;
+    ref.read(versaoFinanceiroProvider.notifier).alterou();
+    final f = (await _fin.detalheFaturaCliente(_u, id)).fatura;
+    if (!mounted) return;
+    if (!_todosOsMeses && !f.competencia.isAtSameMomentAs(_mes)) {
+      _mudou(() => _mes = f.competencia);
+    }
+    await abrirFaturaCliente(context, id);
   }
 
   Future<void> _emitir(List<FaturaCompleta> rascunhos) async {
@@ -253,6 +270,12 @@ class _TelaFaturasClientesState extends ConsumerState<TelaFaturasClientes> {
                           : 'Gerar faturas do mês ($_faltam)',
                     ),
                   ),
+                  FilledButton.tonalIcon(
+                    key: const ValueKey('faturas.nova'),
+                    onPressed: _ocupado ? null : _nova,
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Nova fatura'),
+                  ),
                   if (rascunhos.isNotEmpty)
                     FilledButton.tonalIcon(
                       key: const ValueKey('faturas.emitir'),
@@ -352,7 +375,12 @@ class _TelaFaturasClientesState extends ConsumerState<TelaFaturasClientes> {
                     ),
                   ),
                 ),
-                DataCell(Text(mesAno(f.fatura.competencia))),
+                DataCell(
+                  Text(
+                    '${mesAno(f.fatura.competencia)}'
+                    '${f.mensal ? '' : ' · avulsa'}',
+                  ),
+                ),
                 DataCell(Text(formatarCentavos(f.fatura.valorOriginal))),
                 DataCell(
                   Text(

@@ -593,6 +593,9 @@ const topicosAjuda = <TopicoAjuda>[
           'e escreva a justificativa.',
       'Clique em **Emitir rascunhos**. As faturas entram nas contas a '
           'receber com o valor final.',
+      'Serviço extra ou cliente avulso? Clique em **Nova fatura**, escolha '
+          'o cliente, escreva o serviço, o valor e o vencimento e clique em '
+          '**Emitir fatura**.',
       'Para mandar ao cliente, clique no **balão do WhatsApp** na linha dele: '
           'a conversa abre com a mensagem pronta e a pasta abre com o PDF já '
           'selecionado. Arraste o PDF para a conversa e envie. A chave Pix '
@@ -609,8 +612,12 @@ const topicosAjuda = <TopicoAjuda>[
           'cliente não muda.',
       'Cada ajuste guarda data, quem fez, valor antes e depois e o motivo. '
           'Lançou errado? Use **Desfazer** dentro da fatura.',
-      'Nunca saem duas faturas do mesmo cliente no mesmo mês. Se precisar '
-          'refazer, cancele a fatura e gere outra.',
+      'Nunca saem duas faturas mensais do mesmo cliente no mesmo mês. Se '
+          'precisar refazer, cancele a fatura e gere outra.',
+      'Se o serviço já foi lançado (pela OS ou por um orçamento aprovado), '
+          'escolha a cobrança em **O que cobrar**: a fatura usa a mesma, sem '
+          'contar duas vezes. Também dá para abrir o lançamento e clicar em '
+          '**Gerar fatura**. Cobrança parcelada não gera fatura.',
       '**Salvar PDF** guarda a fatura no mesmo modelo do orçamento, para '
           'imprimir ou mandar por e-mail.',
       'Situações: Rascunho, Emitida, Parcialmente paga, Paga, Vencida e '

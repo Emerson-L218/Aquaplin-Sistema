@@ -486,3 +486,14 @@ atualização de um banco da 0.31. O dinheiro recebido é conferido a cada passo
 no painel, em entradas e saídas e no fluxo de caixa. Na tela: histórico em
 português e envio da fatura pelo WhatsApp com o valor final (rascunho não é
 enviado). Relatório completo em `15-RELATORIO-FATURAS-E-CONCILIACAO.md`.
+
+## Fatura avulsa (versão 0.35.0)
+
+Testes novos: `packages/aquaplin_core/test/fatura_avulsa_test.dart` (7) e um em
+`apps/aquaplin/test/faturas_widget_test.dart`.
+
+Testado: rascunho, ajuste e emissão para cliente avulso; várias no mês sem
+impedir a fatura da mensalidade; cobrança que já existe ganha fatura sem criar
+outra receita, e cancelar a fatura mantém a cobrança; conciliação com o extrato
+pelo valor final; técnico não cria; cobrança parcelada é recusada; banco 23 →
+24 sem mudar faturas, lançamentos nem recebimentos.

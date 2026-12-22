@@ -39,7 +39,7 @@ Future<Uint8List> gerarPdfFatura(
       footer: m.rodape,
       build: (ctx) => [
         m.cabecalho(empresa, logo, 'FATURA$numero', [
-          'Mês: $competencia',
+          if (d.completa.mensal) 'Mês: $competencia',
           if (emissao != null) 'Emissão: ${_data(emissao.toLocal())}',
           'Vencimento: ${_data(f.vencimento)}',
         ]),
@@ -74,7 +74,11 @@ Future<Uint8List> gerarPdfFatura(
             pw.TableRow(
               decoration: linha,
               children: [
-                m.celula('${f.descricao} - $competencia'),
+                m.celula(
+                  d.completa.mensal
+                      ? '${f.descricao} - $competencia'
+                      : f.descricao,
+                ),
                 m.celula(formatarDinheiro(f.valorOriginal), alinhar: direita),
               ],
             ),

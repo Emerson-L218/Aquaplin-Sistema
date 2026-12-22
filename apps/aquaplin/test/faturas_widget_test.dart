@@ -180,4 +180,81 @@ void main() {
     expect(find.text('Bia'), findsOneWidget);
     expect(find.text('Ana'), findsNothing);
   });
+
+  testWidgets('fatura avulsa: usa a cobrança que já existe ou cria outra', (
+    tester,
+  ) async {
+    final db = await abrirApp(tester);
+    final adm = await adminId(db);
+    await tester.runAsync(() async {
+      final c = await ServicoClientes(db).criar(
+        adm,
+        const DadosCliente(nome: 'Leo Prado', tipo: TipoCliente.avulso),
+      );
+      await ServicoFinanceiro(db).registrar(
+        adm,
+        DadosLancamento(
+          tipo: TipoLancamento.receita,
+          descricao: 'Conserto do motor',
+          categoriaId: idCategoriaPadrao(
+            TipoLancamento.receita,
+            categoriaServicosExtras,
+          ),
+          valorTotal: 25000,
+          dataOperacao: DateTime.now(),
+          clienteId: c,
+        ),
+      );
+    });
+    Future<int> lancamentos() async =>
+        (await tester.runAsync(() => db.select(db.lancamentos).get()))!.length;
+
+    Future<void> nova() async {
+      await tocarEsperando(tester, _k('faturas.nova'));
+      await tester.enterText(
+        find.descendant(
+          of: _k('novaFatura.cliente'),
+          matching: find.byType(TextField),
+        ),
+        'Leo',
+      );
+      await esperar(tester);
+      await tocarEsperando(tester, find.textContaining('Leo Prado (').last);
+      await esperar(tester);
+    }
+
+    await abrirMenuFinanceiro(tester, 'mensalidades');
+    await esperar(tester);
+    await nova();
+    // Avisa que já há conta a receber e usa a mesma.
+    expect(find.textContaining('não cobrar duas vezes'), findsOneWidget);
+    await tocarEsperando(tester, find.text('Cobrança nova'));
+    await tester.pumpAndSettle();
+    await tocarEsperando(
+      tester,
+      find.textContaining('250,00 · Conserto do motor').last,
+    );
+    await tester.pumpAndSettle();
+    expect(_k('novaFatura.existente'), findsOneWidget);
+    await tocarEsperando(tester, _k('novaFatura.emitir'));
+    await esperar(tester);
+    expect(_texto(tester, 'fatura.titulo'), contains('Leo Prado'));
+    expect(find.textContaining('fatura avulsa'), findsOneWidget);
+    expect(await lancamentos(), 1);
+    await tocarEsperando(tester, _k('fatura.fechar'));
+
+    // Outra, nova: exige descrição e valor.
+    await nova();
+    await tocarEsperando(tester, _k('novaFatura.emitir'));
+    expect(find.text('Informe o valor'), findsOneWidget);
+    await tester.enterText(_k('novaFatura.descricao'), 'Limpeza pós-obra');
+    await tester.enterText(_k('novaFatura.valor'), '180,00');
+    await tocarEsperando(tester, _k('novaFatura.emitir'));
+    await esperar(tester);
+    await tocarEsperando(tester, _k('fatura.fechar'));
+    await esperar(tester);
+    expect(await lancamentos(), 2);
+    expect(find.textContaining('· avulsa'), findsNWidgets(2));
+    expect(_texto(tester, 'faturas.resumo.faturado'), 'R\$ 430,00');
+  });
 }

@@ -78,8 +78,11 @@ String mensagemEnvioFatura(
       : '${f.recebido > 0 ? 'Falta pagar ${formatarDinheiro(f.saldo)}. ' : ''}'
             '${pix.isEmpty ? '' : '\n\nChave Pix para pagamento: $pix\n\n'}'
             'Qualquer dúvida, estou à disposição.';
-  return 'Olá, $chamado! Segue a fatura de '
-      '${nomeMes(f.fatura.competencia).toLowerCase()} da $empresa, no valor '
+  final qual = f.mensal
+      ? 'a fatura de ${nomeMes(f.fatura.competencia).toLowerCase()} da $empresa'
+      : 'a fatura da $empresa referente a: '
+            '${f.fatura.descricao.trim().replaceAll(RegExp(r'\s*\n\s*'), '; ')}';
+  return 'Olá, $chamado! Segue $qual, no valor '
       'de ${formatarDinheiro(f.fatura.valorFinal)}, com vencimento em '
       '${v.day.toString().padLeft(2, '0')}/'
       '${v.month.toString().padLeft(2, '0')}/${v.year}. $fim';

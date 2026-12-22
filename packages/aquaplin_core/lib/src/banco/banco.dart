@@ -456,6 +456,15 @@ class AquaplinDb extends _$AquaplinDb {
         await _criarIndice(idxPagadoresChave);
         await _criarIndice(idxCreditosCliente);
       }
+      if (from < 24) {
+        // Fatura avulsa. Só acrescenta: as que existem são mensais.
+        if (!await _temColuna('faturas', 'tipo')) {
+          await customStatement(
+            "ALTER TABLE faturas ADD COLUMN tipo TEXT NOT NULL "
+            "DEFAULT 'MENSAL'",
+          );
+        }
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -690,7 +699,7 @@ class AquaplinDb extends _$AquaplinDb {
 }
 
 /// Versão atual da estrutura do banco (gravada em `PRAGMA user_version`).
-const versaoEsquemaAtual = 23;
+const versaoEsquemaAtual = 24;
 
 /// Chaves conhecidas da tabela de configurações.
 abstract final class ChavesConfig {

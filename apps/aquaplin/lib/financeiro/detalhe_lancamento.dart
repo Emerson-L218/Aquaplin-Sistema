@@ -11,6 +11,7 @@ import '../ui/painel.dart';
 import 'comum_financeiro.dart';
 import 'detalhe_fatura_cliente.dart';
 import 'dialogo_lancamento.dart';
+import 'dialogo_nova_fatura.dart';
 import 'lembrar_pagamento.dart';
 
 /// Abre o detalhe de um lançamento (rastreabilidade completa).
@@ -40,6 +41,9 @@ class _DetalheLancamentoDialogoState
   List<ConciliacaoDoLancamento> _conciliacoes = const [];
   MensalidadeEmAberto? _lembrete;
   String? _faturaId;
+
+  /// Conta a receber em aberto que pode ganhar uma fatura.
+  CobrancaSemFatura? _semFatura;
   bool _verHistorico = false;
   Object? _erro;
 
@@ -69,10 +73,18 @@ class _DetalheLancamentoDialogoState
         widget.lancamentoId,
       );
       final fatura = await _fin.faturaDoLancamento(widget.lancamentoId);
+      final clienteId = d.lancamento.clienteId;
+      final semFatura = fatura != null || clienteId == null
+          ? null
+          : (await _fin.cobrancasSemFatura(
+              _sessao.usuarioId,
+              clienteId,
+            )).where((c) => c.lancamento.id == widget.lancamentoId).firstOrNull;
       if (mounted) {
         setState(() {
           _d = d;
           _faturaId = fatura;
+          _semFatura = semFatura;
           _lembrete = m;
           _historico = h;
           _rateios = r;
@@ -317,6 +329,24 @@ class _DetalheLancamentoDialogoState
     );
   }
 
+  /// Fatura desta mesma conta a receber (não cria outra).
+  Future<void> _gerarFatura(DetalheLancamento d) async {
+    final id = await showDialog<String>(
+      context: context,
+      builder: (_) => DialogoNovaFatura(
+        cobranca: _semFatura,
+        cliente: Escolha(
+          d.lancamento.clienteId!,
+          d.nomes['cliente'] ?? 'Cliente',
+        ),
+      ),
+    );
+    if (id == null || !mounted) return;
+    ref.read(versaoFinanceiroProvider.notifier).alterou();
+    await abrirFaturaCliente(context, id);
+    if (mounted) await _carregar();
+  }
+
   List<Widget> _acoes(DetalheLancamento d) {
     final s = _sessao;
     final l = d.lancamento;
@@ -339,6 +369,15 @@ class _DetalheLancamentoDialogoState
           },
           icon: const Icon(Icons.request_quote_outlined, size: 18),
           label: const Text('Ver fatura'),
+        ),
+      if (_semFatura != null &&
+          s.pode(P.financeiroLancar) &&
+          s.pode(P.mensalidadesGerenciar))
+        TextButton.icon(
+          key: const ValueKey('detalhe.gerarFatura'),
+          onPressed: () => _gerarFatura(d),
+          icon: const Icon(Icons.request_quote_outlined, size: 18),
+          label: const Text('Gerar fatura'),
         ),
       if (_lembrete != null && s.pode(P.financeiroLancar))
         TextButton.icon(
