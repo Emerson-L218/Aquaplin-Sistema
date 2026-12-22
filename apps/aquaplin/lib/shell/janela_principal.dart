@@ -33,6 +33,7 @@ import '../produtos/tela_produtos.dart';
 import '../plataforma.dart';
 import '../tema.dart';
 import '../ui/formatos.dart';
+import '../ui/rolagem.dart';
 import 'estado_shell.dart';
 import 'pagina_ajuda.dart';
 import 'pagina_inicio.dart';
@@ -737,9 +738,15 @@ class BarraLateral extends ConsumerWidget {
           const SizedBox(height: 10),
           // Parte rolável: em telas baixas, nada fica cortado.
           Expanded(
-            child: ListView(
-              padding: EdgeInsets.zero,
-              children: const [_ResultadosPesquisa(), _CartaoClientesAtivos()],
+            child: ScrollConfiguration(
+              behavior: const ComportamentoRolagem(reservarEspaco: false),
+              child: ListView(
+                padding: EdgeInsets.zero,
+                children: const [
+                  _ResultadosPesquisa(),
+                  _CartaoClientesAtivos(),
+                ],
+              ),
             ),
           ),
           const _CartaoUsuario(),

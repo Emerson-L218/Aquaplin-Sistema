@@ -196,10 +196,9 @@ void main() {
 <STMTTRN><TRNTYPE>CREDIT<DTPOSTED>20261210<TRNAMT>350.00<FITID>S1<MEMO>PIX RECEBIDO JOAO NOGUEIRA</STMTTRN>
 </BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>
 ''';
-    final cliente = await ServicoClientes(db).criar(
-      adm,
-      const DadosCliente(nome: 'Ana Souza', tipo: TipoCliente.fixo),
-    );
+    final cliente = await ServicoClientes(
+      db,
+    ).criar(adm, const DadosCliente(nome: 'Ana Souza', tipo: TipoCliente.fixo));
     await fin.registrar(
       adm,
       DadosLancamento(

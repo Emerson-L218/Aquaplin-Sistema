@@ -227,18 +227,19 @@ class _TelaAtualizacaoState extends ConsumerState<TelaAtualizacao> {
                   else
                     Row(
                       children: [
-                        SizedBox(
-                          width: 420,
-                          child: TextField(
-                            key: const ValueKey('atualizacao.chave'),
-                            controller: _chave,
-                            obscureText: true,
-                            decoration: const InputDecoration(
-                              labelText:
-                                  'Cole aqui a chave (começa com github_pat_)',
-                              isDense: true,
+                        Flexible(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 420),
+                            child: TextField(
+                              key: const ValueKey('atualizacao.chave'),
+                              controller: _chave,
+                              obscureText: true,
+                              decoration: const InputDecoration(
+                                labelText: 'Cole aqui a chave (começa com github_pat_)',
+                                isDense: true,
+                              ),
+                              onSubmitted: (_) => _salvarChave(),
                             ),
-                            onSubmitted: (_) => _salvarChave(),
                           ),
                         ),
                         const SizedBox(width: 8),

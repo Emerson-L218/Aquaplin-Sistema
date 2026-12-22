@@ -402,3 +402,34 @@ outros meses, com "(inverno)" na descrição; 0 no inverno volta ao normal;
 reajuste em lote inclui o valor de inverno. Na tela: escolher
 "No inverno: quinzenal" na ficha e salvar, informar a mensalidade de
 inverno, e alterar os meses do inverno na janela Gerar visitas.
+
+
+## Lembrar pagamento por WhatsApp (versão 0.30.0)
+
+Testes novos: `packages/aquaplin_core/test/lembretes_test.dart` (3) e
+`apps/aquaplin/test/lembrar_pagamento_widget_test.dart` (2).
+
+Testado: texto da mensagem (atrasada, vence hoje, vence depois, empresa e
+paga em parte); só entram mensalidades do mês com valor em aberto (pagas e
+canceladas ficam fora; paga em parte mostra o que falta; a que vence hoje
+não é atrasada); o lembrete fica no histórico sem mudar valor nem situação;
+o técnico não tem acesso. Na tela: lembrar todos os atrasados abre um
+cliente por vez no número certo, cliente sem telefone é avisado, e se o
+WhatsApp não abre nada é anotado.
+
+## Rolagem, teclado e sugestões seguras (versão 0.31.0)
+
+Testes novos: `apps/aquaplin/test/rolagem_widget_test.dart` (5) e dois em
+`packages/aquaplin_core/test/extratos_test.dart`.
+
+Testado: as 24 páginas do menu e as 11 abas da ficha, em 1366x768 e 1024x600,
+com 40 clientes e 40 lançamentos: nenhuma passa do limite da tela, toda área
+com rolagem tem barra sempre visível, e Page Down, Page Up, End e Home
+funcionam onde há o que rolar. Home e End continuam movendo o cursor no campo
+de texto; Page Down rola a tela sem mudar o texto; campo de várias linhas fica
+com as teclas. Com duas áreas, move a clicada; com janela aberta, só a janela.
+Cabeçalho da tabela fixo e alinhado. Na conciliação, mesmo valor e data sem o
+nome do cliente não é mais confirmado em lote.
+
+Corrigido: em janela pequena, o cabeçalho de Clientes e o campo da chave em
+Atualização do sistema passavam da borda.

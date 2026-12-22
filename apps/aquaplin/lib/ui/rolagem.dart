@@ -21,7 +21,14 @@ bool _comMouse(BuildContext context) => switch (Theme.of(context).platform) {
 /// Rolagem padrão do sistema: a barra vertical fica sempre visível quando
 /// há mais conteúdo do que cabe na tela (no computador e no celular).
 class ComportamentoRolagem extends MaterialScrollBehavior {
-  const ComportamentoRolagem();
+  const ComportamentoRolagem({this.reservarEspaco = true});
+
+  /// Falso quando a área já tem margem à direita para a barra.
+  final bool reservarEspaco;
+
+  @override
+  bool shouldNotify(ComportamentoRolagem oldDelegate) =>
+      oldDelegate.reservarEspaco != reservarEspaco;
 
   @override
   Widget buildScrollbar(
@@ -39,7 +46,8 @@ class ComportamentoRolagem extends MaterialScrollBehavior {
     return Scrollbar(
       controller: details.controller,
       thumbVisibility: true,
-      child: _comMouse(context) && !emTexto
+      trackVisibility: _comMouse(context) && !emTexto,
+      child: reservarEspaco && _comMouse(context) && !emTexto
           ? Padding(
               padding: const EdgeInsets.only(right: larguraBarraRolagem),
               child: child,
@@ -73,6 +81,7 @@ class _RolagemHorizontalState extends State<RolagemHorizontal> {
   Widget build(BuildContext context) => Scrollbar(
     controller: _controle,
     thumbVisibility: true,
+    trackVisibility: _comMouse(context),
     child: SingleChildScrollView(
       controller: _controle,
       scrollDirection: Axis.horizontal,
@@ -208,10 +217,12 @@ class _TabelaRolavelState extends State<TabelaRolavel> {
       builder: (context, limites) => Scrollbar(
         controller: _horizontal,
         thumbVisibility: true,
+        trackVisibility: _comMouse(context),
         notificationPredicate: (n) => n.metrics.axis == Axis.horizontal,
         child: Scrollbar(
           controller: _vertical,
           thumbVisibility: true,
+          trackVisibility: _comMouse(context),
           notificationPredicate: (n) => n.metrics.axis == Axis.vertical,
           child: Padding(
             padding: EdgeInsets.only(right: folga, bottom: folga),

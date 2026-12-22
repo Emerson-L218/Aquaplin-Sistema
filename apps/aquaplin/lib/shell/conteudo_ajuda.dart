@@ -122,6 +122,12 @@ const topicosAjuda = <TopicoAjuda>[
     dicas: [
       'A ajuda mostra também quem pode usar cada tela (administrador, gestor '
           'ou técnico).',
+      'Em qualquer tela, **Page Down** e **Page Up** descem e sobem quase uma '
+          'tela; **End** vai ao fim e **Home** volta ao começo. Se houver '
+          'mais de uma área com barra de rolagem, clique antes na que quer '
+          'mover.',
+      'Quando há mais conteúdo do que cabe, a **barra de rolagem** fica '
+          'sempre visível à direita (ou embaixo, nas tabelas largas).',
     ],
   ),
   TopicoAjuda(
@@ -558,8 +564,9 @@ const topicosAjuda = <TopicoAjuda>[
       'Transferência entre contas da empresa: **Sem efeito**.',
     ],
     dicas: [
-      '**Confirmar sugestões seguras** faz de uma vez as que só têm uma '
-          'correspondência certa.',
+      '**Confirmar sugestões seguras** faz de uma vez as que têm uma só '
+          'correspondência, o mesmo valor e o nome ou CPF/CNPJ de quem pagou '
+          'no extrato. As outras esperam a sua conferência.',
       'No alto aparece o saldo do banco comparado com o do sistema.',
     ],
   ),
@@ -571,7 +578,7 @@ const topicosAjuda = <TopicoAjuda>[
     ondeFica: 'Financeiro › Gerar mensalidades do mês',
     paraQueServe:
         'Cria as contas a receber das mensalidades de todos os clientes do '
-        'mês.',
+        'mês e lembra por WhatsApp quem ainda não pagou.',
     paginas: [Paginas.financeiroMensalidades],
     quemPode: 'Administrador e gestor.',
     passos: [
@@ -579,8 +586,19 @@ const topicosAjuda = <TopicoAjuda>[
           'primeira vez do mês).',
       'Confira a lista de clientes e valores.',
       'Clique em **Gerar contas a receber**.',
+      'Para cobrar, clique em **Lembrar pagamentos**: aparecem as '
+          'mensalidades atrasadas do mês (desligue **Só atrasadas** para ver '
+          'todas as em aberto).',
+      'Clique em **Lembrar** no cliente, ou em **Lembrar todos os '
+          'atrasados** para ir um por um. O WhatsApp abre com a mensagem '
+          'pronta (valor, mês e vencimento); confira e envie.',
     ],
     dicas: [
+      'O programa não envia sozinho: quem clica em enviar é você, no '
+          'WhatsApp.',
+      'A lista mostra quando cada cliente foi lembrado pela última vez.',
+      'O botão **Lembrar pagamento** também aparece ao abrir uma '
+          'mensalidade em aberto em Financeiro › Lançamentos.',
       'O valor e o dia de vencimento de cada cliente ficam na ficha, ao lado '
           'da mensalidade (**mudar**).',
       'Os clientes que já têm a mensalidade do mês aparecem como **já '

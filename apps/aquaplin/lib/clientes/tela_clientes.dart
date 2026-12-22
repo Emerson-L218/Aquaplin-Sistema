@@ -117,20 +117,18 @@ class _ListaClientesState extends ConsumerState<_ListaClientes> {
             ),
           if (!widget.historico &&
               ServicoImportacaoClientes.permissoes.every(sessao.pode))
-            TextButton.icon(
+            _AcaoCabecalho(
               key: const ValueKey('clientes.importar'),
-              style: TextButton.styleFrom(foregroundColor: Colors.white),
-              onPressed: () => abrirImportacaoClientes(context),
-              icon: const Icon(Icons.upload_file, size: 18),
-              label: const Text('Importar planilha'),
+              rotulo: 'Importar planilha',
+              icone: Icons.upload_file,
+              aoTocar: () => abrirImportacaoClientes(context),
             ),
           if (!widget.historico && sessao.pode(P.mensalidadesGerenciar))
-            TextButton.icon(
+            _AcaoCabecalho(
               key: const ValueKey('clientes.reajusteLote'),
-              style: TextButton.styleFrom(foregroundColor: Colors.white),
-              onPressed: () => abrirReajusteEmLote(context),
-              icon: const Icon(Icons.trending_up, size: 18),
-              label: const Text('Reajustar mensalidades'),
+              rotulo: 'Reajustar mensalidades',
+              icone: Icons.trending_up,
+              aoTocar: () => abrirReajusteEmLote(context),
             ),
         ],
         child: Column(
@@ -551,4 +549,34 @@ class _DialogoFimTemporadaState extends State<_DialogoFimTemporada> {
       ],
     );
   }
+}
+
+/// Ação do cabeçalho: em janela estreita fica só o ícone (com a dica).
+class _AcaoCabecalho extends StatelessWidget {
+  const _AcaoCabecalho({
+    super.key,
+    required this.rotulo,
+    required this.icone,
+    required this.aoTocar,
+  });
+
+  final String rotulo;
+  final IconData icone;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.sizeOf(context).width < 1240
+      ? IconButton(
+          tooltip: rotulo,
+          color: Colors.white,
+          padding: EdgeInsets.zero,
+          onPressed: aoTocar,
+          icon: Icon(icone, size: 18),
+        )
+      : TextButton.icon(
+          style: TextButton.styleFrom(foregroundColor: Colors.white),
+          onPressed: aoTocar,
+          icon: Icon(icone, size: 18),
+          label: Text(rotulo),
+        );
 }
