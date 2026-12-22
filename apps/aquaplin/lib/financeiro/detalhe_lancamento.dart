@@ -9,6 +9,7 @@ import '../tema.dart';
 import '../ui/formatos.dart';
 import '../ui/painel.dart';
 import 'comum_financeiro.dart';
+import 'detalhe_fatura_cliente.dart';
 import 'dialogo_lancamento.dart';
 import 'lembrar_pagamento.dart';
 
@@ -38,6 +39,7 @@ class _DetalheLancamentoDialogoState
   List<(RateioOsRow, OpcaoOs?)> _rateios = const [];
   List<ConciliacaoDoLancamento> _conciliacoes = const [];
   MensalidadeEmAberto? _lembrete;
+  String? _faturaId;
   bool _verHistorico = false;
   Object? _erro;
 
@@ -66,9 +68,11 @@ class _DetalheLancamentoDialogoState
         _sessao.usuarioId,
         widget.lancamentoId,
       );
+      final fatura = await _fin.faturaDoLancamento(widget.lancamentoId);
       if (mounted) {
         setState(() {
           _d = d;
+          _faturaId = fatura;
           _lembrete = m;
           _historico = h;
           _rateios = r;
@@ -325,6 +329,16 @@ class _DetalheLancamentoDialogoState
           onPressed: _lancarParecido,
           icon: const Icon(Icons.copy_all_outlined, size: 18),
           label: const Text('Lançar parecido'),
+        ),
+      if (_faturaId != null)
+        TextButton.icon(
+          key: const ValueKey('detalhe.fatura'),
+          onPressed: () async {
+            await abrirFaturaCliente(context, _faturaId!);
+            if (mounted) await _carregar();
+          },
+          icon: const Icon(Icons.request_quote_outlined, size: 18),
+          label: const Text('Ver fatura'),
         ),
       if (_lembrete != null && s.pode(P.financeiroLancar))
         TextButton.icon(
@@ -597,7 +611,7 @@ class _DetalheLancamentoDialogoState
                 child: Text(_verHistorico ? 'Esconder' : 'Mostrar o histórico'),
               ),
               if (_verHistorico)
-                for (final h in _historico) _LinhaHistorico(h),
+                for (final h in _historico) LinhaHistoricoFinanceiro(h),
             ],
           ),
         ),
@@ -782,8 +796,9 @@ class _Aviso extends StatelessWidget {
   );
 }
 
-class _LinhaHistorico extends StatelessWidget {
-  const _LinhaHistorico(this.item);
+/// Uma mudança do histórico: quando, quem, o quê, antes e depois.
+class LinhaHistoricoFinanceiro extends StatelessWidget {
+  const LinhaHistoricoFinanceiro(this.item, {super.key});
   final ItemHistoricoFinanceiro item;
 
   @override

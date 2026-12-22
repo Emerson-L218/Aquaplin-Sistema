@@ -27,7 +27,7 @@ automáticos** (ver `03-RELATORIO-DE-TESTES.md`).
 | Financeiro › Cartões de crédito e faturas | Cadastro do cartão (só os 4 últimos números, fechamento, vencimento, limite, conta que paga). Compra no cartão à vista ou parcelada: cada parcela cai numa fatura e fica no seu mês de competência, ligada à compra original (cliente, fornecedor, finalidade). Faturas atual, futuras, fechadas, vencidas e pagas; limite comprometido e disponível; mudar parcela de fatura. **Pagar fatura** (total ou parte) só quita as compras: sai do banco no dia do pagamento e **não cria despesa nova**; estorno guardado com motivo |
 | Financeiro › Ordens de Serviço | Cada serviço tem **número de OS** (OS 00001, dado pelo computador; os antigos foram numerados pela data). No lançamento, campo **Ordem de Serviço** (procura por número ou cliente; o cliente vem junto) e **Dividir entre OS** (várias OS, soma igual ao total, botão *Dividir em partes iguais*). No detalhe do serviço, **Financeiro desta OS**: receitas, custos diretos, resultado estimado, já recebido, cada lançamento clicável; indiretos, investimentos e despesas aguardando aprovação aparecem à parte e não entram no resultado. Despesa do técnico paga no crédito: **Passar para o cartão** (vai para as faturas) |
 | Financeiro › Extratos e conciliação | **Só administrador.** Importa o extrato do banco em **OFX** ou **CSV** (Itaú, Bradesco, Nubank etc.: o programa reconhece as colunas Data, Descrição/Histórico, Documento, Valor ou Crédito/Débito e Saldo; vírgula ou ponto decimal; arquivo em UTF-8 ou Windows), com **prévia** (período, totais, novas e repetidas; aviso se o arquivo é de outra conta). Importar o mesmo arquivo, ou outro que repete o período, **não duplica**. Tabela com **Entradas e Saídas em colunas separadas**, saldo após cada movimentação e situação; resumo com saldo inicial, entradas, saídas, saldo final, quantidade, conciliadas, pendentes e não identificadas; filtros por conta, mês, situação, tipo e texto. **Sugestões de conciliação** (mesmo valor, data próxima, mesma conta, palavras da descrição): pagamentos já registrados, parcelas em aberto (confirmar registra o recebimento/pagamento com a data do banco, sem criar outro lançamento) e pagamentos de fatura do cartão. **Confirmar sugestões seguras** de uma vez (só as que trazem no extrato o nome ou CPF/CNPJ do cliente ou fornecedor e não são disputadas por outra movimentação). O que não tem correspondência: **Lançar receita/despesa** (valor, data e conta vêm do extrato; categoria e classificação o administrador escolhe) ou **Sem efeito** (ex.: transferência entre contas próprias). **Desfazer** guarda o motivo; nada é apagado. **Saldo do banco × sistema** na data do último extrato. No detalhe do lançamento: *Conciliação com o extrato do banco* |
-| Financeiro › Gerar mensalidades do mês | Prévia dos clientes fixos e temporários com mensalidade; gera as contas a receber com o valor vigente no vencimento e o **dia de vencimento** do cliente (padrão dia 10); nunca gera duas vezes ; na primeira abertura do Painel no mês o programa oferece gerar, com prévia |
+| Financeiro › Faturas de clientes | Fatura mensal de cada cliente: gerar (uma por cliente e mês, com prévia), conferir em rascunho, **ajustar o valor** com justificativa, emitir uma ou todas, receber (inteira ou em parte), PDF, cancelar e histórico. Resumo do mês, filtros por mês, situação e cliente. Veja *Faturas de clientes (v0.32.0)* |
 | Financeiro › Fornecedores | Cadastro (código FOR-000001, CPF/CNPJ único), arquivar/reativar e a lista de compras e pagamentos de cada fornecedor |
 | Financeiro › Contas, categorias e formas | Caixa e contas bancárias (saldo inicial), categorias e subcategorias de receita e despesa (as do pedido já vêm cadastradas), formas de pagamento e a regra das compras parceladas na competência |
 | Relatórios › Consumo de produtos | **Só administrador**: comparativo (mês, 3, 6 e 12 meses contra o período anterior), ranking de produtos, meses de maior e menor consumo, média mensal, evolução em gráfico, reposição necessária e maior variação, por cliente ou geral |
@@ -169,7 +169,7 @@ reajuste em lote reajusta também o valor de inverno. Esquema 21.
 
 ## Lembrar pagamento por WhatsApp (v0.30.0)
 
-Em **Financeiro › Gerar mensalidades do mês › Lembrar pagamentos** (e no
+Em **Financeiro › Faturas de clientes › Lembrar pagamentos** (e no
 detalhe de uma mensalidade em aberto): abre a conversa do cliente com a
 mensagem pronta (valor que falta, mês e vencimento). *Lembrar todos os
 atrasados* abre um cliente por vez. O programa não envia sozinho e não muda
@@ -188,6 +188,30 @@ campos de texto com conteúdo, Home e End movem o cursor; em campos de várias
 linhas, as quatro teclas são do campo. Código em `apps/aquaplin/lib/ui/rolagem.dart`:
 tela nova com tabela de página inteira usa `TabelaRolavel`; tabela larga dentro
 de uma página usa `RolagemHorizontal`. Sem mudança no banco (esquema 21).
+
+## Faturas de clientes (v0.32.0)
+
+**Financeiro › Faturas de clientes** (no lugar de *Gerar mensalidades do
+mês*). A fatura é o **valor a receber**; o dinheiro só conta como recebido
+quando há um recebimento.
+
+- **Gerar**: prévia dos clientes ativos com mensalidade. Uma fatura por
+  cliente e mês; gerar de novo não repete. Fatura cancelada libera o mês, mas
+  o cliente não vem marcado sozinho. O texto dos serviços repete o da última
+  fatura do cliente.
+- **Rascunho → Emitida → Parcialmente paga → Paga**, mais **Vencida** e
+  **Cancelada**, calculadas sozinhas. O rascunho não entra nas contas a
+  receber. Emitir cria **uma** conta a receber com o valor final.
+- **Ajustes** (só administrador): desconto, acréscimo, abatimento, cobrança
+  complementar, correção e outros, sempre com justificativa; guardam data,
+  usuário, valor antes, depois e motivo. Não mudam a mensalidade do cadastro
+  nem o valor original. Podem ser desfeitos (ficam riscados). O valor final
+  não pode ficar abaixo do já recebido.
+- **O mês da fatura não muda**, seja qual for a data do pagamento.
+- **PDF** no modelo do orçamento, com valor original, ajustes e total.
+- **Atualização do banco (esquema 22)**: tabelas `faturas` e
+  `fatura_ajustes`. As mensalidades já geradas ganham a sua fatura, sem mudar
+  nenhum lançamento nem recebimento. O backup automático é feito antes.
 
 ## Preparado para os módulos futuros
 

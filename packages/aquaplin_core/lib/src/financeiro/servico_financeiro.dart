@@ -26,6 +26,7 @@ part 'servico_cartoes.dart';
 part 'servico_os_financeiro.dart';
 part 'servico_painel_financeiro.dart';
 part 'servico_extratos.dart';
+part 'servico_faturas.dart';
 part 'servico_lembretes.dart';
 part 'servico_estoque_empresa.dart';
 part 'servico_relatorios_financeiros.dart';
@@ -374,7 +375,8 @@ class PreviaMensalidade {
     required this.cliente,
     required this.valor,
     required this.vencimento,
-    this.lancamentoExistente,
+    this.faturaExistente,
+    this.canceladaAntes = false,
     this.mensalidadeId,
     this.inverno = false,
   });
@@ -392,8 +394,11 @@ class PreviaMensalidade {
   final DateTime vencimento;
 
   /// Já gerada neste mês (não gera de novo).
-  final String? lancamentoExistente;
-  bool get jaGerada => lancamentoExistente != null;
+  final String? faturaExistente;
+  bool get jaGerada => faturaExistente != null;
+
+  /// A fatura deste mês foi cancelada: só gera outra se a pessoa marcar.
+  final bool canceladaAntes;
 }
 
 /// Núcleo do Financeiro: lançamentos, parcelas, pagamentos, comprovantes,
@@ -754,7 +759,7 @@ class ServicoFinanceiro {
   Future<List<String>> registrar(String executorId, DadosLancamento d) async {
     await _permissoes.exigir(executorId, P.financeiroLancar);
     if (d.origem == OrigemLancamento.mensalidade) {
-      throw ErroRegra('Use "Gerar mensalidades do mês".');
+      throw ErroRegra('Use Financeiro › Faturas de clientes.');
     }
     return _db.transaction(() => _registrar(executorId, d));
   }
@@ -1004,6 +1009,14 @@ class ServicoFinanceiro {
         responsavelId: a.responsavelId,
       );
       final novaCompetencia = inicioDoMes(a.competencia);
+      if (await _faturaDe(id) != null &&
+          (!novaCompetencia.isAtSameMomentAs(antes.competencia) ||
+              a.clienteId != antes.clienteId)) {
+        throw ErroRegra(
+          'O mês e o cliente de uma fatura não mudam. Se estiver errada, '
+          'cancele a fatura e gere outra.',
+        );
+      }
       await (_db.update(_db.lancamentos)..where((l) => l.id.equals(id))).write(
         LancamentosCompanion(
           descricao: Value(a.descricao.trim()),
@@ -1075,6 +1088,14 @@ class ServicoFinanceiro {
         p,
         LancamentoParcelasCompanion(vencimento: Value(soData(vencimento))),
       );
+      final fatura = await _faturaDe(l.id);
+      if (fatura != null) {
+        await _gravarFatura(
+          executorId,
+          fatura,
+          FaturasCompanion(vencimento: Value(soData(vencimento))),
+        );
+      }
     });
   }
 
@@ -1111,6 +1132,10 @@ class ServicoFinanceiro {
         usuarioId: executorId,
         dispositivoId: dispositivoId,
       );
+      final fatura = await _faturaDe(id);
+      if (fatura != null) {
+        await _marcarFaturaCancelada(executorId, fatura, motivo);
+      }
     });
   }
 
@@ -1994,63 +2019,30 @@ class ServicoFinanceiro {
           ? deInverno
           : normal;
       if (vigente == null) continue;
-      final existente =
-          await (_db.select(_db.lancamentos)..where(
-                (l) => l.chaveOrigem.equals(_chaveMensalidade(c.id, ini)),
+      final anteriores =
+          await (_db.select(_db.faturas)..where(
+                (f) =>
+                    f.clienteId.equals(c.id) &
+                    f.competencia.equals(ini) &
+                    f.excluidoEm.isNull(),
               ))
-              .getSingleOrNull();
+              .get();
+      final ativa = anteriores
+          .where((f) => f.situacao != SituacaoFaturaCliente.cancelada.codigo)
+          .firstOrNull;
       previa.add(
         PreviaMensalidade(
           cliente: c,
           valor: (vigente.valor * 100).round(),
           vencimento: venc,
-          lancamentoExistente: existente?.id,
+          faturaExistente: ativa?.id,
+          canceladaAntes: ativa == null && anteriores.isNotEmpty,
           mensalidadeId: vigente.id,
           inverno: vigente.inverno,
         ),
       );
     }
     return previa;
-  }
-
-  /// Gera as contas a receber das mensalidades do [mes] para os clientes
-  /// escolhidos. Nunca gera duas vezes a do mesmo cliente no mesmo mês.
-  /// Devolve quantas foram geradas.
-  Future<int> gerarMensalidades(
-    String executorId,
-    DateTime mes,
-    Set<String> clienteIds,
-  ) async {
-    final previa = await previaMensalidades(executorId, mes);
-    final ini = inicioDoMes(mes);
-    final categoriaId = idCategoriaPadrao(
-      TipoLancamento.receita,
-      categoriaMensalidades,
-    );
-    var geradas = 0;
-    await _db.transaction(() async {
-      for (final p in previa) {
-        if (p.jaGerada || !clienteIds.contains(p.cliente.id)) continue;
-        await _registrar(
-          executorId,
-          DadosLancamento(
-            tipo: TipoLancamento.receita,
-            descricao:
-                'Mensalidade ${mesAno(ini)}${p.inverno ? ' (inverno)' : ''}',
-            categoriaId: categoriaId,
-            valorTotal: p.valor,
-            dataOperacao: ini,
-            competencia: ini,
-            primeiroVencimento: p.vencimento,
-            clienteId: p.cliente.id,
-          ),
-          chaveOrigem: _chaveMensalidade(p.cliente.id, ini),
-          origemId: p.mensalidadeId,
-        );
-        geradas++;
-      }
-    });
-    return geradas;
   }
 
   static String _chaveMensalidade(String clienteId, DateTime mes) =>

@@ -22,7 +22,7 @@ final salvarPdfProvider =
     Provider<Future<String?> Function(String nome, Uint8List bytes)>(
       (ref) => (nome, bytes) async {
         final uri = await FilePicker.saveFile(
-          dialogTitle: 'Salvar o PDF do orçamento',
+          dialogTitle: 'Salvar o PDF',
           fileName: nome,
           bytes: bytes,
           mimeType: 'application/pdf',
@@ -76,10 +76,10 @@ final enviarWhatsAppProvider =
       },
     );
 
-/// Gera o PDF do orçamento no modelo da AquaPlin (logo, fonte Space
-/// Grotesk e a assinatura, se cadastrada).
-Future<Uint8List> pdfDoOrcamento(WidgetRef ref, OrcamentoDetalhe d) async {
-  final orc = ref.read(servicoOrcamentosProvider);
+/// Logo, fonte Space Grotesk e a assinatura (se cadastrada) dos PDFs.
+Future<({Uint8List? logo, FontesPdf? fontes, Uint8List? assinatura})> marcaPdf(
+  WidgetRef ref,
+) async {
   Uint8List? logo;
   FontesPdf? fontes;
   try {
@@ -99,12 +99,19 @@ Future<Uint8List> pdfDoOrcamento(WidgetRef ref, OrcamentoDetalhe d) async {
   } on Object {
     assinatura = null;
   }
+  return (logo: logo, fontes: fontes, assinatura: assinatura);
+}
+
+/// Gera o PDF do orçamento no modelo da AquaPlin.
+Future<Uint8List> pdfDoOrcamento(WidgetRef ref, OrcamentoDetalhe d) async {
+  final empresa = await ref.read(servicoOrcamentosProvider).dadosEmpresa();
+  final m = await marcaPdf(ref);
   return gerarPdfOrcamento(
     d,
-    await orc.dadosEmpresa(),
-    logo: logo,
-    assinatura: assinatura,
-    fontes: fontes,
+    empresa,
+    logo: m.logo,
+    assinatura: m.assinatura,
+    fontes: m.fontes,
   );
 }
 

@@ -433,3 +433,18 @@ nome do cliente não é mais confirmado em lote.
 
 Corrigido: em janela pequena, o cabeçalho de Clientes e o campo da chave em
 Atualização do sistema passavam da borda.
+
+## Faturas de clientes (versão 0.32.0)
+
+Testes novos: `packages/aquaplin_core/test/faturas_test.dart` e
+`apps/aquaplin/test/faturas_widget_test.dart` (2).
+
+Testado: fatura de R$ 350,00 com desconto de R$ 30,00 vira R$ 320,00 e **uma**
+receita de R$ 320,00; histórico do ajuste com data, usuário, antes, depois e
+motivo; mensalidade do cadastro e valor original não mudam; sem justificativa
+não salva; só o administrador ajusta. Receber R$ 200,00 deixa parcialmente
+paga, faltando R$ 120,00. Gerar duas vezes não repete; cancelar libera o mês;
+rascunho não entra nas contas a receber; o mês da fatura não muda com a data
+do pagamento. Atualização do banco 21 → 22: as mensalidades já geradas ganham
+fatura e nenhum lançamento, parcela ou recebimento muda. Na tela: gerar,
+ajustar, emitir uma e todas, receber, PDF e filtro por cliente.
