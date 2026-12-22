@@ -26,6 +26,7 @@ part 'servico_cartoes.dart';
 part 'servico_os_financeiro.dart';
 part 'servico_painel_financeiro.dart';
 part 'servico_extratos.dart';
+part 'servico_lembretes.dart';
 part 'servico_estoque_empresa.dart';
 part 'servico_relatorios_financeiros.dart';
 

@@ -207,6 +207,11 @@ Abra o cliente e use as abas:
   o programa pergunta se quer ver a prévia. Confira a lista e clique
   em *Gerar contas a receber*. O dia de vencimento de cada cliente fica na
   ficha, ao lado da mensalidade (*mudar*).
+- **Lembrar pagamentos** (na mesma tela): mostra as mensalidades atrasadas do
+  mês. Clique em *Lembrar* no cliente, ou em *Lembrar todos os atrasados*
+  para ir um por um. O WhatsApp abre com a mensagem pronta (valor, mês e
+  vencimento); quem envia é você. O botão também aparece ao abrir uma
+  mensalidade em aberto em *Lançamentos*.
 - **Fornecedores** e **Contas, categorias e formas de pagamento**: cadastros
   usados nos lançamentos.
 
