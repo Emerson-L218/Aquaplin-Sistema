@@ -62,15 +62,21 @@ String mensagemLembretePagamento({
 
 /// Mensagem que acompanha o PDF da fatura no WhatsApp. O valor é o da
 /// fatura (já ajustado), nunca o da mensalidade do cadastro.
-String mensagemEnvioFatura(FaturaCompleta f, String empresa) {
+String mensagemEnvioFatura(
+  FaturaCompleta f,
+  String empresa, {
+  String? chavePix,
+}) {
   final nome = f.cliente.nome.trim();
   final chamado = f.cliente.documento?.length == 14
       ? nome
       : nome.split(RegExp(r'\s+')).first;
   final v = f.fatura.vencimento;
+  final pix = (chavePix ?? '').trim();
   final fim = f.saldo == 0
       ? 'Ela já está paga. Obrigado!'
       : '${f.recebido > 0 ? 'Falta pagar ${formatarDinheiro(f.saldo)}. ' : ''}'
+            '${pix.isEmpty ? '' : '\n\nChave Pix para pagamento: $pix\n\n'}'
             'Qualquer dúvida, estou à disposição.';
   return 'Olá, $chamado! Segue a fatura de '
       '${nomeMes(f.fatura.competencia).toLowerCase()} da $empresa, no valor '

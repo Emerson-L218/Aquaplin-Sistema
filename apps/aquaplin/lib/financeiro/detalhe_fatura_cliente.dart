@@ -25,6 +25,9 @@ Future<void> abrirFaturaCliente(BuildContext context, String id) =>
 /// O PDF da fatura no modelo da AquaPlin.
 Future<Uint8List> pdfDaFatura(WidgetRef ref, DetalheFaturaCliente d) async {
   final empresa = await ref.read(servicoOrcamentosProvider).dadosEmpresa();
+  final pix = await ref
+      .read(servicoFinanceiroProvider)
+      .chavePix(ref.read(sessaoProvider)!.usuarioId);
   final m = await marcaPdf(ref);
   return gerarPdfFatura(
     d,
@@ -32,6 +35,7 @@ Future<Uint8List> pdfDaFatura(WidgetRef ref, DetalheFaturaCliente d) async {
     logo: m.logo,
     assinatura: m.assinatura,
     fontes: m.fontes,
+    chavePix: pix,
   );
 }
 
@@ -50,7 +54,11 @@ Future<String?> enviarFaturaWhatsApp(WidgetRef ref, String faturaId) async {
     );
   }
   final empresa = await ref.read(servicoOrcamentosProvider).dadosEmpresa();
-  final texto = mensagemEnvioFatura(d.completa, empresa.nome);
+  final texto = mensagemEnvioFatura(
+    d.completa,
+    empresa.nome,
+    chavePix: await fin.chavePix(usuario),
+  );
   // %20 nos espaços (o WhatsApp não entende o "+" de formulário).
   final caminho = await ref.read(enviarWhatsAppProvider)(
     d.nomeArquivoPdf,

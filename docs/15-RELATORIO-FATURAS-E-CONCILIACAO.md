@@ -16,7 +16,7 @@ alterado.
 | Ajustar o valor com justificativa e histórico, sem mudar a mensalidade | Dentro da fatura › Ajustar valor | 0.32 |
 | Situações automáticas (Rascunho, Emitida, Parcialmente paga, Paga, Vencida, Cancelada) | Lista e detalhe da fatura | 0.32 |
 | Fatura em PDF no modelo do orçamento | Dentro da fatura › Salvar PDF | 0.32 |
-| Enviar a fatura pelo WhatsApp com a mensagem pronta | Balão na lista e botão dentro da fatura | 0.34 |
+| Enviar a fatura pelo WhatsApp com a mensagem pronta e a chave Pix | Balão na lista e botão dentro da fatura | 0.34 |
 | Comparar extrato e fatura em três colunas, com resumo e filtros | Financeiro › Conciliação de faturas | 0.33 |
 | Pagamento parcial, maior, menor, para várias faturas, atrasado ou sem dono | Conciliação › Resolver | 0.33 |
 | Desfazer conciliação (só administrador, com motivo) | Conciliação › Desfazer | 0.33 |
@@ -79,7 +79,15 @@ não no banco real da empresa.
 
 ## 5. Testes e resultados
 
-@TOTAIS@
+Executados em 22/12/2026, na versão 0.34.0:
+
+| Conjunto | Testes | Falhas |
+|---|---|---|
+| Núcleo (regras, banco, migrações) | 359 | 0 |
+| Telas do computador e do celular | 84 | 0 |
+| **Total** | **443** | **0** |
+
+A análise automática do código também não apontou problemas.
 
 ### Testes obrigatórios
 
@@ -131,5 +139,8 @@ e saídas e no fluxo de caixa: os três precisam dar o mesmo valor.
 - **WhatsApp:** o programa abre a conversa e a pasta com o PDF selecionado,
   mas o PDF precisa ser arrastado para a conversa. O WhatsApp não permite que
   outro programa anexe o arquivo sozinho.
+- **Fatura de serviço avulso:** hoje a fatura sai só da mensalidade. Serviço
+  extra é cobrado por orçamento ou por receita da OS. Proposta feita ao
+  Emerson em 22/12, aguardando resposta.
 - **Desconto que se repete** por alguns meses: ideia guardada, só entra se for
   pedida.

@@ -254,7 +254,8 @@ quando há um recebimento.
 - **Enviar a fatura pelo WhatsApp**: balão na linha do cliente em Faturas de
   clientes ou botão dentro da fatura (só depois de emitida). Abre a conversa
   com a mensagem pronta, com o valor final, e a pasta `faturas` com o PDF
-  selecionado para arrastar. Fica no histórico da fatura.
+  selecionado para arrastar. Fica no histórico da fatura. A mensagem e o PDF
+  levam a chave Pix da empresa, se foi informada em *Lembrar pagamentos*.
 - **Histórico em português** na fatura e no lançamento: "Valor final: de
   R$ 350,00 para R$ 320,00", com o nome da conta, da categoria e do cliente em
   vez de códigos. Mostra também as conciliações feitas e desfeitas.

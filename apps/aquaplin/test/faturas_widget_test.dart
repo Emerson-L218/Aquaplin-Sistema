@@ -99,6 +99,9 @@ void main() {
     );
     expect(String.fromCharCodes(pdfs.values.single.take(5)), '%PDF-');
 
+    await tester.runAsync(
+      () => ServicoFinanceiro(db).salvarChavePix(adm, 'pix@teste.com'),
+    );
     // Enviar pelo WhatsApp: valor final da fatura, e fica no histórico.
     await tocarEsperando(tester, _k('fatura.whatsapp'));
     await esperar(tester);
@@ -106,6 +109,7 @@ void main() {
     expect(conversas.single.path, contains('5548999990000'));
     expect(texto, contains('Olá, Ana! Segue a fatura de'));
     expect(texto, contains('R\$ 320,00'));
+    expect(texto, contains('Chave Pix para pagamento: pix@teste.com'));
     expect(texto, isNot(contains('350')));
     expect(find.textContaining('Enviada pelo WhatsApp'), findsOneWidget);
 

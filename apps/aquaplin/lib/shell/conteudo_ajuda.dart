@@ -595,7 +595,8 @@ const topicosAjuda = <TopicoAjuda>[
           'receber com o valor final.',
       'Para mandar ao cliente, clique no **balão do WhatsApp** na linha dele: '
           'a conversa abre com a mensagem pronta e a pasta abre com o PDF já '
-          'selecionado. Arraste o PDF para a conversa e envie.',
+          'selecionado. Arraste o PDF para a conversa e envie. A chave Pix '
+          'vai junto, se foi informada em **Lembrar pagamentos**.',
       'Quando o cliente pagar, clique em **Receber** (pode ser só uma '
           'parte).',
       'Para cobrar, clique em **Lembrar pagamentos**: o WhatsApp abre com a '
