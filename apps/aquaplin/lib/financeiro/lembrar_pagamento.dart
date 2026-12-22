@@ -45,6 +45,7 @@ Future<void> lembrarPagamento(WidgetRef ref, MensalidadeEmAberto m) async {
     vencimento: m.parcela.vencimento,
     hoje: DateTime.now(),
     empresa: empresa.nome,
+    chavePix: await fin.chavePix(usuarioId),
   );
   var abriu = false;
   try {
@@ -75,6 +76,7 @@ class _DialogoLembrarPagamentosState
     extends ConsumerState<DialogoLembrarPagamentos> {
   late DateTime _mes = inicioDoMes(widget.mes);
   List<MensalidadeEmAberto>? _todas;
+  String? _pix;
   bool _soAtrasadas = true;
   bool _abrindo = false;
   Object? _erro;
@@ -91,18 +93,28 @@ class _DialogoLembrarPagamentosState
   Future<void> _carregar() async {
     final mes = _mes;
     try {
-      final r = await ref
-          .read(servicoFinanceiroProvider)
-          .mensalidadesEmAberto(ref.read(sessaoProvider)!.usuarioId, mes);
+      final fin = ref.read(servicoFinanceiroProvider);
+      final usuarioId = ref.read(sessaoProvider)!.usuarioId;
+      final r = await fin.mensalidadesEmAberto(usuarioId, mes);
+      final pix = await fin.chavePix(usuarioId);
       if (mounted && mes == _mes) {
         setState(() {
           _todas = r;
+          _pix = pix;
           _erro = null;
         });
       }
     } on Object catch (e) {
       if (mounted) setState(() => _erro = e);
     }
+  }
+
+  Future<void> _mudarPix() async {
+    final mudou = await showDialog<bool>(
+      context: context,
+      builder: (_) => DialogoChavePix(atual: _pix),
+    );
+    if (mudou == true) await _carregar();
   }
 
   Future<void> _lembrar(MensalidadeEmAberto m) async {
@@ -171,6 +183,27 @@ class _DialogoLembrarPagamentosState
                 'próximo cliente.',
                 style: TextStyle(fontSize: 12),
               ),
+            ),
+            Row(
+              children: [
+                const Icon(Icons.pix, size: 18, color: CoresAquaplin.marinho),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    _pix == null
+                        ? 'Chave Pix não informada: a mensagem vai sem ela.'
+                        : 'Chave Pix na mensagem: $_pix',
+                    key: const ValueKey('lembrar.pix'),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (ref.read(sessaoProvider)!.pode(P.configuracoesGerais))
+                  TextButton(
+                    key: const ValueKey('lembrar.mudarPix'),
+                    onPressed: _mudarPix,
+                    child: Text(_pix == null ? 'Informar' : 'Mudar'),
+                  ),
+              ],
             ),
             Expanded(
               child: _erro != null
@@ -266,6 +299,82 @@ class _DialogoLembrarPagamentosState
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Informa a chave Pix da empresa (só o administrador).
+class DialogoChavePix extends ConsumerStatefulWidget {
+  const DialogoChavePix({super.key, this.atual});
+
+  final String? atual;
+
+  @override
+  ConsumerState<DialogoChavePix> createState() => _DialogoChavePixState();
+}
+
+class _DialogoChavePixState extends ConsumerState<DialogoChavePix> {
+  late final _chave = TextEditingController(text: widget.atual);
+
+  @override
+  void dispose() {
+    _chave.dispose();
+    super.dispose();
+  }
+
+  Future<void> _salvar() async {
+    try {
+      await ref
+          .read(servicoFinanceiroProvider)
+          .salvarChavePix(ref.read(sessaoProvider)!.usuarioId, _chave.text);
+      if (mounted) Navigator.pop(context, true);
+    } on Object catch (e) {
+      if (mounted) mostrarErro(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Chave Pix da empresa'),
+      content: SizedBox(
+        width: 420,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Vai na mensagem dos lembretes de pagamento. Confira com '
+              'atenção: é para esta chave que o cliente vai pagar.',
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              key: const ValueKey('pix.chave'),
+              controller: _chave,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Chave Pix',
+                helperText:
+                    'CNPJ, CPF, celular, e-mail ou chave aleatória. '
+                    'Em branco, a mensagem vai sem Pix.',
+                helperMaxLines: 2,
+              ),
+              onSubmitted: (_) => _salvar(),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Voltar'),
+        ),
+        FilledButton(
+          key: const ValueKey('pix.salvar'),
+          onPressed: _salvar,
+          child: const Text('Salvar'),
+        ),
+      ],
     );
   }
 }

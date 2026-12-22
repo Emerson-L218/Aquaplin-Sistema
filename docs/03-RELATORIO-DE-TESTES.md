@@ -417,6 +417,14 @@ o técnico não tem acesso. Na tela: lembrar todos os atrasados abre um
 cliente por vez no número certo, cliente sem telefone é avisado, e se o
 WhatsApp não abre nada é anotado.
 
+### Chave Pix no lembrete (versão 0.33.1)
+
+Testado: a mensagem leva a chave só quando informada; só o administrador
+muda (gestor consulta, técnico não vê); troca e retirada ficam na auditoria;
+chave com espaço é recusada; salvar os dados da empresa do PDF não apaga a
+chave. Na tela: informar a chave na janela dos lembretes e ela sair na
+mensagem do WhatsApp.
+
 ## Rolagem, teclado e sugestões seguras (versão 0.31.0)
 
 Testes novos: `apps/aquaplin/test/rolagem_widget_test.dart` (5) e dois em

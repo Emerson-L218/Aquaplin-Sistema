@@ -215,7 +215,8 @@ Abra o cliente e use as abas:
 - **Lembrar pagamentos** (na mesma tela): mostra as mensalidades atrasadas do
   mês. Clique em *Lembrar* no cliente, ou em *Lembrar todos os atrasados*
   para ir um por um. O WhatsApp abre com a mensagem pronta (valor, mês e
-  vencimento); quem envia é você. O botão também aparece ao abrir uma
+  vencimento); quem envia é você. Em *Chave Pix › Informar* (só o
+  administrador), guarde a chave para ela ir em todas as mensagens. O botão também aparece ao abrir uma
   mensalidade em aberto em *Lançamentos*.
 - **Conciliação de faturas** (só administrador): no começo do mês, baixe o
   extrato no site do banco (OFX de preferência) e clique em *Importar

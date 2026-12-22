@@ -597,6 +597,8 @@ const topicosAjuda = <TopicoAjuda>[
           'parte).',
       'Para cobrar, clique em **Lembrar pagamentos**: o WhatsApp abre com a '
           'mensagem pronta (valor, mês e vencimento); confira e envie.',
+      'Para a mensagem levar a sua **chave Pix**, clique em **Informar** '
+          'na janela dos lembretes (só o administrador). Basta uma vez.',
     ],
     dicas: [
       'O ajuste vale só para aquela fatura: a mensalidade do cadastro do '

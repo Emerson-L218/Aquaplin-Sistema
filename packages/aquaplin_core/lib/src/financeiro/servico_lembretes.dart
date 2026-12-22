@@ -36,6 +36,7 @@ String mensagemLembretePagamento({
   required String empresa,
   bool pessoaJuridica = false,
   bool pagaEmParte = false,
+  String? chavePix,
 }) {
   final nome = cliente.trim();
   final chamado = pessoaJuridica ? nome : nome.split(RegExp(r'\s+')).first;
@@ -49,9 +50,13 @@ String mensagemLembretePagamento({
       ? 'vence hoje ($data)'
       : 'vence em $data';
   final oQue = pagaEmParte ? 'o restante da mensalidade' : 'a mensalidade';
+  final pix = (chavePix ?? '').trim();
+  final comoPagar = pix.isEmpty
+      ? ' '
+      : '\n\nChave Pix para pagamento: $pix\n\n';
   return 'Olá, $chamado! Passando para lembrar que $oQue de '
       '${nomeMes(mes).toLowerCase()}, no valor de ${formatarDinheiro(valor)}, '
-      '$quando. Se já pagou, por favor desconsidere esta mensagem. '
+      '$quando.${comoPagar}Se já pagou, por favor desconsidere esta mensagem. '
       'Obrigado! $empresa';
 }
 
@@ -133,6 +138,52 @@ extension LembretesPagamento on ServicoFinanceiro {
           ultimoLembrete: lembretes[r.readTable(l).id],
         ),
     ];
+  }
+
+  /// Chave Pix que vai na mensagem do lembrete; nula se não informada.
+  Future<String?> chavePix(String executorId) async {
+    await _permissoes.exigir(executorId, P.financeiroVer);
+    return _db.lerConfiguracao(ChavesConfig.empresaPix);
+  }
+
+  /// Informa, troca ou (em branco) tira a chave Pix. Como decide para onde
+  /// vai o dinheiro, só o administrador muda, e fica na auditoria.
+  Future<void> salvarChavePix(String executorId, String? chave) async {
+    await _permissoes.exigir(executorId, P.configuracoesGerais);
+    final nova = textoOuNulo(chave);
+    if (nova != null && (nova.length > 77 || nova.contains(RegExp(r'\s')))) {
+      throw ErroRegra(
+        'Confira a chave Pix: ela não tem espaços e tem no máximo 77 '
+        'caracteres.',
+      );
+    }
+    await _db.transaction(() async {
+      final antes = await _db.lerConfiguracao(ChavesConfig.empresaPix);
+      if (nova == antes) return;
+      if (nova == null) {
+        await (_db.delete(
+          _db.configuracoes,
+        )..where((c) => c.chave.equals(ChavesConfig.empresaPix))).go();
+      } else {
+        await _db
+            .into(_db.configuracoes)
+            .insertOnConflictUpdate(
+              ConfiguracoesCompanion.insert(
+                chave: ChavesConfig.empresaPix,
+                valor: nova,
+                atualizadoEm: _agora(),
+              ),
+            );
+      }
+      await _auditoria.registrarAlteracoes(
+        tabela: 'configuracoes',
+        registroId: ChavesConfig.empresaPix,
+        antes: {'valor': antes},
+        depois: {'valor': nova},
+        usuarioId: executorId,
+        dispositivoId: dispositivoId,
+      );
+    });
   }
 
   /// Guarda no histórico do lançamento que a conversa foi aberta.

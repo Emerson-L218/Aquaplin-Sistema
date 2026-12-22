@@ -178,6 +178,10 @@ valores nem situação; só anota no histórico do lançamento que o lembrete fo
 aberto. Usa o WhatsApp da ficha ou, na falta, os telefones. Sem mudança no
 banco (esquema 21).
 
+Desde a v0.33.1 a mensagem leva a **chave Pix** da empresa, informada uma
+vez na própria janela (configuração `empresa.pix`; só o administrador muda,
+com registro na auditoria). Sem chave, a mensagem vai sem essa frase.
+
 ## Rolagem e teclado (v0.31.0)
 
 A barra de rolagem fica sempre visível em toda área com mais conteúdo do que

@@ -63,6 +63,20 @@ void main() {
     expect(find.text('Lembrar todos os atrasados (2)'), findsOneWidget);
     expect(find.textContaining('sem telefone na ficha'), findsOneWidget);
 
+    // Informa a chave Pix uma vez; ela vai na mensagem.
+    expect(find.textContaining('Chave Pix não informada'), findsOneWidget);
+    await tocarEsperando(
+      tester,
+      find.byKey(const ValueKey('lembrar.mudarPix')),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('pix.chave')),
+      'pix@exemplo.com',
+    );
+    await tocarEsperando(tester, find.byKey(const ValueKey('pix.salvar')));
+    await esperar(tester);
+    expect(find.text('Chave Pix na mensagem: pix@exemplo.com'), findsOneWidget);
+
     final proximo = find.byKey(const ValueKey('lembrar.proximo'));
     await tocarEsperando(tester, proximo);
     await esperar(tester);
@@ -70,7 +84,11 @@ void main() {
     expect(abertas.single.toString(), isNot(contains('+')));
     expect(
       abertas.single.queryParameters['text'],
-      allOf(contains('Olá, Ana!'), contains('R\$ 280,00')),
+      allOf(
+        contains('Olá, Ana!'),
+        contains('R\$ 280,00'),
+        contains('pix@exemplo.com'),
+      ),
     );
     expect(find.text('Lembrar o próximo (2 de 2)'), findsOneWidget);
     expect(find.textContaining('lembrado em'), findsOneWidget);
