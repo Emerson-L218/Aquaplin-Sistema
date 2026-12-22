@@ -615,6 +615,46 @@ const topicosAjuda = <TopicoAjuda>[
     ],
   ),
   TopicoAjuda(
+    id: 'conciliacao',
+    grupo: _gFinanceiro,
+    titulo: 'Conciliação de faturas',
+    icone: Icons.compare_arrows,
+    ondeFica: 'Financeiro › Conciliação de faturas',
+    paraQueServe:
+        'Mostra a fatura de cada cliente ao lado do que entrou no banco, para '
+        'saber quem pagou, quem pagou diferente e quem falta. Compara sempre '
+        'com o **valor final da fatura**, não com a mensalidade do cadastro.',
+    paginas: [Paginas.financeiroConciliacao],
+    quemPode: 'Administrador.',
+    passos: [
+      'Escolha o mês e clique em **Importar extrato** (arquivo OFX ou CSV do '
+          'banco).',
+      'Clique em **Confirmar sugestões seguras**: são as que têm o valor '
+          'final da fatura e o nome ou CPF/CNPJ de quem pagou.',
+      'Em **Sugestão: confira**, veja se é a pessoa certa e clique em '
+          '**Confirmar**, ou em **Outra fatura**.',
+      'Em **Valor divergente**, clique em **Resolver**: dá para receber só '
+          'uma parte, dividir entre várias faturas ou dizer o que fazer com '
+          'a sobra.',
+      'Em **Recebimento não identificado**, clique em **Escolher fatura**. '
+          'Se não for fatura, lance como receita ou marque **Sem efeito**.',
+      'Errou? Clique em **Desfazer** e escreva o motivo: a fatura volta a '
+          'ficar em aberto.',
+    ],
+    dicas: [
+      'Se outra pessoa paga pelo cliente (a esposa, por exemplo), confirme '
+          'uma vez: o programa reconhece nas próximas.',
+      'A sobra pode virar **crédito**: ela é abatida sozinha na próxima '
+          'fatura gerada.',
+      'Pagou atrasado? A fatura continua no mês dela e o dinheiro entra no '
+          'caixa no dia em que caiu no banco.',
+      'Importar o mesmo período de novo não repete nada. Se houver dúvida, '
+          'aparece **Possível duplicidade** para você decidir.',
+      'As saídas (despesas e cartões) continuam em **Extratos e '
+          'conciliação**.',
+    ],
+  ),
+  TopicoAjuda(
     id: 'fornecedores',
     grupo: _gFinanceiro,
     titulo: 'Fornecedores',

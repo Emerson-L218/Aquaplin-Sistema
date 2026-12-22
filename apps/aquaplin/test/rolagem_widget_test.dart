@@ -31,6 +31,7 @@ const _paginas = [
   Paginas.financeiroMensalidades,
   Paginas.financeiroCartoes,
   Paginas.financeiroExtratos,
+  Paginas.financeiroConciliacao,
   Paginas.fornecedores,
   Paginas.financeiroCadastros,
   Paginas.agenda,

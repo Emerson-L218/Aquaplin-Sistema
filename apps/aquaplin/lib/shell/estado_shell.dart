@@ -23,6 +23,7 @@ abstract final class Paginas {
   static const financeiroMensalidades = 'financeiro.mensalidades';
   static const financeiroCartoes = 'financeiro.cartoes';
   static const financeiroExtratos = 'financeiro.extratos';
+  static const financeiroConciliacao = 'financeiro.conciliacao';
   static const fornecedores = 'financeiro.fornecedores';
   static const financeiroCadastros = 'financeiro.cadastros';
   static const agenda = 'agenda.calendario';

@@ -11,7 +11,7 @@ import '../tema.dart';
 /// cobrir botões ou textos.
 const larguraBarraRolagem = 14.0;
 
-bool _comMouse(BuildContext context) => switch (Theme.of(context).platform) {
+bool comMouse(BuildContext context) => switch (Theme.of(context).platform) {
   TargetPlatform.windows ||
   TargetPlatform.linux ||
   TargetPlatform.macOS => true,
@@ -46,8 +46,8 @@ class ComportamentoRolagem extends MaterialScrollBehavior {
     return Scrollbar(
       controller: details.controller,
       thumbVisibility: true,
-      trackVisibility: _comMouse(context) && !emTexto,
-      child: reservarEspaco && _comMouse(context) && !emTexto
+      trackVisibility: comMouse(context) && !emTexto,
+      child: reservarEspaco && comMouse(context) && !emTexto
           ? Padding(
               padding: const EdgeInsets.only(right: larguraBarraRolagem),
               child: child,
@@ -81,7 +81,7 @@ class _RolagemHorizontalState extends State<RolagemHorizontal> {
   Widget build(BuildContext context) => Scrollbar(
     controller: _controle,
     thumbVisibility: true,
-    trackVisibility: _comMouse(context),
+    trackVisibility: comMouse(context),
     child: SingleChildScrollView(
       controller: _controle,
       scrollDirection: Axis.horizontal,
@@ -211,18 +211,18 @@ class _TabelaRolavelState extends State<TabelaRolavel> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _vertical.hasClients) _aoRolar();
     });
-    final folga = _comMouse(context) ? larguraBarraRolagem : 0.0;
+    final folga = comMouse(context) ? larguraBarraRolagem : 0.0;
     final colunas = _colunas;
     return LayoutBuilder(
       builder: (context, limites) => Scrollbar(
         controller: _horizontal,
         thumbVisibility: true,
-        trackVisibility: _comMouse(context),
+        trackVisibility: comMouse(context),
         notificationPredicate: (n) => n.metrics.axis == Axis.horizontal,
         child: Scrollbar(
           controller: _vertical,
           thumbVisibility: true,
-          trackVisibility: _comMouse(context),
+          trackVisibility: comMouse(context),
           notificationPredicate: (n) => n.metrics.axis == Axis.vertical,
           child: Padding(
             padding: EdgeInsets.only(right: folga, bottom: folga),

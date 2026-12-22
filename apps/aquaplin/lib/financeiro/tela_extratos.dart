@@ -10,6 +10,7 @@ import '../tema.dart';
 import '../ui/formatos.dart';
 import '../ui/painel.dart';
 import 'comum_financeiro.dart';
+import 'dialogo_conciliar_faturas.dart';
 
 /// Abre a janela "Abrir arquivo" para escolher o extrato (OFX ou CSV). Os
 /// testes substituem por um arquivo fixo.
@@ -43,6 +44,54 @@ final escolherExtratoProvider =
   SituacaoTransacao.naoIdentificada => ('Não identificada', CoresAquaplin.erro),
   SituacaoTransacao.semEfeito => ('Sem efeito', CoresAquaplin.textoSecundario),
 };
+
+/// Escolhe o arquivo, mostra a prévia e importa. Devolve o primeiro dia do
+/// extrato, ou `null` se nada foi importado.
+Future<DateTime?> importarExtratoComPrevia(
+  BuildContext context,
+  WidgetRef ref,
+  ContaFinanceiraRow conta,
+) async {
+  final fin = ref.read(servicoFinanceiroProvider);
+  final u = ref.read(sessaoProvider)!.usuarioId;
+  final alterou = ref.read(versaoFinanceiroProvider.notifier).alterou;
+  final arquivo = await ref.read(escolherExtratoProvider)();
+  if (arquivo == null || !context.mounted) return null;
+  try {
+    final previa = await fin.previaExtrato(
+      u,
+      conta.id,
+      arquivo.nome,
+      arquivo.bytes,
+    );
+    if (!context.mounted) return null;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) =>
+          _DialogoPrevia(nome: arquivo.nome, conta: conta.nome, previa: previa),
+    );
+    if (ok != true) return null;
+    final r = await fin.importarExtrato(
+      u,
+      conta.id,
+      arquivo.nome,
+      arquivo.bytes,
+    );
+    alterou();
+    if (context.mounted) {
+      mostrarAviso(
+        context,
+        '${r.novas} movimentação(ões) importada(s)'
+        '${r.repetidas > 0 ? ', ${r.repetidas} já existia(m)' : ''}. '
+        '${r.comSugestao} com sugestão para conferir.',
+      );
+    }
+    return previa.lido.inicio;
+  } on Object catch (e) {
+    if (context.mounted) mostrarErro(context, e);
+    return null;
+  }
+}
 
 /// Financeiro › Extratos e conciliação: importa o extrato do banco,
 /// mostra entradas e saídas em colunas e liga cada movimentação ao
@@ -115,48 +164,12 @@ class _TelaExtratosState extends ConsumerState<TelaExtratos> {
   void _alterou() => ref.read(versaoFinanceiroProvider.notifier).alterou();
 
   Future<void> _importar() async {
-    final conta = _conta;
+    final conta = _contas.where((c) => c.id == _conta).firstOrNull;
     if (conta == null) return;
-    final arquivo = await ref.read(escolherExtratoProvider)();
-    if (arquivo == null || !mounted) return;
-    final PreviaExtrato previa;
-    try {
-      previa = await _fin.previaExtrato(_u, conta, arquivo.nome, arquivo.bytes);
-    } on Object catch (e) {
-      if (mounted) mostrarErro(context, e);
-      return;
-    }
-    if (!mounted) return;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (_) => _DialogoPrevia(
-        nome: arquivo.nome,
-        conta: _contas.firstWhere((c) => c.id == conta).nome,
-        previa: previa,
-      ),
-    );
-    if (ok != true || !mounted) return;
-    try {
-      final r = await _fin.importarExtrato(
-        _u,
-        conta,
-        arquivo.nome,
-        arquivo.bytes,
-      );
-      final inicio = previa.lido.inicio;
-      if (inicio != null) setState(() => _mes = inicioDoMes(inicio));
-      _alterou();
-      if (mounted) {
-        mostrarAviso(
-          context,
-          '${r.novas} movimentação(ões) importada(s)'
-          '${r.repetidas > 0 ? ', ${r.repetidas} já existia(m)' : ''}. '
-          '${r.comSugestao} com sugestão para conferir.',
-        );
-      }
-    } on Object catch (e) {
-      if (mounted) mostrarErro(context, e);
-    }
+    final inicio = await importarExtratoComPrevia(context, ref, conta);
+    if (inicio == null || !mounted) return;
+    setState(() => _mes = inicioDoMes(inicio));
+    await _carregar();
   }
 
   Future<void> _confirmarSeguras() async {
@@ -735,6 +748,16 @@ class _DialogoConciliarState extends ConsumerState<DialogoConciliar> {
     if (ok == true && mounted) Navigator.pop(context, true);
   }
 
+  Future<void> _escolherFatura() async {
+    final aviso = await showDialog<String>(
+      context: context,
+      builder: (_) => DialogoConciliarFaturas(transacao: _t),
+    );
+    if (aviso == null || !mounted) return;
+    mostrarAviso(context, aviso);
+    Navigator.pop(context, true);
+  }
+
   Future<void> _semEfeito() async {
     final motivo = await pedirMotivo(
       context,
@@ -756,9 +779,7 @@ class _DialogoConciliarState extends ConsumerState<DialogoConciliar> {
       context,
       titulo: 'Desfazer a conciliação',
       rotulo: 'Motivo *',
-      explicacao:
-          'O pagamento registrado continua no lançamento. Se ele estava '
-          'errado, estorne-o em Lançamentos.',
+      explicacao: explicacaoDesfazerConciliacao,
       confirmar: 'Desfazer',
     );
     if (motivo == null) return;
@@ -874,6 +895,12 @@ class _DialogoConciliarState extends ConsumerState<DialogoConciliar> {
             onPressed: _ocupado ? null : _semEfeito,
             child: const Text('Sem efeito'),
           ),
+          if (entrada)
+            TextButton(
+              key: const ValueKey('conciliar.fatura'),
+              onPressed: _ocupado ? null : _escolherFatura,
+              child: const Text('Escolher fatura'),
+            ),
           OutlinedButton(
             key: const ValueKey('conciliar.lancar'),
             onPressed: _ocupado ? null : _lancar,
@@ -936,7 +963,7 @@ class _DialogoLancarDoExtratoState
     super.dispose();
   }
 
-  Future<void> _salvar() async {
+  Future<void> _salvar({bool mesmoComFatura = false}) async {
     if (_categoria == null) {
       setState(() => _erro = 'Escolha a categoria.');
       return;
@@ -966,6 +993,7 @@ class _DialogoLancarDoExtratoState
                   ? null
                   : _finalidade.text.trim(),
             ),
+            mesmoComFatura: mesmoComFatura,
           );
       if (!mounted) return;
       mostrarAviso(
@@ -975,6 +1003,27 @@ class _DialogoLancarDoExtratoState
             : 'Despesa lançada e conciliada.',
       );
       Navigator.pop(context, true);
+    } on FaturaEmAberto catch (e) {
+      if (!mounted) return;
+      setState(() => _salvando = false);
+      final mesmo = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Há fatura em aberto com este valor'),
+          content: Text(e.mensagem),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Lançar outra receita mesmo assim'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Voltar'),
+            ),
+          ],
+        ),
+      );
+      if (mesmo == true && mounted) await _salvar(mesmoComFatura: true);
     } on Object catch (e) {
       if (mounted) {
         setState(() {

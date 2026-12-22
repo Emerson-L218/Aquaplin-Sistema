@@ -27,6 +27,7 @@ part 'servico_os_financeiro.dart';
 part 'servico_painel_financeiro.dart';
 part 'servico_extratos.dart';
 part 'servico_faturas.dart';
+part 'servico_conciliacao_faturas.dart';
 part 'servico_lembretes.dart';
 part 'servico_estoque_empresa.dart';
 part 'servico_relatorios_financeiros.dart';
@@ -1270,6 +1271,13 @@ class ServicoFinanceiro {
         throw ErroRegra(
           'Este pagamento veio da fatura do cartão: estorne o pagamento da '
           'fatura.',
+        );
+      }
+      if (await _conciliada(b.id)) {
+        throw ErroRegra(
+          'Este pagamento está conciliado com o extrato do banco. Desfaça a '
+          'conciliação primeiro (Financeiro › Conciliação de faturas ou '
+          'Extratos).',
         );
       }
       if (b.criadoPor != executorId) {

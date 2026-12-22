@@ -114,6 +114,7 @@ class DetalheFaturaCliente {
     required this.ajustes,
     required this.recebimentos,
     required this.historico,
+    this.conciliados = const {},
     this.endereco,
   });
 
@@ -126,6 +127,9 @@ class DetalheFaturaCliente {
 
   /// Recebimentos, inclusive os estornados.
   final List<BaixaRow> recebimentos;
+
+  /// Recebimentos conciliados com o extrato (id da baixa → movimentação).
+  final Map<String, ExtratoTransacaoRow> conciliados;
   final List<ItemHistoricoFinanceiro> historico;
   final EnderecoRow? endereco;
 
@@ -228,6 +232,7 @@ extension FaturasClientes on ServicoFinanceiro {
               ),
             );
         await _criado(_tabFatura, id, executorId);
+        await _abaterCreditos(executorId, id);
         ids.add(id);
       }
       return ids;
@@ -310,33 +315,44 @@ extension FaturasClientes on ServicoFinanceiro {
     }
     if (valor <= 0) throw ErroRegra('Informe um valor maior que zero.');
     await _db.transaction(() async {
-      final f = await _faturaCliente(id);
-      final diferenca = tipo.diferenca(valor, f.valorFinal);
-      if (diferenca == 0) throw ErroRegra('O valor final já é esse.');
-      final novo = f.valorFinal + diferenca;
-      final ajusteId = novoId();
-      final agora = _agora();
-      await _mudarValorFinal(executorId, f, novo);
-      await _db
-          .into(_db.faturaAjustes)
-          .insert(
-            FaturaAjustesCompanion.insert(
-              id: ajusteId,
-              criadoEm: agora,
-              atualizadoEm: agora,
-              criadoPor: Value(executorId),
-              atualizadoPor: Value(executorId),
-              dispositivoOrigem: Value(dispositivoId),
-              faturaId: id,
-              tipo: tipo.codigo,
-              valor: diferenca,
-              justificativa: justificativa.trim(),
-              valorAnterior: f.valorFinal,
-              valorNovo: novo,
-            ),
-          );
-      await _criado('fatura_ajustes', ajusteId, executorId);
+      await _ajustar(executorId, id, tipo, valor, justificativa.trim());
     });
+  }
+
+  Future<String> _ajustar(
+    String executorId,
+    String id,
+    TipoAjusteFatura tipo,
+    int valor,
+    String justificativa,
+  ) async {
+    final f = await _faturaCliente(id);
+    final diferenca = tipo.diferenca(valor, f.valorFinal);
+    if (diferenca == 0) throw ErroRegra('O valor final já é esse.');
+    final novo = f.valorFinal + diferenca;
+    final ajusteId = novoId();
+    final agora = _agora();
+    await _mudarValorFinal(executorId, f, novo);
+    await _db
+        .into(_db.faturaAjustes)
+        .insert(
+          FaturaAjustesCompanion.insert(
+            id: ajusteId,
+            criadoEm: agora,
+            atualizadoEm: agora,
+            criadoPor: Value(executorId),
+            atualizadoPor: Value(executorId),
+            dispositivoOrigem: Value(dispositivoId),
+            faturaId: id,
+            tipo: tipo.codigo,
+            valor: diferenca,
+            justificativa: justificativa,
+            valorAnterior: f.valorFinal,
+            valorNovo: novo,
+          ),
+        );
+    await _criado('fatura_ajustes', ajusteId, executorId);
+    return ajusteId;
   }
 
   /// Desfaz um ajuste lançado errado (continua guardado, riscado).
@@ -375,6 +391,7 @@ extension FaturasClientes on ServicoFinanceiro {
         usuarioId: executorId,
         dispositivoId: dispositivoId,
       );
+      await _liberarCreditos(executorId, {a.id});
     });
   }
 
@@ -496,17 +513,21 @@ extension FaturasClientes on ServicoFinanceiro {
           ),
       if (lancamentoId != null) ...await historico(executorId, lancamentoId),
     ]..sort((a, b) => b.registro.seq.compareTo(a.registro.seq));
+    final recebimentos = completa.parcelaId == null
+        ? const <BaixaRow>[]
+        : await (_db.select(_db.baixas)
+                ..where((b) => b.parcelaId.equals(completa.parcelaId!))
+                ..orderBy([(b) => OrderingTerm.asc(b.data)]))
+              .get();
     return DetalheFaturaCliente(
       completa: completa,
+      conciliados: await _transacoesDasBaixas([
+        for (final b in recebimentos) b.id,
+      ]),
       ajustes: [
         for (final a in ajustes) AjusteFatura(a, usuarios[a.criadoPor]),
       ],
-      recebimentos: completa.parcelaId == null
-          ? const []
-          : await (_db.select(_db.baixas)
-                  ..where((b) => b.parcelaId.equals(completa.parcelaId!))
-                  ..orderBy([(b) => OrderingTerm.asc(b.data)]))
-                .get(),
+      recebimentos: recebimentos,
       historico: itens,
       endereco:
           await (_db.select(_db.enderecos)
@@ -682,17 +703,23 @@ extension FaturasClientes on ServicoFinanceiro {
     String executorId,
     FaturaRow f,
     String motivo,
-  ) => _gravarFatura(
-    executorId,
-    f,
-    FaturasCompanion(
-      situacao: Value(SituacaoFaturaCliente.cancelada.codigo),
-      canceladaEm: Value(_agora()),
-      motivoCancelamento: Value(motivo.trim()),
-      // Libera o mês para uma fatura nova.
-      chave: const Value(null),
-    ),
-  );
+  ) async {
+    final ajustes = await (_db.select(
+      _db.faturaAjustes,
+    )..where((a) => a.faturaId.equals(f.id))).get();
+    await _liberarCreditos(executorId, {for (final a in ajustes) a.id});
+    await _gravarFatura(
+      executorId,
+      f,
+      FaturasCompanion(
+        situacao: Value(SituacaoFaturaCliente.cancelada.codigo),
+        canceladaEm: Value(_agora()),
+        motivoCancelamento: Value(motivo.trim()),
+        // Libera o mês para uma fatura nova.
+        chave: const Value(null),
+      ),
+    );
+  }
 
   /// Uma mensalidade cancelada deste mês ainda guarda a chave que impede
   /// repetir: passa a chave para o nome dela, para emitir a nova.

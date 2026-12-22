@@ -28,6 +28,7 @@ automáticos** (ver `03-RELATORIO-DE-TESTES.md`).
 | Financeiro › Ordens de Serviço | Cada serviço tem **número de OS** (OS 00001, dado pelo computador; os antigos foram numerados pela data). No lançamento, campo **Ordem de Serviço** (procura por número ou cliente; o cliente vem junto) e **Dividir entre OS** (várias OS, soma igual ao total, botão *Dividir em partes iguais*). No detalhe do serviço, **Financeiro desta OS**: receitas, custos diretos, resultado estimado, já recebido, cada lançamento clicável; indiretos, investimentos e despesas aguardando aprovação aparecem à parte e não entram no resultado. Despesa do técnico paga no crédito: **Passar para o cartão** (vai para as faturas) |
 | Financeiro › Extratos e conciliação | **Só administrador.** Importa o extrato do banco em **OFX** ou **CSV** (Itaú, Bradesco, Nubank etc.: o programa reconhece as colunas Data, Descrição/Histórico, Documento, Valor ou Crédito/Débito e Saldo; vírgula ou ponto decimal; arquivo em UTF-8 ou Windows), com **prévia** (período, totais, novas e repetidas; aviso se o arquivo é de outra conta). Importar o mesmo arquivo, ou outro que repete o período, **não duplica**. Tabela com **Entradas e Saídas em colunas separadas**, saldo após cada movimentação e situação; resumo com saldo inicial, entradas, saídas, saldo final, quantidade, conciliadas, pendentes e não identificadas; filtros por conta, mês, situação, tipo e texto. **Sugestões de conciliação** (mesmo valor, data próxima, mesma conta, palavras da descrição): pagamentos já registrados, parcelas em aberto (confirmar registra o recebimento/pagamento com a data do banco, sem criar outro lançamento) e pagamentos de fatura do cartão. **Confirmar sugestões seguras** de uma vez (só as que trazem no extrato o nome ou CPF/CNPJ do cliente ou fornecedor e não são disputadas por outra movimentação). O que não tem correspondência: **Lançar receita/despesa** (valor, data e conta vêm do extrato; categoria e classificação o administrador escolhe) ou **Sem efeito** (ex.: transferência entre contas próprias). **Desfazer** guarda o motivo; nada é apagado. **Saldo do banco × sistema** na data do último extrato. No detalhe do lançamento: *Conciliação com o extrato do banco* |
 | Financeiro › Faturas de clientes | Fatura mensal de cada cliente: gerar (uma por cliente e mês, com prévia), conferir em rascunho, **ajustar o valor** com justificativa, emitir uma ou todas, receber (inteira ou em parte), PDF, cancelar e histórico. Resumo do mês, filtros por mês, situação e cliente. Veja *Faturas de clientes (v0.32.0)* |
+| Financeiro › Conciliação de faturas | **Só administrador.** Três colunas: fatura (original, ajustes, **valor final**, vencimento, situação), extrato do banco e resultado. Sugere, confirma em lote só o que é seguro, trata parciais, atrasados, sobras e um pagamento para várias faturas; desfazer reabre a fatura. Veja *Conciliação de faturas (v0.33.0)* |
 | Financeiro › Fornecedores | Cadastro (código FOR-000001, CPF/CNPJ único), arquivar/reativar e a lista de compras e pagamentos de cada fornecedor |
 | Financeiro › Contas, categorias e formas | Caixa e contas bancárias (saldo inicial), categorias e subcategorias de receita e despesa (as do pedido já vêm cadastradas), formas de pagamento e a regra das compras parceladas na competência |
 | Relatórios › Consumo de produtos | **Só administrador**: comparativo (mês, 3, 6 e 12 meses contra o período anterior), ranking de produtos, meses de maior e menor consumo, média mensal, evolução em gráfico, reposição necessária e maior variação, por cliente ou geral |
@@ -212,6 +213,37 @@ quando há um recebimento.
 - **Atualização do banco (esquema 22)**: tabelas `faturas` e
   `fatura_ajustes`. As mensalidades já geradas ganham a sua fatura, sem mudar
   nenhum lançamento nem recebimento. O backup automático é feito antes.
+
+## Conciliação de faturas (v0.33.0)
+
+**Financeiro › Conciliação de faturas**. Compara o que entrou no banco com o
+**valor final da fatura** (já ajustado), nunca com a mensalidade do cadastro.
+
+- **Resultado**: Conciliado, Pagamento parcial, Sugestão: confira, Valor
+  divergente, Pendente, Recebimento não identificado e Possível duplicidade.
+- **Como reconhece quem pagou**: CPF/CNPJ no extrato, nome do cliente (duas
+  palavras) ou **pagador conhecido** (aprendido quando o administrador
+  confirma; esquecido se a conciliação for desfeita).
+- **Confirmar sugestões seguras**: só valor final igual, pagador reconhecido e
+  nenhuma outra possibilidade. Duas faturas de mesmo valor, dois recebimentos
+  iguais ou só o valor igual esperam a conferência.
+- **Resolver / Escolher fatura**: receber só uma parte, dividir entre várias
+  faturas e escolher o destino da **sobra**: crédito (vira abatimento na
+  próxima fatura gerada) ou outra receita. O dinheiro entra no caixa uma vez.
+- **Recebimento já lançado à mão**: só é ligado ao extrato, sem criar outro.
+- **Atrasado**: a fatura fica no mês dela; o dinheiro entra na data do banco.
+- **Desfazer** (com motivo): estorna o recebimento criado pela conciliação,
+  reabre a fatura, desfaz o crédito e guarda o histórico. Um recebimento
+  conciliado não pode ser estornado por fora: desfaça a conciliação antes.
+- **Extrato sem repetição**: OFX e CSV do mesmo período são reconhecidos por
+  dia, valor e nome; em caso de dúvida a linha entra como *possível
+  duplicidade*. Código do banco repetido não faz perder movimentação.
+- **Lançar receita** pelo extrato avisa se o cliente tem fatura em aberto com
+  aquele valor.
+- **Resumo e filtros**: mês, ano inteiro, cliente ou pagador, situação e conta.
+- **Banco (esquema 23)**: tabelas `pagadores_conhecidos` e
+  `creditos_clientes`; colunas `conciliacoes.baixa_criada` e
+  `extrato_transacoes.duplicidade_de`. Só acrescenta; backup automático antes.
 
 ## Preparado para os módulos futuros
 
