@@ -19,6 +19,7 @@ import '../dados/sincronizacao.dart';
 import '../estoque/tela_pendencias.dart';
 import '../financeiro/tela_cadastros_financeiros.dart';
 import '../financeiro/tela_cartoes.dart';
+import '../financeiro/tela_conciliacao.dart';
 import '../financeiro/tela_extratos.dart';
 import '../estoque/tela_estoque_empresa.dart';
 import '../orcamentos/pagina_orcamentos.dart';
@@ -114,6 +115,7 @@ class JanelaPrincipal extends ConsumerWidget {
                       Paginas.fornecedores => const TelaFornecedores(),
                       Paginas.financeiroCartoes => const TelaCartoes(),
                       Paginas.financeiroExtratos => const TelaExtratos(),
+                      Paginas.financeiroConciliacao => const TelaConciliacao(),
                       Paginas.estoqueEmpresa => const TelaEstoqueEmpresa(),
                       Paginas.agenda => const TelaAgenda(),
                       Paginas.orcamentos => const PaginaOrcamentos(),

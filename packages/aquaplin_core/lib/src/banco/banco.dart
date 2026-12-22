@@ -80,6 +80,8 @@ part 'banco.g.dart';
     LancamentoRateios,
     Faturas,
     FaturaAjustes,
+    PagadoresConhecidos,
+    CreditosClientes,
     ExtratosImportados,
     ExtratoTransacoes,
     Conciliacoes,
@@ -426,6 +428,34 @@ class AquaplinDb extends _$AquaplinDb {
         await _criarIndice(idxFaturaAjustesFatura);
         await _faturasDasMensalidades();
       }
+      if (from < 23) {
+        // Conciliação de faturas. Só acrescenta.
+        if (!await _temColuna('extrato_transacoes', 'duplicidade_de')) {
+          await customStatement(
+            'ALTER TABLE extrato_transacoes ADD COLUMN duplicidade_de TEXT',
+          );
+        }
+        if (!await _temColuna('conciliacoes', 'baixa_criada')) {
+          await customStatement(
+            'ALTER TABLE conciliacoes ADD COLUMN baixa_criada INTEGER '
+            'NOT NULL DEFAULT 0 CHECK (baixa_criada IN (0, 1))',
+          );
+        }
+        // Recebimentos que as versões anteriores criaram ao conciliar.
+        await customStatement(
+          'UPDATE conciliacoes SET baixa_criada = 1 WHERE baixa_id IN ('
+          "SELECT b.id FROM baixas b WHERE b.observacoes LIKE "
+          "'Conciliado com o extrato: %' UNION "
+          'SELECT b.id FROM baixas b '
+          'JOIN lancamento_parcelas p ON p.id = b.parcela_id '
+          'JOIN lancamentos l ON l.id = p.lancamento_id '
+          "WHERE l.origem = 'EXTRATO')",
+        );
+        await m.createTable(pagadoresConhecidos);
+        await m.createTable(creditosClientes);
+        await _criarIndice(idxPagadoresChave);
+        await _criarIndice(idxCreditosCliente);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -660,7 +690,7 @@ class AquaplinDb extends _$AquaplinDb {
 }
 
 /// Versão atual da estrutura do banco (gravada em `PRAGMA user_version`).
-const versaoEsquemaAtual = 22;
+const versaoEsquemaAtual = 23;
 
 /// Chaves conhecidas da tabela de configurações.
 abstract final class ChavesConfig {

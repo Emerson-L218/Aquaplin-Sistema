@@ -210,8 +210,7 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
           _db.extratosImportados,
         )..where((e) => e.hashArquivo.equals(hash))).getSingleOrNull() !=
         null;
-    final chaves = _chaves(contaId, lido.linhas);
-    final existentes = await _chavesExistentes(chaves);
+    final novas = await _separarNovas(contaId, lido.linhas);
     String? aviso;
     final noArquivo = lido.contaNoArquivo?.replaceAll(RegExp(r'\D'), '');
     final noCadastro = conta.numero?.replaceAll(RegExp(r'\D'), '');
@@ -228,8 +227,8 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
     }
     return PreviaExtrato(
       lido: lido,
-      novas: chaves.length - existentes.length,
-      repetidas: existentes.length,
+      novas: novas.length,
+      repetidas: lido.linhas.length - novas.length,
       arquivoJaImportado: jaImportado,
       avisoConta: aviso,
     );
@@ -257,8 +256,8 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
           '${_dataBr(repetido.criadoEm)}. Nada foi repetido.',
         );
       }
-      final chaves = _chaves(contaId, lido.linhas);
-      final existentes = await _chavesExistentes(chaves);
+      final aGravar = await _separarNovas(contaId, lido.linhas);
+      final repetidas = lido.linhas.length - aGravar.length;
       final agora = _agora();
       final extratoId = novoId();
       await _db
@@ -279,15 +278,14 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
               fim: Value(lido.fim),
               saldoFinal: Value(lido.saldoFinal),
               saldoFinalEm: Value(lido.saldoFinalEm),
-              quantidade: Value(chaves.length - existentes.length),
-              repetidas: Value(existentes.length),
+              quantidade: Value(aGravar.length),
+              repetidas: Value(repetidas),
             ),
           );
       await _criado(_tabExtrato, extratoId, executorId);
       final novas = <String>[];
-      for (var i = 0; i < lido.linhas.length; i++) {
-        if (existentes.contains(chaves[i])) continue;
-        final l = lido.linhas[i];
+      for (final (:linha, :chave, :duplicidadeDe) in aGravar) {
+        final l = linha;
         final id = novoId();
         await _db
             .into(_db.extratoTransacoes)
@@ -307,8 +305,9 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
                 tipo: l.entrada ? 'ENTRADA' : 'SAIDA',
                 valor: l.valor.abs(),
                 saldo: Value(l.saldo),
-                chave: chaves[i],
+                chave: chave,
                 situacao: SituacaoTransacao.naoIdentificada.codigo,
+                duplicidadeDe: Value(duplicidadeDe),
               ),
             );
         novas.add(id);
@@ -323,7 +322,7 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
       return ResultadoImportacaoExtrato(
         extratoId: extratoId,
         novas: novas.length,
-        repetidas: existentes.length,
+        repetidas: repetidas,
         comSugestao: comSugestao,
       );
     });
@@ -367,7 +366,7 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
             .get();
     final saldos = await _saldosCorridos(contaId, todas);
     final ativas = await _conciliacoesAtivas([for (final t in todas) t.id]);
-    final ligacoes = await _descricoesLigadas(ativas.values);
+    final ligacoes = await _descricoesLigadas(ativas.values.expand((c) => c));
 
     int? saldoAntes;
     var entradas = 0, saidas = 0, qtd = 0;
@@ -390,7 +389,8 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
       }
       saldoFim = saldos[i];
       final sit = SituacaoTransacao.doCodigo(t.situacao);
-      final c = ativas[t.id];
+      final cs = ativas[t.id] ?? const <ConciliacaoRow>[];
+      final diferenca = cs.fold(0, (s, c) => s + c.diferenca);
       qtd++;
       if (t.tipo == 'ENTRADA') {
         entradas += t.valor;
@@ -400,7 +400,7 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
       switch (sit) {
         case SituacaoTransacao.conciliada:
           conc++;
-          if (c != null && c.diferenca != 0) div++;
+          if (diferenca != 0) div++;
         case SituacaoTransacao.pendente:
           pend++;
         case SituacaoTransacao.naoIdentificada:
@@ -410,10 +410,13 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
       }
       if (situacao != null && sit != situacao) continue;
       if (soEntradas != null && (t.tipo == 'ENTRADA') != soEntradas) continue;
-      final ligado = c == null ? null : ligacoes[c.id];
+      final ligados = [for (final c in cs) ?ligacoes[c.id]];
+      final ligado = ligados.isEmpty
+          ? null
+          : ligados.map((x) => x.$1).join(' + ');
       if (busca.isNotEmpty &&
           !_semAcentoMin(
-            '${t.descricao} ${t.identificacao ?? ''} ${ligado?.$1 ?? ''}',
+            '${t.descricao} ${t.identificacao ?? ''} ${ligado ?? ''}',
           ).contains(busca)) {
         continue;
       }
@@ -422,9 +425,9 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
           transacao: t,
           situacao: sit,
           saldo: saldos[i],
-          ligadoA: ligado?.$1,
-          lancamentoId: ligado?.$2,
-          diferenca: c?.diferenca ?? 0,
+          ligadoA: ligado,
+          lancamentoId: ligados.length == 1 ? ligados.single.$2 : null,
+          diferenca: diferenca,
         ),
       );
     }
@@ -519,11 +522,15 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
   /// Movimentação sem correspondência: lança a receita/despesa já paga
   /// (com a data, o valor e a conta do extrato) e concilia. A
   /// classificação vem do administrador: o sistema não inventa finalidade.
+  /// Se o cliente tem fatura em aberto com esse valor, avisa
+  /// ([FaturaEmAberto]) em vez de criar outra receita, a não ser com
+  /// [mesmoComFatura].
   Future<String> lancarDaTransacao(
     String executorId,
     String transacaoId,
-    DadosLancamento d,
-  ) async {
+    DadosLancamento d, {
+    bool mesmoComFatura = false,
+  }) async {
     await _permissoes.exigir(executorId, P.financeiroConciliar);
     await _permissoes.exigir(executorId, P.financeiroLancar);
     return _db.transaction(() async {
@@ -538,6 +545,11 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
               ? 'Entrada no banco só pode virar receita.'
               : 'Saída do banco só pode virar despesa.',
         );
+      }
+      if (entrada && !mesmoComFatura && d.clienteId != null) {
+        for (final f in await _faturasEmAberto(clienteId: d.clienteId)) {
+          if (f.saldo == t.valor) throw FaturaEmAberto(f);
+        }
       }
       final ids = await _registrar(
         executorId,
@@ -568,7 +580,13 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
       final baixa = await (_db.select(
         _db.baixas,
       )..where((b) => b.parcelaId.equals(parcela.id))).getSingle();
-      await _ligar(executorId, t, baixaId: baixa.id, diferenca: 0);
+      await _ligar(
+        executorId,
+        t,
+        baixaId: baixa.id,
+        baixaCriada: true,
+        diferenca: 0,
+      );
       return ids.first;
     });
   }
@@ -593,7 +611,8 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
   }
 
   /// Desfaz a conciliação (fica guardada como desfeita, com o motivo). O
-  /// pagamento registrado continua: estorne-o no lançamento se for o caso.
+  /// recebimento que nasceu dela é estornado e a fatura reabre; o que já
+  /// estava lançado à mão continua valendo. A linha do banco permanece.
   Future<void> desfazerConciliacao(
     String executorId,
     String transacaoId,
@@ -633,7 +652,11 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
           usuarioId: executorId,
           dispositivoId: dispositivoId,
         );
+        if (c.baixaCriada && c.baixaId != null) {
+          await _desfazerBaixaDaConciliacao(executorId, c.baixaId!, motivo);
+        }
       }
+      await _esquecerDaTransacao(executorId, t.id, motivo);
       final volta = (await _candidatos(t.id)).isEmpty
           ? SituacaoTransacao.naoIdentificada
           : SituacaoTransacao.pendente;
@@ -762,7 +785,12 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
     return [
       for (final l in linhas)
         if (l.codigoBanco case final c? when c.trim().isNotEmpty)
-          '$contaId|B|${c.trim()}'
+          () {
+            // Código repetido no mesmo arquivo: a 2ª ganha um número.
+            final base = '$contaId|B|${c.trim()}';
+            final n = vistos[base] = (vistos[base] ?? 0) + 1;
+            return n == 1 ? base : '$base|$n';
+          }()
         else
           () {
             final base =
@@ -774,22 +802,110 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
     ];
   }
 
-  Future<Set<String>> _chavesExistentes(List<String> chaves) async {
-    if (chaves.isEmpty) return {};
-    final r = <String>{};
+  Future<Map<String, ExtratoTransacaoRow>> _porChave(
+    List<String> chaves,
+  ) async {
+    final r = <String, ExtratoTransacaoRow>{};
     for (var i = 0; i < chaves.length; i += 500) {
       final lote = chaves.sublist(
         i,
         i + 500 > chaves.length ? chaves.length : i + 500,
       );
-      final q = _db.selectOnly(_db.extratoTransacoes)
-        ..addColumns([_db.extratoTransacoes.chave])
-        ..where(_db.extratoTransacoes.chave.isIn(lote));
-      r.addAll([
-        for (final row in await q.get()) row.read(_db.extratoTransacoes.chave)!,
-      ]);
+      for (final t in await (_db.select(
+        _db.extratoTransacoes,
+      )..where((t) => t.chave.isIn(lote))).get()) {
+        r[t.chave] = t;
+      }
     }
     return r;
+  }
+
+  /// As linhas do arquivo que ainda não estão no sistema. OFX e CSV do mesmo
+  /// período têm chaves diferentes: mesmo dia, mesmo valor e texto parecido
+  /// é a mesma movimentação; com texto diferente entra, mas marcada como
+  /// possível repetição para o administrador decidir.
+  Future<List<({LinhaExtrato linha, String chave, String? duplicidadeDe})>>
+  _separarNovas(String contaId, List<LinhaExtrato> linhas) async {
+    if (linhas.isEmpty) return const [];
+    bool mesma(LinhaExtrato l, ExtratoTransacaoRow t) =>
+        t.valor == l.valor.abs() &&
+        (t.tipo == 'ENTRADA') == l.entrada &&
+        t.data.isAtSameMomentAs(soData(l.data));
+
+    var chaves = _chaves(contaId, linhas);
+    // Há banco que reaproveita o código em outro arquivo: com data ou valor
+    // diferente, é outra movimentação.
+    final antes = await _porChave(chaves);
+    chaves = [
+      for (final (i, c) in chaves.indexed)
+        antes[c] == null || mesma(linhas[i], antes[c]!)
+            ? c
+            : '$c|${_dataBr(linhas[i].data)}|${linhas[i].valor}',
+    ];
+    final existentes = await _porChave(chaves);
+
+    var de = linhas.first.data, ate = de;
+    for (final l in linhas) {
+      if (l.data.isBefore(de)) de = l.data;
+      if (l.data.isAfter(ate)) ate = l.data;
+    }
+    bool comCodigo(String chave) => chave.startsWith('$contaId|B|');
+    final usadas = {for (final t in existentes.values) t.id};
+    final outras =
+        (await (_db.select(_db.extratoTransacoes)
+                  ..where(
+                    (t) =>
+                        t.contaId.equals(contaId) &
+                        t.excluidoEm.isNull() &
+                        t.data.isBiggerOrEqualValue(soData(de)) &
+                        t.data.isSmallerOrEqualValue(soData(ate)),
+                  )
+                  ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+                .get())
+            .where((t) => !usadas.contains(t.id))
+            .toList();
+
+    final pendentes = [
+      for (final (i, l) in linhas.indexed)
+        if (!existentes.containsKey(chaves[i])) (l, chaves[i]),
+    ];
+    final repetidas = <String>{};
+    final suspeitas = <String, String>{};
+    // Primeiro as parecidas, depois as que só têm dia e valor iguais.
+    for (final parecidas in [true, false]) {
+      for (final (l, chave) in pendentes) {
+        if (repetidas.contains(chave)) continue;
+        final i = outras.indexWhere(
+          (t) =>
+              mesma(l, t) &&
+              comCodigo(t.chave) != comCodigo(chave) &&
+              (!parecidas || _mesmoTexto(l, t)),
+        );
+        if (i < 0) continue;
+        final t = outras.removeAt(i);
+        if (parecidas) {
+          repetidas.add(chave);
+        } else {
+          suspeitas[chave] = t.id;
+        }
+      }
+    }
+    return [
+      for (final (l, chave) in pendentes)
+        if (!repetidas.contains(chave))
+          (linha: l, chave: chave, duplicidadeDe: suspeitas[chave]),
+    ];
+  }
+
+  /// O texto das duas linhas fala da mesma pessoa ou operação?
+  static bool _mesmoTexto(LinhaExtrato l, ExtratoTransacaoRow t) {
+    if (_semAcentoMin(l.descricao) == _semAcentoMin(t.descricao)) return true;
+    final a = _nomesDoExtrato(l.descricao);
+    final b = _nomesDoExtrato(t.descricao);
+    if (a.isEmpty || b.isEmpty) return false;
+    final comuns = a.intersection(b).length;
+    final menor = a.length < b.length ? a.length : b.length;
+    return comuns == menor || comuns >= 2;
   }
 
   Future<void> _mudarSituacao(
@@ -832,10 +948,10 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
         .write(ExtratoTransacoesCompanion(observacoes: Value(obs)));
   }
 
-  Future<Map<String, ConciliacaoRow>> _conciliacoesAtivas(
+  Future<Map<String, List<ConciliacaoRow>>> _conciliacoesAtivas(
     List<String> transacoes,
   ) async {
-    final r = <String, ConciliacaoRow>{};
+    final r = <String, List<ConciliacaoRow>>{};
     for (var i = 0; i < transacoes.length; i += 500) {
       final lote = transacoes.sublist(
         i,
@@ -846,7 +962,7 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
                 _db.conciliacoes,
               )..where((c) => c.transacaoId.isIn(lote) & c.desfeitaEm.isNull()))
               .get()) {
-        r[c.transacaoId] = c;
+        (r[c.transacaoId] ??= []).add(c);
       }
     }
     return r;
@@ -1073,16 +1189,16 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
       );
     }
 
-    // 2. Parcelas em aberto com o mesmo valor (vencimento até 15 dias).
+    // 2. Parcelas em aberto em que falta este valor (vencimento até 15
+    // dias; com o nome ou CPF/CNPJ no extrato, atrasadas até um ano).
     final parcelas =
         await (_db.select(_db.lancamentoParcelas)..where(
               (p) =>
                   p.excluidoEm.isNull() &
                   p.faturaId.isNull() &
-                  p.valor.equals(t.valor) &
-                  p.valorPago.equals(0) &
+                  (p.valor - p.valorPago).equals(t.valor) &
                   p.vencimento.isBiggerOrEqualValue(
-                    t.data.subtract(const Duration(days: 15)),
+                    t.data.subtract(const Duration(days: 365)),
                   ) &
                   p.vencimento.isSmallerThanValue(
                     t.data.add(const Duration(days: 16)),
@@ -1096,6 +1212,10 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
           l.aprovacao == AprovacaoLancamento.recusado.codigo) {
         continue;
       }
+      final identificado = await identifica(l);
+      if (!identificado && t.data.difference(p.vencimento).inDays > 15) {
+        continue;
+      }
       final texto = [l.descricao, ?await detalheDe(l)].join(' ');
       // Em aberto e longe do vencimento: menos certo.
       r.add(
@@ -1104,11 +1224,11 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
           id: p.id,
           descricao: l.descricao,
           data: p.vencimento,
-          valor: p.valor,
+          valor: t.valor,
           pontos:
               pontos(p.vencimento, texto, l.contaId) -
               (p.vencimento.difference(t.data).inDays.abs() > 3 ? 10 : 0),
-          identificado: await identifica(l),
+          identificado: identificado,
           detalhe: await detalheDe(l),
           lancamentoId: l.id,
         ),
@@ -1213,7 +1333,13 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
             observacoes: 'Conciliado com o extrato: ${t.descricao}',
           ),
         );
-        await _ligar(executorId, t, baixaId: id, diferenca: 0);
+        await _ligar(
+          executorId,
+          t,
+          baixaId: id,
+          baixaCriada: true,
+          diferenca: 0,
+        );
       case TipoCandidato.fatura:
         final pf = await (_db.select(
           _db.pagamentosFatura,
@@ -1232,6 +1358,7 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
     ExtratoTransacaoRow t, {
     String? baixaId,
     String? pagamentoFaturaId,
+    bool baixaCriada = false,
     required int diferenca,
   }) async {
     final id = novoId();
@@ -1249,6 +1376,7 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
             transacaoId: t.id,
             baixaId: Value(baixaId),
             pagamentoFaturaId: Value(pagamentoFaturaId),
+            baixaCriada: Value(baixaCriada),
             diferenca: Value(diferenca),
           ),
         );

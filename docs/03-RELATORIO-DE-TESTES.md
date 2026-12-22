@@ -417,7 +417,7 @@ o técnico não tem acesso. Na tela: lembrar todos os atrasados abre um
 cliente por vez no número certo, cliente sem telefone é avisado, e se o
 WhatsApp não abre nada é anotado.
 
-### Chave Pix no lembrete (versão 0.32.1)
+### Chave Pix no lembrete (versão 0.33.1)
 
 Testado: a mensagem leva a chave só quando informada; só o administrador
 muda (gestor consulta, técnico não vê); troca e retirada ficam na auditoria;
@@ -456,3 +456,24 @@ rascunho não entra nas contas a receber; o mês da fatura não muda com a data
 do pagamento. Atualização do banco 21 → 22: as mensalidades já geradas ganham
 fatura e nenhum lançamento, parcela ou recebimento muda. Na tela: gerar,
 ajustar, emitir uma e todas, receber, PDF e filtro por cliente.
+
+## Conciliação de faturas (versão 0.33.0)
+
+Testes novos: `packages/aquaplin_core/test/conciliacao_faturas_test.dart` (15)
+e `apps/aquaplin/test/conciliacao_widget_test.dart`.
+
+Testado: **a comparação é com o valor final da fatura, não com a mensalidade**
+(mensalidade 350, fatura ajustada para 320: o PIX de 320 é seguro; sem o
+ajuste, 320 é divergente). Conciliar e desfazer (só administrador, com motivo;
+a fatura reabre e a história fica). R$ 200,00 + R$ 120,00 quitam a fatura de
+R$ 320,00. Fatura de novembro paga em dezembro: competência em novembro, caixa
+em dezembro. Um pagamento para duas faturas. Sobra vira crédito, abate a
+próxima, volta se a fatura for cancelada e some se a conciliação for desfeita.
+Pagador conhecido. Recebimento lançado à mão só é ligado. Em dúvida nada é
+confirmado em lote. OFX e CSV do mesmo período não duplicam. Atualização do
+banco 22 → 23 sem mudar lançamentos, parcelas, recebimentos nem faturas.
+
+Corrigido: desfazer deixava a conta como paga; estornar deixava o extrato como
+conciliado; OFX e CSV repetiam linhas; pagamento com mais de 15 dias de atraso
+não era sugerido; código do banco repetido impedia a importação; lançar receita
+pelo extrato podia contar duas vezes uma fatura em aberto.

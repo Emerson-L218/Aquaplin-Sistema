@@ -1,6 +1,6 @@
 # Estrutura do banco de dados
 
-Gerado automaticamente a partir do banco real (esquema 22, versão 0.32.1) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
+Gerado automaticamente a partir do banco real (esquema 23, versão 0.33.1) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
 
 ## Regras comuns
 
@@ -9,7 +9,7 @@ Gerado automaticamente a partir do banco real (esquema 22, versão 0.32.1) com `
 - Toda alteração relevante grava a tabela `auditoria` (quem, quando, campo, valor anterior e novo).
 - Estoque é controlado por **movimentações** (entradas e saídas com lotes), nunca por alteração direta da quantidade.
 
-## Tabelas (66)
+## Tabelas (68)
 
 ### `anexos`
 
@@ -277,6 +277,7 @@ Além das colunas padrão:
 | `transacao_id` | TEXT | sim | `extrato_transacoes` |
 | `baixa_id` | TEXT | não | `baixas` |
 | `pagamento_fatura_id` | TEXT | não | `pagamentos_fatura` |
+| `baixa_criada` | INTEGER | sim |  |
 | `diferenca` | INTEGER | sim |  |
 | `desfeita_em` | INTEGER | não |  |
 | `desfeita_por` | TEXT | não |  |
@@ -308,6 +309,20 @@ Além das colunas padrão:
 | `saldo_inicial` | INTEGER | sim |  |
 | `saldo_inicial_em` | INTEGER | não |  |
 | `ativa` | INTEGER | sim |  |
+
+### `creditos_clientes`
+
+Sobra de um pagamento maior que a fatura, guardada como crédito. O dinheiro já entrou como receita; o crédito vira abatimento na próxima fatura gerada.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `cliente_id` | TEXT | sim | `clientes` |
+| `transacao_id` | TEXT | sim | `extrato_transacoes` |
+| `lancamento_id` | TEXT | sim | `lancamentos` |
+| `valor` | INTEGER | sim |  |
+| `ajuste_id` | TEXT | não | `fatura_ajustes` |
 
 ### `dispositivos`
 
@@ -387,6 +402,7 @@ Além das colunas padrão:
 | `chave` | TEXT | sim |  |
 | `situacao` | TEXT | sim |  |
 | `observacoes` | TEXT | não |  |
+| `duplicidade_de` | TEXT | não |  |
 
 ### `extratos_importados`
 
@@ -818,6 +834,18 @@ Além das colunas padrão:
 | `decidido_por` | TEXT | não |  |
 | `motivo_recusa` | TEXT | não |  |
 | `servico_id` | TEXT | não | `servicos` |
+
+### `pagadores_conhecidos`
+
+Quem costuma pagar por um cliente (ex.: o PIX vem da esposa). Aprendido quando o administrador confirma uma conciliação.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `cliente_id` | TEXT | sim | `clientes` |
+| `chave` | TEXT | sim |  |
+| `transacao_id` | TEXT | sim | `extrato_transacoes` |
 
 ### `pagamentos_fatura`
 
