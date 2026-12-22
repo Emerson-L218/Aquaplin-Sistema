@@ -273,6 +273,19 @@ quando há um recebimento.
   fatura mensal.
 - **Banco (esquema 24)**: coluna `faturas.tipo`. Só acrescenta.
 
+## Fatura para pessoa sem cadastro (v0.36.0)
+
+- Em **Nova fatura**, escreva o nome de quem não é cliente, com WhatsApp e
+  CPF/CNPJ se quiser. A pessoa **não** entra no cadastro: os dados ficam só na
+  fatura e podem ser corrigidos em *Alterar*.
+- Se o nome digitado já é de um cliente, o programa pede para escolhê-lo.
+- A conta a receber leva o nome na descrição ("Troca da areia · João").
+- PDF, WhatsApp, recebimento e conciliação iguais. Na conciliação, a sobra só
+  pode ser *Outra receita* (crédito exige cliente cadastrado).
+- **Banco (esquema 25)**: `faturas.cliente_id` passa a ser opcional e entram
+  `pessoa_nome`, `pessoa_documento` e `pessoa_whatsapp`. A tabela é recriada
+  com todas as linhas copiadas.
+
 ## Preparado para os módulos futuros
 
 Ordens de Serviço (como módulo próprio) e Equipe já estão

@@ -90,6 +90,17 @@ class _DialogoConciliarFaturasState
     );
   }
 
+  /// Marcada só fatura de quem não está no cadastro: não há "próxima
+  /// fatura" para o crédito nem cliente para reconhecer depois.
+  bool get _semCadastro =>
+      _valores.isNotEmpty &&
+      {
+        ...widget.sugeridas,
+        ...?_abertas,
+      }.any((f) => _valores.containsKey(f.fatura.id) && f.semCadastro);
+  SobraPagamento get _sobraEscolhida =>
+      _semCadastro ? SobraPagamento.outraReceita : _sobra;
+
   Future<void> _salvar() async {
     final partes = <String, int>{};
     for (final MapEntry(key: id, value: c) in _valores.entries) {
@@ -109,7 +120,7 @@ class _DialogoConciliarFaturasState
         _u,
         _t.id,
         partes,
-        sobra: _resto > 0 ? _sobra : null,
+        sobra: _resto > 0 ? _sobraEscolhida : null,
         lembrarPagador: _lembrar,
       );
       if (mounted) Navigator.pop(context, 'Conciliado.');
@@ -227,28 +238,32 @@ class _DialogoConciliarFaturasState
                   child: SegmentedButton<SobraPagamento>(
                     key: const ValueKey('escolher.sobra'),
                     showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(
-                        value: SobraPagamento.credito,
-                        label: Text('Crédito na próxima fatura'),
-                      ),
-                      ButtonSegment(
+                    segments: [
+                      if (!_semCadastro)
+                        const ButtonSegment(
+                          value: SobraPagamento.credito,
+                          label: Text('Crédito na próxima fatura'),
+                        ),
+                      const ButtonSegment(
                         value: SobraPagamento.outraReceita,
                         label: Text('Outra receita'),
                       ),
                     ],
-                    selected: {_sobra},
+                    selected: {_sobraEscolhida},
                     onSelectionChanged: (s) => setState(() => _sobra = s.first),
                   ),
                 ),
-              CheckboxListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                value: _lembrar,
-                onChanged: (v) => setState(() => _lembrar = v ?? true),
-                title: const Text('Reconhecer este pagador nas próximas vezes'),
-              ),
+              if (!_semCadastro)
+                CheckboxListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: _lembrar,
+                  onChanged: (v) => setState(() => _lembrar = v ?? true),
+                  title: const Text(
+                    'Reconhecer este pagador nas próximas vezes',
+                  ),
+                ),
             ],
             if (_erro != null)
               Text(_erro!, style: const TextStyle(color: CoresAquaplin.erro)),

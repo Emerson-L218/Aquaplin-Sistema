@@ -257,4 +257,66 @@ void main() {
     expect(find.textContaining('· avulsa'), findsNWidgets(2));
     expect(_texto(tester, 'faturas.resumo.faturado'), 'R\$ 430,00');
   });
+
+  testWidgets('nova fatura para pessoa sem cadastro, com envio', (
+    tester,
+  ) async {
+    final conversas = <Uri>[];
+    final db = await abrirApp(
+      tester,
+      overrides: [
+        enviarWhatsAppProvider.overrideWithValue((
+          nome,
+          bytes,
+          uri, {
+          subpasta = '',
+        }) async {
+          conversas.add(uri);
+          return '$subpasta/$nome';
+        }),
+      ],
+    );
+    final adm = await adminId(db);
+    await tester.runAsync(
+      () => ServicoClientes(db).criar(
+        adm,
+        const DadosCliente(nome: 'Leo Prado', tipo: TipoCliente.avulso),
+      ),
+    );
+    await abrirMenuFinanceiro(tester, 'mensalidades');
+    await esperar(tester);
+    await tocarEsperando(tester, _k('faturas.nova'));
+    await tocarEsperando(tester, _k('novaFatura.emitir'));
+    expect(find.text('Escolha o cliente ou escreva o nome.'), findsOneWidget);
+    expect(_k('pessoa.whatsapp'), findsNothing);
+
+    final nome = find.descendant(
+      of: _k('novaFatura.cliente'),
+      matching: find.byType(TextField),
+    );
+    // Quem já é cliente precisa ser escolhido na lista.
+    await tester.enterText(nome, 'leo prado');
+    await esperar(tester);
+    await tester.enterText(_k('novaFatura.descricao'), 'Troca da areia');
+    await tester.enterText(_k('novaFatura.valor'), '450,00');
+    await tocarEsperando(tester, _k('novaFatura.emitir'));
+    await esperar(tester);
+    expect(find.textContaining('já está no cadastro'), findsOneWidget);
+
+    await tester.enterText(nome, 'João da Silva');
+    await esperar(tester);
+    expect(_k('novaFatura.semCadastro'), findsOneWidget);
+    await tester.enterText(_k('pessoa.whatsapp'), '48 99999-0000');
+    await tocarEsperando(tester, _k('novaFatura.emitir'));
+    await esperar(tester);
+    expect(_texto(tester, 'fatura.titulo'), contains('João da Silva'));
+    expect(find.text('João da Silva (sem cadastro)'), findsOneWidget);
+    await tocarEsperando(tester, _k('fatura.whatsapp'));
+    await esperar(tester);
+    expect(conversas.single.path, contains('5548999990000'));
+    final clientes = (await tester.runAsync(
+      () => db.select(db.clientes).get(),
+    ))!;
+    expect(clientes, hasLength(1));
+  });
 }

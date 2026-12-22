@@ -309,7 +309,16 @@ class LancamentoRateios extends Table with ColunasPadrao {
 class Faturas extends Table with ColunasPadrao {
   /// Número legível (FAT-000001). Gerado no PC.
   IntColumn get numero => integer().nullable().unique()();
-  TextColumn get clienteId => text().references(Clientes, #id)();
+
+  /// Nulo só na avulsa para quem não está no cadastro: ver [pessoaNome].
+  TextColumn get clienteId => text().nullable().references(Clientes, #id)();
+
+  /// Pessoa sem cadastro: os dados ficam só na fatura.
+  TextColumn get pessoaNome => text().nullable()();
+
+  /// CPF ou CNPJ só com dígitos.
+  TextColumn get pessoaDocumento => text().nullable()();
+  TextColumn get pessoaWhatsapp => text().nullable()();
 
   /// Mês de referência (dia 1). Nunca muda com a data do pagamento.
   DateTimeColumn get competencia => dateTime()();

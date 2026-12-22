@@ -1,7 +1,7 @@
 # Relatório técnico: faturas, conciliação e navegação
 
 Atualização "Faturamento mensal, conciliação bancária e melhorias de
-navegação", pedida em 21/12/2026. Versões 0.31.0 a 0.35.0. O plano aprovado
+navegação", pedida em 21/12/2026. Versões 0.31.0 a 0.36.0. O plano aprovado
 está em `14-PLANO-FATURAS-E-CONCILIACAO.md`.
 
 **Resultado:** os 6 testes obrigatórios e os 7 critérios do item 9.7 foram
@@ -18,6 +18,7 @@ alterado.
 | Fatura em PDF no modelo do orçamento | Dentro da fatura › Salvar PDF | 0.32 |
 | Enviar a fatura pelo WhatsApp com a mensagem pronta e a chave Pix | Balão na lista e botão dentro da fatura | 0.34 |
 | Fatura avulsa para qualquer cliente (pedida em 22/12) | Faturas de clientes › Nova fatura | 0.35 |
+| Fatura para pessoa sem cadastro (pedida em 22/12) | Faturas de clientes › Nova fatura | 0.36 |
 | Comparar extrato e fatura em três colunas, com resumo e filtros | Financeiro › Conciliação de faturas | 0.33 |
 | Pagamento parcial, maior, menor, para várias faturas, atrasado ou sem dono | Conciliação › Resolver | 0.33 |
 | Desfazer conciliação (só administrador, com motivo) | Conciliação › Desfazer | 0.33 |
@@ -62,6 +63,7 @@ Só acréscimos. Nenhuma tabela ou coluna anterior foi apagada.
 | Tabela `pagadores_conhecidos` | Quem costuma pagar por um cliente |
 | Tabela `creditos_clientes` | Sobra de pagamento que abate a próxima fatura |
 | Coluna `faturas.tipo` | Separar a fatura mensal da avulsa |
+| Colunas `faturas.pessoa_nome`, `pessoa_documento` e `pessoa_whatsapp` | Fatura para quem não está no cadastro |
 | Coluna `conciliacoes.baixa_criada` | Saber se o recebimento nasceu da conciliação, para desfazer certo |
 | Coluna `extrato_transacoes.duplicidade_de` | Marcar possível linha repetida |
 
@@ -72,6 +74,7 @@ Só acréscimos. Nenhuma tabela ou coluna anterior foi apagada.
 | 21 → 22 | 0.32 | Cria as tabelas de fatura e dá uma fatura a cada mensalidade já gerada, sem mudar lançamento nem recebimento |
 | 22 → 23 | 0.33 | Cria as tabelas e colunas da conciliação |
 | 23 → 24 | 0.35 | Cria a coluna `tipo` nas faturas; as que existem ficam como mensais |
+| 24 → 25 | 0.36 | Torna o cliente opcional na fatura e cria as colunas da pessoa; a tabela é recriada com todas as linhas copiadas |
 
 Antes de cada migração o programa faz sozinho uma cópia do banco
 (`pre-migracao-…`, em Configurações › Backup). Para voltar atrás, instale a
@@ -82,13 +85,13 @@ não no banco real da empresa.
 
 ## 5. Testes e resultados
 
-Executados em 22/12/2026, na versão 0.35.0:
+Executados em 22/12/2026, na versão 0.36.0:
 
 | Conjunto | Testes | Falhas |
 |---|---|---|
-| Núcleo (regras, banco, migrações) | 366 | 0 |
-| Telas do computador e do celular | 85 | 0 |
-| **Total** | **451** | **0** |
+| Núcleo (regras, banco, migrações) | 373 | 0 |
+| Telas do computador e do celular | 86 | 0 |
+| **Total** | **459** | **0** |
 
 A análise automática do código também não apontou problemas.
 
