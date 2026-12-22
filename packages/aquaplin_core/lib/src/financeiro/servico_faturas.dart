@@ -501,18 +501,13 @@ extension FaturasClientes on ServicoFinanceiro {
               ]))
             .get();
     final lancamentoId = completa.fatura.lancamentoId;
-    final itens = <ItemHistoricoFinanceiro>[
-      for (final r in await _auditoria.historico(_tabFatura, id))
-        ItemHistoricoFinanceiro(r, usuarios[r.usuarioId], 'Fatura'),
+    final itens = await _montarHistorico([
+      for (final r in await _auditoria.historico(_tabFatura, id)) (r, 'Fatura'),
       for (final a in ajustes)
         for (final r in await _auditoria.historico('fatura_ajustes', a.id))
-          ItemHistoricoFinanceiro(
-            r,
-            usuarios[r.usuarioId],
-            'Ajuste de ${formatarDinheiro(a.valor)}',
-          ),
-      if (lancamentoId != null) ...await historico(executorId, lancamentoId),
-    ]..sort((a, b) => b.registro.seq.compareTo(a.registro.seq));
+          (r, 'Ajuste de ${formatarDinheiro(a.valor)}'),
+      if (lancamentoId != null) ...await _historicoLancamento(lancamentoId),
+    ]);
     final recebimentos = completa.parcelaId == null
         ? const <BaixaRow>[]
         : await (_db.select(_db.baixas)

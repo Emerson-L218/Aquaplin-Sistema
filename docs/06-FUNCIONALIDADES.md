@@ -249,6 +249,16 @@ quando há um recebimento.
   `creditos_clientes`; colunas `conciliacoes.baixa_criada` e
   `extrato_transacoes.duplicidade_de`. Só acrescenta; backup automático antes.
 
+## Envio da fatura e histórico claro (v0.34.0)
+
+- **Enviar a fatura pelo WhatsApp**: balão na linha do cliente em Faturas de
+  clientes ou botão dentro da fatura (só depois de emitida). Abre a conversa
+  com a mensagem pronta, com o valor final, e a pasta `faturas` com o PDF
+  selecionado para arrastar. Fica no histórico da fatura.
+- **Histórico em português** na fatura e no lançamento: "Valor final: de
+  R$ 350,00 para R$ 320,00", com o nome da conta, da categoria e do cliente em
+  vez de códigos. Mostra também as conciliações feitas e desfeitas.
+
 ## Preparado para os módulos futuros
 
 Ordens de Serviço (como módulo próprio) e Equipe já estão

@@ -477,3 +477,12 @@ Corrigido: desfazer deixava a conta como paga; estornar deixava o extrato como
 conciliado; OFX e CSV repetiam linhas; pagamento com mais de 15 dias de atraso
 não era sugerido; código do banco repetido impedia a importação; lançar receita
 pelo extrato podia contar duas vezes uma fatura em aberto.
+
+## Conferência final das faturas e da conciliação (versão 0.34.0)
+
+Teste novo: `packages/aquaplin_core/test/aceitacao_faturas_test.dart` (7), que
+percorre num mesmo banco os 7 critérios do item 9.7 do pedido, começando pela
+atualização de um banco da 0.31. O dinheiro recebido é conferido a cada passo
+no painel, em entradas e saídas e no fluxo de caixa. Na tela: histórico em
+português e envio da fatura pelo WhatsApp com o valor final (rascunho não é
+enviado). Relatório completo em `15-RELATORIO-FATURAS-E-CONCILIACAO.md`.

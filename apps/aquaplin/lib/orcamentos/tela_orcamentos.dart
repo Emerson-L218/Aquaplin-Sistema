@@ -50,19 +50,25 @@ Future<Uint8List?> lerAssinatura(WidgetRef ref) async {
   return await f.exists() ? f.readAsBytes() : null;
 }
 
-/// Envia pelo WhatsApp: guarda o PDF na pasta de dados › orcamentos,
+/// Envia pelo WhatsApp: guarda o PDF em uma pasta dos dados (orcamentos ou
+/// faturas),
 /// mostra o arquivo no Explorador (para arrastar para a conversa) e abre
 /// a conversa do cliente com a mensagem pronta. Os testes substituem.
 final enviarWhatsAppProvider =
     Provider<
-      Future<String?> Function(String nome, Uint8List bytes, Uri conversa)
+      Future<String?> Function(
+        String nome,
+        Uint8List bytes,
+        Uri conversa, {
+        String subpasta,
+      })
     >(
-      (ref) => (nome, bytes, conversa) async {
+      (ref) => (nome, bytes, conversa, {subpasta = 'orcamentos'}) async {
         final anexos = ref.read(pastaAnexosProvider);
         final pasta = Directory(
           p.join(
             anexos.isEmpty ? Directory.systemTemp.path : p.dirname(anexos),
-            'orcamentos',
+            subpasta,
           ),
         );
         await pasta.create(recursive: true);

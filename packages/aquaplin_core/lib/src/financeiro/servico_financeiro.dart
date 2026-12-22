@@ -22,6 +22,7 @@ import 'leitor_extrato.dart';
 import 'leitor_nfe.dart';
 import 'servico_fornecedores.dart';
 
+part 'historico_legivel.dart';
 part 'servico_cartoes.dart';
 part 'servico_os_financeiro.dart';
 part 'servico_painel_financeiro.dart';
@@ -307,12 +308,20 @@ class DetalheLancamento {
 
 /// Item do histórico de alterações de um lançamento.
 class ItemHistoricoFinanceiro {
-  ItemHistoricoFinanceiro(this.registro, this.usuario, this.descricao);
+  ItemHistoricoFinanceiro(
+    this.registro,
+    this.usuario,
+    this.descricao,
+    this.mudanca,
+  );
   final AuditoriaRow registro;
   final String? usuario;
 
-  /// Texto pronto (ex.: "Parcela 2/3 · Vencimento").
+  /// O que mudou de lugar (ex.: "Parcela 2/3").
   final String descricao;
+
+  /// A mudança em português (ex.: "Valor final: de R$ 350,00 para R$ 320,00").
+  final String mudanca;
 }
 
 /// Totais de um mês para o painel.
@@ -1611,6 +1620,10 @@ class ServicoFinanceiro {
     String id,
   ) async {
     await _permissoes.exigir(executorId, P.financeiroVer);
+    return _montarHistorico(await _historicoLancamento(id));
+  }
+
+  Future<List<(AuditoriaRow, String)>> _historicoLancamento(String id) async {
     final parcelas = await _parcelas(id);
     final itens = <(AuditoriaRow, String)>[];
     for (final r in await _auditoria.historico(_tabLanc, id)) {
@@ -1629,6 +1642,9 @@ class ServicoFinanceiro {
           itens.add((r, '$rotulo · pagamento de ${formatarDinheiro(b.valor)}'));
         }
       }
+      itens.addAll(
+        await _historicoConciliacoes([for (final b in baixas) b.id]),
+      );
     }
     final comprovantes = [
       for (final c in await (_db.select(
@@ -1644,14 +1660,7 @@ class ServicoFinanceiro {
         itens.add((r, 'Comprovante'));
       }
     }
-    itens.sort((a, b) => b.$1.seq.compareTo(a.$1.seq));
-    final usuarios = {
-      for (final u in await _db.select(_db.usuarios).get()) u.id: u.nome,
-    };
-    return [
-      for (final (r, rotulo) in itens)
-        ItemHistoricoFinanceiro(r, usuarios[r.usuarioId], rotulo),
-    ];
+    return itens;
   }
 
   /// Totais do mês para o painel. Separa o que já entrou/saiu de fato

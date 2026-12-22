@@ -152,7 +152,12 @@ void main() {
     final db = await abrirApp(
       tester,
       overrides: [
-        enviarWhatsAppProvider.overrideWithValue((nome, bytes, uri) async {
+        enviarWhatsAppProvider.overrideWithValue((
+          nome,
+          bytes,
+          uri, {
+          subpasta = '',
+        }) async {
           arquivo = nome;
           conversa = uri;
           return 'C:/teste/$nome';
