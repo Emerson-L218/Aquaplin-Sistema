@@ -1,12 +1,14 @@
 part of 'pdf_orcamento.dart';
 
 /// PDF da fatura mensal, no mesmo modelo do orçamento. Mostra os ajustes e
-/// o valor final; os motivos internos não aparecem.
+/// o valor final; os motivos internos não aparecem. A [chavePix] só sai se
+/// ainda houver o que pagar.
 Future<Uint8List> gerarPdfFatura(
   DetalheFaturaCliente d,
   DadosEmpresa empresa, {
   Uint8List? logo,
   Uint8List? assinatura,
+  String? chavePix,
   FontesPdf? fontes,
 }) async {
   final m = _ModeloPdf(fontes);
@@ -106,6 +108,10 @@ Future<Uint8List> gerarPdfFatura(
             ),
           ),
         pw.SizedBox(height: 6),
+        if (textoOuNulo(chavePix) != null && d.completa.saldo > 0) ...[
+          m.secao('PAGAMENTO'),
+          m.paragrafo('Chave Pix: ${chavePix!.trim()}'),
+        ],
         if (textoOuNulo(f.observacoes) != null) ...[
           m.secao('OBSERVAÇÕES'),
           m.paragrafo(f.observacoes!.trim()),

@@ -593,6 +593,10 @@ const topicosAjuda = <TopicoAjuda>[
           'e escreva a justificativa.',
       'Clique em **Emitir rascunhos**. As faturas entram nas contas a '
           'receber com o valor final.',
+      'Para mandar ao cliente, clique no **balão do WhatsApp** na linha dele: '
+          'a conversa abre com a mensagem pronta e a pasta abre com o PDF já '
+          'selecionado. Arraste o PDF para a conversa e envie. A chave Pix '
+          'vai junto, se foi informada em **Lembrar pagamentos**.',
       'Quando o cliente pagar, clique em **Receber** (pode ser só uma '
           'parte).',
       'Para cobrar, clique em **Lembrar pagamentos**: o WhatsApp abre com a '
@@ -608,7 +612,7 @@ const topicosAjuda = <TopicoAjuda>[
       'Nunca saem duas faturas do mesmo cliente no mesmo mês. Se precisar '
           'refazer, cancele a fatura e gere outra.',
       '**Salvar PDF** guarda a fatura no mesmo modelo do orçamento, para '
-          'mandar ao cliente.',
+          'imprimir ou mandar por e-mail.',
       'Situações: Rascunho, Emitida, Parcialmente paga, Paga, Vencida e '
           'Cancelada. Mudam sozinhas.',
       'O texto dos serviços da última fatura do cliente já vem na próxima.',

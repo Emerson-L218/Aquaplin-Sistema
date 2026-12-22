@@ -143,6 +143,21 @@ class _TelaFaturasClientesState extends ConsumerState<TelaFaturasClientes> {
     }
   }
 
+  bool _enviando = false;
+
+  Future<void> _enviar(FaturaCompleta f) async {
+    if (_enviando) return;
+    _enviando = true;
+    try {
+      final aviso = await enviarFaturaWhatsApp(ref, f.fatura.id);
+      if (aviso != null && mounted) mostrarAviso(context, aviso);
+    } on Object catch (e) {
+      if (mounted) mostrarErro(context, e);
+    } finally {
+      _enviando = false;
+    }
+  }
+
   Future<void> _receber(FaturaCompleta f) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -362,8 +377,19 @@ class _TelaFaturasClientesState extends ConsumerState<TelaFaturasClientes> {
                   EtiquetaSituacao(f.textoSituacao, corSituacaoFatura(f)),
                 ),
                 DataCell(
-                  recebe && f.saldo > 0 && f.parcela != null
-                      ? TextButton(
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (recebe && f.emitida)
+                        IconButton(
+                          key: ValueKey('faturas.whatsapp.${f.fatura.id}'),
+                          tooltip: 'Enviar a fatura pelo WhatsApp',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => _enviar(f),
+                          icon: const Icon(Icons.chat_outlined, size: 18),
+                        ),
+                      if (recebe && f.saldo > 0 && f.parcela != null)
+                        TextButton(
                           key: ValueKey('faturas.receber.${f.fatura.id}'),
                           style: TextButton.styleFrom(
                             visualDensity: VisualDensity.compact,
@@ -371,8 +397,9 @@ class _TelaFaturasClientesState extends ConsumerState<TelaFaturasClientes> {
                           ),
                           onPressed: () => _receber(f),
                           child: const Text('Receber'),
-                        )
-                      : const SizedBox(),
+                        ),
+                    ],
+                  ),
                 ),
               ],
             ),

@@ -17,12 +17,22 @@ void main() {
     tester,
   ) async {
     final pdfs = <String, Uint8List>{};
+    final conversas = <Uri>[];
     final db = await abrirApp(
       tester,
       overrides: [
         salvarPdfProvider.overrideWithValue((nome, bytes) async {
           pdfs[nome] = bytes;
           return nome;
+        }),
+        enviarWhatsAppProvider.overrideWithValue((
+          nome,
+          bytes,
+          uri, {
+          subpasta = '',
+        }) async {
+          conversas.add(uri);
+          return '$subpasta/$nome';
         }),
       ],
     );
@@ -31,7 +41,11 @@ void main() {
       final clientes = ServicoClientes(db);
       final c = await clientes.criar(
         adm,
-        const DadosCliente(nome: 'Ana Castro', tipo: TipoCliente.fixo),
+        const DadosCliente(
+          nome: 'Ana Castro',
+          tipo: TipoCliente.fixo,
+          whatsapp: '48999990000',
+        ),
       );
       await clientes.reajustarMensalidade(
         adm,
@@ -65,7 +79,14 @@ void main() {
     await tocarEsperando(tester, _k('ajuste.salvar'));
     await esperar(tester);
     expect(find.textContaining('Faltou uma visita'), findsWidgets);
+    // Histórico em português, sem códigos.
+    expect(
+      find.textContaining('Valor final: de R\$ 350,00 para R\$ 320,00'),
+      findsOneWidget,
+    );
 
+    // Rascunho não vai para o cliente.
+    expect(_k('fatura.whatsapp'), findsNothing);
     await tocarEsperando(tester, _k('fatura.emitir'));
     await esperar(tester);
     expect(_texto(tester, 'fatura.titulo'), contains('·'));
@@ -78,6 +99,20 @@ void main() {
     );
     expect(String.fromCharCodes(pdfs.values.single.take(5)), '%PDF-');
 
+    await tester.runAsync(
+      () => ServicoFinanceiro(db).salvarChavePix(adm, 'pix@teste.com'),
+    );
+    // Enviar pelo WhatsApp: valor final da fatura, e fica no histórico.
+    await tocarEsperando(tester, _k('fatura.whatsapp'));
+    await esperar(tester);
+    final texto = conversas.single.queryParameters['text']!;
+    expect(conversas.single.path, contains('5548999990000'));
+    expect(texto, contains('Olá, Ana! Segue a fatura de'));
+    expect(texto, contains('R\$ 320,00'));
+    expect(texto, contains('Chave Pix para pagamento: pix@teste.com'));
+    expect(texto, isNot(contains('350')));
+    expect(find.textContaining('Enviada pelo WhatsApp'), findsOneWidget);
+
     // Recebe 200 agora: fica parcialmente paga, faltando 120.
     await tocarEsperando(tester, _k('fatura.receber'));
     await esperar(tester);
@@ -89,6 +124,17 @@ void main() {
     expect(_texto(tester, 'faturas.resumo.faturado'), 'R\$ 320,00');
     expect(_texto(tester, 'faturas.resumo.recebido'), 'R\$ 200,00');
     expect(_texto(tester, 'faturas.resumo.pendente'), 'R\$ 120,00');
+
+    // Da lista, com um clique; agora avisa o que falta.
+    await tocarEsperando(
+      tester,
+      find.byTooltip('Enviar a fatura pelo WhatsApp'),
+    );
+    await esperar(tester);
+    expect(
+      conversas.last.queryParameters['text'],
+      contains('Falta pagar R\$ 120,00'),
+    );
 
     // A mensalidade do cadastro não mudou.
     final m = (await tester.runAsync(

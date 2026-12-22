@@ -218,6 +218,10 @@ Abra o cliente e use as abas:
   vencimento); quem envia é você. Em *Chave Pix › Informar* (só o
   administrador), guarde a chave para ela ir em todas as mensagens. O botão também aparece ao abrir uma
   mensalidade em aberto em *Lançamentos*.
+- **Enviar a fatura ao cliente**: depois de emitir, clique no balão na linha
+  do cliente (ou em *WhatsApp*, dentro da fatura). A conversa abre com a
+  mensagem pronta e a pasta abre com o PDF selecionado: arraste o PDF para a
+  conversa e envie.
 - **Conciliação de faturas** (só administrador): no começo do mês, baixe o
   extrato no site do banco (OFX de preferência) e clique em *Importar
   extrato*. Clique em *Confirmar sugestões seguras*. Depois olhe a coluna

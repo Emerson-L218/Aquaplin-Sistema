@@ -1,14 +1,18 @@
+import 'dart:typed_data';
+
 import 'package:aquaplin_core/aquaplin_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../dados/servicos.dart';
-import '../orcamentos/tela_orcamentos.dart' show marcaPdf, salvarPdfProvider;
+import '../orcamentos/tela_orcamentos.dart'
+    show enviarWhatsAppProvider, marcaPdf, salvarPdfProvider;
 import '../tema.dart';
 import '../ui/formatos.dart';
 import '../ui/painel.dart';
 import 'comum_financeiro.dart';
 import 'detalhe_lancamento.dart';
+import 'lembrar_pagamento.dart';
 import 'tela_faturas_clientes.dart';
 
 /// Abre a fatura de um cliente.
@@ -17,6 +21,56 @@ Future<void> abrirFaturaCliente(BuildContext context, String id) =>
       context: context,
       builder: (_) => DetalheFaturaDialogo(faturaId: id),
     );
+
+/// O PDF da fatura no modelo da AquaPlin.
+Future<Uint8List> pdfDaFatura(WidgetRef ref, DetalheFaturaCliente d) async {
+  final empresa = await ref.read(servicoOrcamentosProvider).dadosEmpresa();
+  final pix = await ref
+      .read(servicoFinanceiroProvider)
+      .chavePix(ref.read(sessaoProvider)!.usuarioId);
+  final m = await marcaPdf(ref);
+  return gerarPdfFatura(
+    d,
+    empresa,
+    logo: m.logo,
+    assinatura: m.assinatura,
+    fontes: m.fontes,
+    chavePix: pix,
+  );
+}
+
+/// Abre a conversa do cliente com a mensagem pronta e deixa o PDF da fatura
+/// selecionado na pasta, para arrastar. Quem envia é a pessoa. Devolve o
+/// aviso para a tela, ou `null` se não abriu.
+Future<String?> enviarFaturaWhatsApp(WidgetRef ref, String faturaId) async {
+  final usuario = ref.read(sessaoProvider)!.usuarioId;
+  final fin = ref.read(servicoFinanceiroProvider);
+  final d = await fin.detalheFaturaCliente(usuario, faturaId);
+  final base = conversaDoCliente(d.cliente);
+  if (base == null) {
+    throw ErroRegra(
+      'O cliente não tem WhatsApp nem telefone cadastrado. Preencha na '
+      'ficha do cliente.',
+    );
+  }
+  final empresa = await ref.read(servicoOrcamentosProvider).dadosEmpresa();
+  final texto = mensagemEnvioFatura(
+    d.completa,
+    empresa.nome,
+    chavePix: await fin.chavePix(usuario),
+  );
+  // %20 nos espaços (o WhatsApp não entende o "+" de formulário).
+  final caminho = await ref.read(enviarWhatsAppProvider)(
+    d.nomeArquivoPdf,
+    await pdfDaFatura(ref, d),
+    Uri.parse('$base?text=${Uri.encodeComponent(texto)}'),
+    subpasta: 'faturas',
+  );
+  if (caminho == null) return null;
+  await fin.registrarEnvioFatura(usuario, faturaId);
+  return 'Conversa aberta com a mensagem pronta. Arraste o PDF (já '
+      'selecionado na pasta) para a conversa: $caminho';
+}
 
 /// Tudo de uma fatura: valores, ajustes, recebimentos e histórico.
 class DetalheFaturaDialogo extends ConsumerStatefulWidget {
@@ -127,19 +181,16 @@ class _DetalheFaturaDialogoState extends ConsumerState<DetalheFaturaDialogo> {
 
   Future<void> _pdf() => _acao(() async {
     final d = _d!;
-    final empresa = await ref.read(servicoOrcamentosProvider).dadosEmpresa();
-    final m = await marcaPdf(ref);
-    final bytes = await gerarPdfFatura(
-      d,
-      empresa,
-      logo: m.logo,
-      assinatura: m.assinatura,
-      fontes: m.fontes,
-    );
+    final bytes = await pdfDaFatura(ref, d);
     final caminho = await ref.read(salvarPdfProvider)(d.nomeArquivoPdf, bytes);
     if (caminho != null && mounted) {
       mostrarAviso(context, 'PDF salvo em $caminho');
     }
+  }, null);
+
+  Future<void> _whatsApp() => _acao(() async {
+    final aviso = await enviarFaturaWhatsApp(ref, widget.faturaId);
+    if (aviso != null && mounted) mostrarAviso(context, aviso);
   }, null);
 
   @override
@@ -149,7 +200,7 @@ class _DetalheFaturaDialogoState extends ConsumerState<DetalheFaturaDialogo> {
       titlePadding: EdgeInsets.zero,
       title: d == null ? null : _Cabecalho(d),
       content: SizedBox(
-        width: 860,
+        width: 900,
         height: 540,
         child: _erro != null
             ? Text('Não foi possível abrir: $_erro')
@@ -158,11 +209,19 @@ class _DetalheFaturaDialogoState extends ConsumerState<DetalheFaturaDialogo> {
             : SingleChildScrollView(child: _corpo(d)),
       ),
       actions: [
-        if (d != null) ..._acoes(d),
-        TextButton(
-          key: const ValueKey('fatura.fechar'),
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Fechar'),
+        // Em tela estreita os botões quebram a linha.
+        Wrap(
+          alignment: WrapAlignment.end,
+          spacing: 2,
+          runSpacing: 6,
+          children: [
+            if (d != null) ..._acoes(d),
+            TextButton(
+              key: const ValueKey('fatura.fechar'),
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Fechar'),
+            ),
+          ],
         ),
       ],
     );
@@ -192,6 +251,13 @@ class _DetalheFaturaDialogoState extends ConsumerState<DetalheFaturaDialogo> {
         icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
         label: const Text('Salvar PDF'),
       ),
+      if (c.emitida && _sessao.pode(P.financeiroLancar))
+        TextButton.icon(
+          key: const ValueKey('fatura.whatsapp'),
+          onPressed: livre(_whatsApp),
+          icon: const Icon(Icons.chat_outlined, size: 18),
+          label: const Text('WhatsApp'),
+        ),
       if (gera && ativa)
         TextButton.icon(
           key: const ValueKey('fatura.alterar'),
@@ -199,7 +265,7 @@ class _DetalheFaturaDialogoState extends ConsumerState<DetalheFaturaDialogo> {
             () => _janela(_DialogoAlterar(d.fatura), 'Fatura alterada.'),
           ),
           icon: const Icon(Icons.edit_outlined, size: 18),
-          label: const Text('Alterar dados'),
+          label: const Text('Alterar'),
         ),
       if (admin && ativa)
         OutlinedButton.icon(

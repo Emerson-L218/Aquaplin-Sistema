@@ -60,6 +60,31 @@ String mensagemLembretePagamento({
       'Obrigado! $empresa';
 }
 
+/// Mensagem que acompanha o PDF da fatura no WhatsApp. O valor é o da
+/// fatura (já ajustado), nunca o da mensalidade do cadastro.
+String mensagemEnvioFatura(
+  FaturaCompleta f,
+  String empresa, {
+  String? chavePix,
+}) {
+  final nome = f.cliente.nome.trim();
+  final chamado = f.cliente.documento?.length == 14
+      ? nome
+      : nome.split(RegExp(r'\s+')).first;
+  final v = f.fatura.vencimento;
+  final pix = (chavePix ?? '').trim();
+  final fim = f.saldo == 0
+      ? 'Ela já está paga. Obrigado!'
+      : '${f.recebido > 0 ? 'Falta pagar ${formatarDinheiro(f.saldo)}. ' : ''}'
+            '${pix.isEmpty ? '' : '\n\nChave Pix para pagamento: $pix\n\n'}'
+            'Qualquer dúvida, estou à disposição.';
+  return 'Olá, $chamado! Segue a fatura de '
+      '${nomeMes(f.fatura.competencia).toLowerCase()} da $empresa, no valor '
+      'de ${formatarDinheiro(f.fatura.valorFinal)}, com vencimento em '
+      '${v.day.toString().padLeft(2, '0')}/'
+      '${v.month.toString().padLeft(2, '0')}/${v.year}. $fim';
+}
+
 /// Lembretes de mensalidade por WhatsApp. O programa só abre a conversa:
 /// quem envia é a pessoa, por isso nada muda nos valores nem na situação.
 extension LembretesPagamento on ServicoFinanceiro {
@@ -184,6 +209,22 @@ extension LembretesPagamento on ServicoFinanceiro {
         dispositivoId: dispositivoId,
       );
     });
+  }
+
+  /// Guarda no histórico da fatura que ela foi mandada ao cliente.
+  Future<void> registrarEnvioFatura(String executorId, String faturaId) async {
+    await _permissoes.exigir(executorId, P.financeiroLancar);
+    await _faturaCliente(faturaId);
+    await _auditoria.registrarAlteracoes(
+      tabela: FaturasClientes._tabFatura,
+      registroId: faturaId,
+      antes: const {},
+      depois: const {
+        'Enviada pelo WhatsApp': 'conversa aberta com a mensagem e o PDF',
+      },
+      usuarioId: executorId,
+      dispositivoId: dispositivoId,
+    );
   }
 
   /// Guarda no histórico do lançamento que a conversa foi aberta.

@@ -804,18 +804,11 @@ class LinhaHistoricoFinanceiro extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = item.registro;
-    final mudanca = r.campo == null
-        ? switch (r.operacao) {
-            'CRIACAO' => 'criado',
-            'EXCLUSAO' => 'removido',
-            _ => r.operacao.toLowerCase(),
-          }
-        : '${r.campo}: ${r.valorAnterior ?? '—'} → ${r.valorNovo ?? '—'}';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Text(
         '${formatarDataHora(r.registradoEm)} · ${item.usuario ?? '—'} · '
-        '${item.descricao} · $mudanca',
+        '${item.descricao} · ${item.mudanca}',
         style: const TextStyle(fontSize: 12),
       ),
     );
