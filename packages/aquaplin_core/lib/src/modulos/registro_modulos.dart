@@ -166,15 +166,21 @@ const List<DescritorModulo> modulosRegistrados = [
         situacao: SituacaoModulo.disponivel,
       ),
       ItemMenu(
-        codigo: 'financeiro.extratos',
-        rotulo: 'Extratos e conciliação',
+        codigo: 'financeiro.mensalidades',
+        rotulo: 'Faturas de clientes',
+        permissao: P.mensalidadesGerenciar,
+        situacao: SituacaoModulo.disponivel,
+      ),
+      ItemMenu(
+        codigo: 'financeiro.conciliacao',
+        rotulo: 'Conciliação de faturas',
         permissao: P.financeiroConciliar,
         situacao: SituacaoModulo.disponivel,
       ),
       ItemMenu(
-        codigo: 'financeiro.mensalidades',
-        rotulo: 'Faturas de clientes',
-        permissao: P.mensalidadesGerenciar,
+        codigo: 'financeiro.extratos',
+        rotulo: 'Extratos e conciliação',
+        permissao: P.financeiroConciliar,
         situacao: SituacaoModulo.disponivel,
       ),
       ItemMenu(

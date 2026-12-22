@@ -425,6 +425,10 @@ class ExtratoTransacoes extends Table with ColunasPadrao {
   /// `SEM_EFEITO` (ex.: transferência entre contas próprias).
   TextColumn get situacao => text()();
   TextColumn get observacoes => text().nullable()();
+
+  /// Outra movimentação igual (mesmo dia e valor) que veio de outro
+  /// arquivo: possível repetição, até o administrador decidir.
+  TextColumn get duplicidadeDe => text().nullable()();
 }
 
 /// Ligação entre uma movimentação do extrato e o que ela paga ou recebe
@@ -438,11 +442,46 @@ class Conciliacoes extends Table with ColunasPadrao {
   TextColumn get pagamentoFaturaId =>
       text().nullable().references(PagamentosFatura, #id)();
 
+  /// O recebimento (baixa) foi criado pela conciliação: desfazer também o
+  /// estorna. Falso = já estava lançado e só foi ligado.
+  BoolColumn get baixaCriada => boolean().withDefault(const Constant(false))();
+
   /// Diferença entre o extrato e o sistema (centavos; 0 = igual).
   IntColumn get diferenca => integer().withDefault(const Constant(0))();
   DateTimeColumn get desfeitaEm => dateTime().nullable()();
   TextColumn get desfeitaPor => text().nullable()();
   TextColumn get motivoDesfazer => text().nullable()();
+}
+
+/// Quem costuma pagar por um cliente (ex.: o PIX vem da esposa). Aprendido
+/// quando o administrador confirma uma conciliação.
+@DataClassName('PagadorConhecidoRow')
+@TableIndex(name: 'idx_pagadores_chave', columns: {#chave})
+class PagadoresConhecidos extends Table with ColunasPadrao {
+  TextColumn get clienteId => text().references(Clientes, #id)();
+
+  /// CPF/CNPJ ou nome do pagador, como o extrato traz (sem acentos).
+  TextColumn get chave => text()();
+  TextColumn get transacaoId => text().references(ExtratoTransacoes, #id)();
+}
+
+/// Sobra de um pagamento maior que a fatura, guardada como crédito. O
+/// dinheiro já entrou como receita; o crédito vira abatimento na próxima
+/// fatura gerada.
+@DataClassName('CreditoClienteRow')
+@TableIndex(name: 'idx_creditos_cliente', columns: {#clienteId})
+class CreditosClientes extends Table with ColunasPadrao {
+  TextColumn get clienteId => text().references(Clientes, #id)();
+  TextColumn get transacaoId => text().references(ExtratoTransacoes, #id)();
+
+  /// Receita da sobra.
+  TextColumn get lancamentoId => text().references(Lancamentos, #id)();
+
+  /// Centavos.
+  IntColumn get valor => integer()();
+
+  /// Abatimento em que foi usado (nulo = disponível).
+  TextColumn get ajusteId => text().nullable().references(FaturaAjustes, #id)();
 }
 
 // ---------------------------------------------------------------------------

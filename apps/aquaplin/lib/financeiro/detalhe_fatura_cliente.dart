@@ -363,11 +363,13 @@ class _DetalheFaturaDialogoState extends ConsumerState<DetalheFaturaDialogo> {
                         child: Text(
                           '${formatarData(b.data)} · '
                           '${formatarDinheiro(b.valor)}'
+                          '${d.conciliados[b.id] == null ? '' : ' · conciliado com o banco: ${d.conciliados[b.id]!.descricao}'}'
                           '${b.estornadaEm == null ? '' : ' · ESTORNADO: ${b.motivoEstorno ?? ''}'}',
                           style: riscado(b.estornadaEm != null),
                         ),
                       ),
                       if (b.estornadaEm == null &&
+                          !d.conciliados.containsKey(b.id) &&
                           _sessao.pode(P.financeiroLancar))
                         TextButton(
                           onPressed: () => _estornar(b),
