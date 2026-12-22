@@ -10,6 +10,7 @@ import '../shell/estado_shell.dart';
 import '../tema.dart';
 import '../ui/formatos.dart';
 import '../ui/painel.dart';
+import '../ui/rolagem.dart';
 
 /// Arquivo escolhido pelo usuário: nome e conteúdo.
 typedef ArquivoEscolhido = ({String nome, List<int> bytes});
@@ -633,8 +634,7 @@ class _Historico extends ConsumerWidget {
             style: TextStyle(color: CoresAquaplin.textoSecundario),
           ),
         ),
-        AsyncData(:final value) => SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
+        AsyncData(:final value) => RolagemHorizontal(
           child: DataTable(
             key: const ValueKey('importacao.historico'),
             columnSpacing: 28,

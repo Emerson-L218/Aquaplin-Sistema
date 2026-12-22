@@ -424,3 +424,20 @@ muda (gestor consulta, técnico não vê); troca e retirada ficam na auditoria;
 chave com espaço é recusada; salvar os dados da empresa do PDF não apaga a
 chave. Na tela: informar a chave na janela dos lembretes e ela sair na
 mensagem do WhatsApp.
+
+## Rolagem, teclado e sugestões seguras (versão 0.31.0)
+
+Testes novos: `apps/aquaplin/test/rolagem_widget_test.dart` (5) e dois em
+`packages/aquaplin_core/test/extratos_test.dart`.
+
+Testado: as 24 páginas do menu e as 11 abas da ficha, em 1366x768 e 1024x600,
+com 40 clientes e 40 lançamentos: nenhuma passa do limite da tela, toda área
+com rolagem tem barra sempre visível, e Page Down, Page Up, End e Home
+funcionam onde há o que rolar. Home e End continuam movendo o cursor no campo
+de texto; Page Down rola a tela sem mudar o texto; campo de várias linhas fica
+com as teclas. Com duas áreas, move a clicada; com janela aberta, só a janela.
+Cabeçalho da tabela fixo e alinhado. Na conciliação, mesmo valor e data sem o
+nome do cliente não é mais confirmado em lote.
+
+Corrigido: em janela pequena, o cabeçalho de Clientes e o campo da chave em
+Atualização do sistema passavam da borda.

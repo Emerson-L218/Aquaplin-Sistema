@@ -15,6 +15,7 @@ import 'dados/sincronizacao.dart';
 import 'plataforma.dart';
 import 'tecnico/inicio_tecnico.dart';
 import 'tema.dart';
+import 'ui/rolagem.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -151,7 +152,14 @@ class AquaplinApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: temaAquaplin(),
       locale: const Locale('pt', 'BR'),
-      home: tecnico ? const InicioTecnico() : const PortaoAcesso(),
+      scrollBehavior: const ComportamentoRolagem(),
+      builder: (context, filho) =>
+          RolagemPeloTeclado(child: filho ?? const SizedBox.shrink()),
+      // Cada área com rolagem tem o próprio controle (a barra sempre visível
+      // não pode ser dividida entre duas áreas da mesma tela).
+      home: PrimaryScrollController.none(
+        child: tecnico ? const InicioTecnico() : const PortaoAcesso(),
+      ),
     );
   }
 }

@@ -6,6 +6,7 @@ import '../dados/servicos.dart';
 import '../tema.dart';
 import '../ui/formatos.dart';
 import '../ui/painel.dart';
+import '../ui/rolagem.dart';
 
 final _usuariosProvider = FutureProvider.autoDispose<List<UsuarioRow>>((ref) {
   final sessao = ref.watch(sessaoProvider)!;
@@ -193,44 +194,41 @@ class _TelaUsuariosState extends ConsumerState<TelaUsuarios> {
   Widget _tabela(List<UsuarioRow> lista) {
     return DecoratedBox(
       decoration: BoxDecoration(border: Border.all(color: CoresAquaplin.borda)),
-      child: SingleChildScrollView(
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: DataTable(
-            showCheckboxColumn: false,
-            headingRowHeight: 34,
-            dataRowMinHeight: 34,
-            dataRowMaxHeight: 38,
-            headingRowColor: const WidgetStatePropertyAll(Color(0xFFE6EEF9)),
-            columns: const [
-              DataColumn(label: Text('Nome')),
-              DataColumn(label: Text('Login')),
-              DataColumn(label: Text('Perfil')),
-              DataColumn(label: Text('Situação')),
-              DataColumn(label: Text('Último acesso')),
-            ],
-            rows: [
-              for (final u in lista)
-                DataRow(
-                  key: ValueKey('usuario.${u.login}'),
-                  selected: u.id == _selecionado,
-                  onSelectChanged: (_) => setState(() => _selecionado = u.id),
-                  cells: [
-                    DataCell(Text(u.nome)),
-                    DataCell(Text(u.login)),
-                    DataCell(Text(Perfil.porCodigo(u.perfil).nome)),
-                    DataCell(_situacao(u)),
-                    DataCell(
-                      Text(
-                        u.ultimoAcesso == null
-                            ? 'Nunca'
-                            : formatarDataHora(u.ultimoAcesso!),
-                      ),
+      child: TabelaRolavel(
+        tabela: DataTable(
+          showCheckboxColumn: false,
+          headingRowHeight: 34,
+          dataRowMinHeight: 34,
+          dataRowMaxHeight: 38,
+          headingRowColor: const WidgetStatePropertyAll(Color(0xFFE6EEF9)),
+          columns: const [
+            DataColumn(label: Text('Nome')),
+            DataColumn(label: Text('Login')),
+            DataColumn(label: Text('Perfil')),
+            DataColumn(label: Text('Situação')),
+            DataColumn(label: Text('Último acesso')),
+          ],
+          rows: [
+            for (final u in lista)
+              DataRow(
+                key: ValueKey('usuario.${u.login}'),
+                selected: u.id == _selecionado,
+                onSelectChanged: (_) => setState(() => _selecionado = u.id),
+                cells: [
+                  DataCell(Text(u.nome)),
+                  DataCell(Text(u.login)),
+                  DataCell(Text(Perfil.porCodigo(u.perfil).nome)),
+                  DataCell(_situacao(u)),
+                  DataCell(
+                    Text(
+                      u.ultimoAcesso == null
+                          ? 'Nunca'
+                          : formatarDataHora(u.ultimoAcesso!),
                     ),
-                  ],
-                ),
-            ],
-          ),
+                  ),
+                ],
+              ),
+          ],
         ),
       ),
     );

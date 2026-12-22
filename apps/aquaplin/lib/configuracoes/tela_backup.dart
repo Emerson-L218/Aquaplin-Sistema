@@ -10,6 +10,7 @@ import '../dados/servicos.dart';
 import '../tema.dart';
 import '../ui/formatos.dart';
 import '../ui/painel.dart';
+import '../ui/rolagem.dart';
 import 'tela_usuarios.dart' show confirmar;
 
 class _EstadoBackup {
@@ -328,8 +329,7 @@ class _TelaBackupState extends ConsumerState<TelaBackup> {
                         child: Text('Nenhum backup na pasta.'),
                       )
                     else
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
+                      RolagemHorizontal(
                         child: DataTable(
                           headingRowHeight: 32,
                           dataRowMinHeight: 32,

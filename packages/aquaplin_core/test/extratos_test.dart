@@ -190,6 +190,56 @@ void main() {
     expect(e.resumo.quantidade, 3);
   });
 
+  test('mesmo valor sem o nome do cliente não é sugestão segura', () async {
+    const ofx = '''
+<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><BANKTRANLIST>
+<STMTTRN><TRNTYPE>CREDIT<DTPOSTED>20261210<TRNAMT>350.00<FITID>S1<MEMO>PIX RECEBIDO JOAO NOGUEIRA</STMTTRN>
+</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>
+''';
+    final cliente = await ServicoClientes(
+      db,
+    ).criar(adm, const DadosCliente(nome: 'Ana Souza', tipo: TipoCliente.fixo));
+    await fin.registrar(
+      adm,
+      DadosLancamento(
+        tipo: TipoLancamento.receita,
+        descricao: 'Limpeza',
+        categoriaId: extras,
+        valorTotal: 35000,
+        dataOperacao: DateTime(2026, 12, 1),
+        primeiroVencimento: DateTime(2026, 12, 10),
+        clienteId: cliente,
+      ),
+    );
+    await fin.importarExtrato(adm, conta, 's.ofx', utf8.encode(ofx));
+    final t = (await dezembro()).linhas.single.transacao;
+    final c = (await fin.candidatosConciliacao(adm, t.id)).single;
+    expect(c.identificado, isFalse);
+    expect(c.segura, isFalse);
+    expect(
+      await fin.conciliarSugestoesSeguras(
+        adm,
+        conta,
+        DateTime(2026, 12),
+        DateTime(2027),
+      ),
+      0,
+    );
+  });
+
+  test('extratoIdentifica: nome e CPF/CNPJ', () {
+    expect(extratoIdentifica('PIX ANA P SOUZA', 'Ana Souza', null), isTrue);
+    expect(extratoIdentifica('PIX JOSE SOUZA', 'Ana Souza', null), isFalse);
+    expect(
+      extratoIdentifica('PIX 123.456.789-09', 'Ana', '12345678909'),
+      isTrue,
+    );
+    expect(
+      extratoIdentifica('DOC 9912345678909', 'Ana', '12345678909'),
+      isFalse,
+    );
+  });
+
   test('só o administrador importa e concilia', () async {
     expect(
       () => fin.previaExtrato(gestor, conta, 'a.ofx', utf8.encode(_ofx)),
@@ -227,7 +277,7 @@ void main() {
       adm,
       DadosLancamento(
         tipo: TipoLancamento.receita,
-        descricao: 'Troca de areia Ana',
+        descricao: 'Troca de areia Ana Souza',
         categoriaId: extras,
         valorTotal: 50000,
         dataOperacao: DateTime(2026, 12, 1),

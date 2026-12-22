@@ -6,6 +6,7 @@ import '../dados/servicos.dart';
 import '../tema.dart';
 import '../ui/formatos.dart';
 import '../ui/painel.dart';
+import '../ui/rolagem.dart';
 import 'comum_financeiro.dart';
 import 'detalhe_lancamento.dart';
 import 'dialogo_lancamento.dart';
@@ -311,126 +312,116 @@ class _TelaLancamentosState extends ConsumerState<TelaLancamentos> {
     final hoje = DateTime.now();
     final podeLancar = ref.read(sessaoProvider)!.pode(P.financeiroLancar);
     const cab = TextStyle(fontWeight: FontWeight.w700, fontSize: 12);
-    return LayoutBuilder(
-      builder: (context, limites) => SingleChildScrollView(
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minWidth: limites.maxWidth),
-            child: DataTable(
-              key: const ValueKey('lancamentos.tabela'),
-              showCheckboxColumn: false,
-              headingRowHeight: 34,
-              dataRowMinHeight: 32,
-              dataRowMaxHeight: 44,
-              columnSpacing: 14,
-              headingRowColor: const WidgetStatePropertyAll(Color(0xFFE6EEF9)),
-              columns: [
-                DataColumn(
-                  label: Text(
-                    _campo == CampoDataFiltro.vencimento
-                        ? 'Vencimento'
-                        : 'Competência',
-                    style: cab,
-                  ),
-                ),
-                const DataColumn(label: Text('Nº', style: cab)),
-                const DataColumn(label: Text('Descrição', style: cab)),
-                const DataColumn(label: Text('Categoria', style: cab)),
-                const DataColumn(
-                  label: Text('Cliente / Fornecedor', style: cab),
-                ),
-                const DataColumn(label: Text('Parcela', style: cab)),
-                const DataColumn(
-                  label: Text('Entradas (R\$)', style: cab),
-                  numeric: true,
-                ),
-                const DataColumn(
-                  label: Text('Saídas (R\$)', style: cab),
-                  numeric: true,
-                ),
-                const DataColumn(label: Text('Situação', style: cab)),
-                const DataColumn(label: Text('Ação', style: cab)),
-              ],
-              rows: [
-                for (final l in linhas)
-                  DataRow(
-                    onSelectChanged: (_) =>
-                        abrirDetalheLancamento(context, l.lancamento.id),
-                    cells: [
-                      DataCell(
-                        Text(
-                          _campo == CampoDataFiltro.vencimento
-                              ? formatarData(l.parcela.vencimento)
-                              : mesAno(l.parcela.competencia),
-                        ),
-                      ),
-                      DataCell(Text('${l.lancamento.numero ?? '—'}')),
-                      DataCell(
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 240),
-                          child: Text(
-                            l.lancamento.descricao,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              decoration: l.cancelado
-                                  ? TextDecoration.lineThrough
-                                  : null,
-                            ),
-                          ),
-                        ),
-                      ),
-                      DataCell(
-                        Text(
-                          [?l.categoria, ?l.subcategoria].join(' › '),
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                      ),
-                      DataCell(
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 180),
-                          child: Text(
-                            l.cliente ?? l.fornecedor ?? '—',
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ),
-                      DataCell(
-                        Text('${l.parcela.numero}/${l.parcela.totalParcelas}'),
-                      ),
-                      DataCell(
-                        Text(
-                          l.tipo == TipoLancamento.receita
-                              ? formatarCentavos(l.parcela.valor)
-                              : '—',
-                          style: const TextStyle(
-                            color: CoresAquaplin.sucesso,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      DataCell(
-                        Text(
-                          l.tipo == TipoLancamento.despesa
-                              ? formatarCentavos(l.parcela.valor)
-                              : '—',
-                          style: const TextStyle(
-                            color: CoresAquaplin.erro,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      DataCell(() {
-                        final (t, c) = situacaoParcela(l, hoje);
-                        return EtiquetaSituacao(t, c);
-                      }()),
-                      DataCell(_celulaAcao(l, podeLancar)),
-                    ],
-                  ),
-              ],
+    return TabelaRolavel(
+      tabela: DataTable(
+        key: const ValueKey('lancamentos.tabela'),
+        showCheckboxColumn: false,
+        headingRowHeight: 34,
+        dataRowMinHeight: 32,
+        dataRowMaxHeight: 44,
+        columnSpacing: 14,
+        headingRowColor: const WidgetStatePropertyAll(Color(0xFFE6EEF9)),
+        columns: [
+          DataColumn(
+            label: Text(
+              _campo == CampoDataFiltro.vencimento
+                  ? 'Vencimento'
+                  : 'Competência',
+              style: cab,
             ),
           ),
-        ),
+          const DataColumn(label: Text('Nº', style: cab)),
+          const DataColumn(label: Text('Descrição', style: cab)),
+          const DataColumn(label: Text('Categoria', style: cab)),
+          const DataColumn(label: Text('Cliente / Fornecedor', style: cab)),
+          const DataColumn(label: Text('Parcela', style: cab)),
+          const DataColumn(
+            label: Text('Entradas (R\$)', style: cab),
+            numeric: true,
+          ),
+          const DataColumn(
+            label: Text('Saídas (R\$)', style: cab),
+            numeric: true,
+          ),
+          const DataColumn(label: Text('Situação', style: cab)),
+          const DataColumn(label: Text('Ação', style: cab)),
+        ],
+        rows: [
+          for (final l in linhas)
+            DataRow(
+              onSelectChanged: (_) =>
+                  abrirDetalheLancamento(context, l.lancamento.id),
+              cells: [
+                DataCell(
+                  Text(
+                    _campo == CampoDataFiltro.vencimento
+                        ? formatarData(l.parcela.vencimento)
+                        : mesAno(l.parcela.competencia),
+                  ),
+                ),
+                DataCell(Text('${l.lancamento.numero ?? '—'}')),
+                DataCell(
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 240),
+                    child: Text(
+                      l.lancamento.descricao,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        decoration: l.cancelado
+                            ? TextDecoration.lineThrough
+                            : null,
+                      ),
+                    ),
+                  ),
+                ),
+                DataCell(
+                  Text(
+                    [?l.categoria, ?l.subcategoria].join(' › '),
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+                DataCell(
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 180),
+                    child: Text(
+                      l.cliente ?? l.fornecedor ?? '—',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+                DataCell(
+                  Text('${l.parcela.numero}/${l.parcela.totalParcelas}'),
+                ),
+                DataCell(
+                  Text(
+                    l.tipo == TipoLancamento.receita
+                        ? formatarCentavos(l.parcela.valor)
+                        : '—',
+                    style: const TextStyle(
+                      color: CoresAquaplin.sucesso,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                DataCell(
+                  Text(
+                    l.tipo == TipoLancamento.despesa
+                        ? formatarCentavos(l.parcela.valor)
+                        : '—',
+                    style: const TextStyle(
+                      color: CoresAquaplin.erro,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                DataCell(() {
+                  final (t, c) = situacaoParcela(l, hoje);
+                  return EtiquetaSituacao(t, c);
+                }()),
+                DataCell(_celulaAcao(l, podeLancar)),
+              ],
+            ),
+        ],
       ),
     );
   }
