@@ -6,6 +6,7 @@ import '../dados/servicos.dart';
 import '../shell/estado_shell.dart';
 import '../tema.dart';
 import '../ui/painel.dart';
+import '../ui/rolagem.dart';
 import 'ficha_cliente.dart';
 import 'importacao_clientes.dart';
 import 'mensalidade_cliente.dart';
@@ -266,75 +267,66 @@ class _Tabela extends ConsumerWidget {
         ),
       );
     }
-    return LayoutBuilder(
-      builder: (context, limites) => SingleChildScrollView(
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minWidth: limites.maxWidth),
-            child: DataTable(
-              showCheckboxColumn: false,
-              headingRowHeight: 34,
-              dataRowMinHeight: 32,
-              dataRowMaxHeight: 40,
-              headingRowColor: const WidgetStatePropertyAll(Color(0xFFE6EEF9)),
-              columns: const [
-                DataColumn(label: Text('Código')),
-                DataColumn(label: Text('Nome / razão social')),
-                DataColumn(label: Text('Tipo')),
-                DataColumn(label: Text('Telefone')),
-                DataColumn(label: Text('Dias')),
-                DataColumn(label: Text('Cidade')),
-                DataColumn(label: Text('Situação')),
-              ],
-              rows: [
-                for (final c in pagina.itens)
-                  DataRow(
-                    key: ValueKey('clientes.linha.${c.codigo}'),
-                    onSelectChanged: (_) => ref
-                        .read(paginaAtivaProvider.notifier)
-                        .abrirCliente(c.id),
-                    cells: [
-                      DataCell(Text(c.codigo)),
-                      DataCell(
-                        Text(
-                          c.cliente.nome,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                      DataCell(EtiquetaTipo(c.tipo)),
-                      DataCell(Text(formatarTelefone(c.telefone))),
-                      DataCell(
-                        Text(
-                          c.diasAtendimento.isEmpty
-                              ? '—'
-                              : DiaSemana.descrever(c.diasAtendimento),
-                        ),
-                      ),
-                      DataCell(
-                        Text(
-                          [
-                            c.endereco?.cidade,
-                            c.endereco?.uf,
-                          ].whereType<String>().join(' / '),
-                        ),
-                      ),
-                      DataCell(
-                        Text(
-                          c.arquivado ? 'Arquivado' : 'Ativo',
-                          style: TextStyle(
-                            color: c.arquivado
-                                ? CoresAquaplin.textoSecundario
-                                : CoresAquaplin.sucesso,
-                          ),
-                        ),
-                      ),
-                    ],
+    return TabelaRolavel(
+      tabela: DataTable(
+        showCheckboxColumn: false,
+        headingRowHeight: 34,
+        dataRowMinHeight: 32,
+        dataRowMaxHeight: 40,
+        headingRowColor: const WidgetStatePropertyAll(Color(0xFFE6EEF9)),
+        columns: const [
+          DataColumn(label: Text('Código')),
+          DataColumn(label: Text('Nome / razão social')),
+          DataColumn(label: Text('Tipo')),
+          DataColumn(label: Text('Telefone')),
+          DataColumn(label: Text('Dias')),
+          DataColumn(label: Text('Cidade')),
+          DataColumn(label: Text('Situação')),
+        ],
+        rows: [
+          for (final c in pagina.itens)
+            DataRow(
+              key: ValueKey('clientes.linha.${c.codigo}'),
+              onSelectChanged: (_) =>
+                  ref.read(paginaAtivaProvider.notifier).abrirCliente(c.id),
+              cells: [
+                DataCell(Text(c.codigo)),
+                DataCell(
+                  Text(
+                    c.cliente.nome,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
+                ),
+                DataCell(EtiquetaTipo(c.tipo)),
+                DataCell(Text(formatarTelefone(c.telefone))),
+                DataCell(
+                  Text(
+                    c.diasAtendimento.isEmpty
+                        ? '—'
+                        : DiaSemana.descrever(c.diasAtendimento),
+                  ),
+                ),
+                DataCell(
+                  Text(
+                    [
+                      c.endereco?.cidade,
+                      c.endereco?.uf,
+                    ].whereType<String>().join(' / '),
+                  ),
+                ),
+                DataCell(
+                  Text(
+                    c.arquivado ? 'Arquivado' : 'Ativo',
+                    style: TextStyle(
+                      color: c.arquivado
+                          ? CoresAquaplin.textoSecundario
+                          : CoresAquaplin.sucesso,
+                    ),
+                  ),
+                ),
               ],
             ),
-          ),
-        ),
+        ],
       ),
     );
   }

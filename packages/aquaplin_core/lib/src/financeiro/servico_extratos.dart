@@ -72,6 +72,7 @@ class CandidatoConciliacao {
     required this.data,
     required this.valor,
     required this.pontos,
+    required this.identificado,
     this.detalhe,
     this.lancamentoId,
   });
@@ -82,14 +83,18 @@ class CandidatoConciliacao {
   final DateTime data;
   final int valor;
 
-  /// Confiança da sugestão (quanto maior, melhor; 90+ = segura).
+  /// Proximidade da data, conta e descrição (quanto maior, melhor).
   final int pontos;
 
   /// Cliente, fornecedor, OS, conta...
   final String? detalhe;
   final String? lancamentoId;
 
-  bool get segura => pontos >= 90;
+  /// O extrato traz o nome ou o CPF/CNPJ do cliente ou fornecedor. Só o
+  /// valor igual não basta: outra pessoa pode ter pago a mesma quantia.
+  final bool identificado;
+
+  bool get segura => pontos >= 90 && identificado;
 }
 
 /// Uma linha da tela do extrato.
@@ -467,7 +472,8 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
   }
 
   /// Agilidade: confirma de uma vez as sugestões seguras (uma só
-  /// correspondência, mesmo valor, data muito próxima) do período.
+  /// correspondência, mesmo valor, data muito próxima e o nome ou CPF/CNPJ
+  /// no extrato) do período.
   Future<int> conciliarSugestoesSeguras(
     String executorId,
     String contaId,
@@ -486,18 +492,24 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
                     t.data.isSmallerThanValue(fim),
               ))
               .get();
-      var n = 0;
-      final usados = <String>{};
+      final escolhas = <String, CandidatoConciliacao>{};
+      final disputas = <String, int>{};
       for (final t in pend) {
-        final cs = await _candidatos(t.id);
-        final seguras = cs.where((c) => c.segura).toList();
-        if (seguras.length != 1 || usados.contains(seguras.single.id)) {
-          continue;
+        final seguras = [
+          for (final c in await _candidatos(t.id))
+            if (c.segura) c,
+        ];
+        for (final c in seguras) {
+          disputas[c.id] = (disputas[c.id] ?? 0) + 1;
         }
-        // Outra movimentação pendente disputa o mesmo registro: deixa para
-        // o administrador decidir.
-        usados.add(seguras.single.id);
-        await _conciliar(executorId, t.id, seguras.single);
+        if (seguras.length == 1) escolhas[t.id] = seguras.single;
+      }
+      var n = 0;
+      for (final MapEntry(key: id, value: c) in escolhas.entries) {
+        // Duas movimentações disputam o mesmo registro: o administrador
+        // decide.
+        if (disputas[c.id]! > 1) continue;
+        await _conciliar(executorId, id, c);
         n++;
       }
       return n;
@@ -1001,6 +1013,29 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
       return partes.isEmpty ? null : partes.join(' · ');
     }
 
+    final textoBanco = '${t.descricao} ${t.identificacao ?? ''}';
+
+    /// O extrato identifica o cliente ou fornecedor do lançamento? Sem
+    /// nenhum dos dois, vale a descrição.
+    Future<bool> identifica(LancamentoRow l) async {
+      if (l.clienteId != null) {
+        final c = await (_db.select(
+          _db.clientes,
+        )..where((x) => x.id.equals(l.clienteId!))).getSingleOrNull();
+        return c != null && extratoIdentifica(textoBanco, c.nome, c.documento);
+      }
+      if (l.fornecedorId != null) {
+        final f = await (_db.select(
+          _db.fornecedores,
+        )..where((x) => x.id.equals(l.fornecedorId!))).getSingleOrNull();
+        return f != null && extratoIdentifica(textoBanco, f.nome, f.documento);
+      }
+      return palavras
+          .difference(_palavrasGenericas)
+          .intersection(_palavras(l.descricao))
+          .isNotEmpty;
+    }
+
     final ini = t.data.subtract(const Duration(days: 7));
     final fim = t.data.add(const Duration(days: 8));
 
@@ -1031,6 +1066,7 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
           data: b.data,
           valor: b.valor,
           pontos: pontos(b.data, texto, b.contaId),
+          identificado: await identifica(l),
           detalhe: await detalheDe(l),
           lancamentoId: l.id,
         ),
@@ -1072,6 +1108,7 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
           pontos:
               pontos(p.vencimento, texto, l.contaId) -
               (p.vencimento.difference(t.data).inDays.abs() > 3 ? 10 : 0),
+          identificado: await identifica(l),
           detalhe: await detalheDe(l),
           lancamentoId: l.id,
         ),
@@ -1107,6 +1144,9 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
             data: pf.data,
             valor: pf.valor,
             pontos: pontos(pf.data, 'fatura cartao ${cartao.nome}', pf.contaId),
+            identificado: palavras
+                .intersection(_palavras('fatura cartao ${cartao.nome}'))
+                .isNotEmpty,
             detalhe: cartao.nome,
           ),
         );
@@ -1216,6 +1256,46 @@ extension ExtratosFinanceiro on ServicoFinanceiro {
     await _mudarSituacao(t.id, SituacaoTransacao.conciliada, executorId);
   }
 }
+
+/// O texto do extrato traz o CPF/CNPJ ou o nome da pessoa? Com nome de
+/// duas ou mais palavras, pelo menos duas precisam aparecer (só "Silva"
+/// não identifica ninguém).
+bool extratoIdentifica(String textoBanco, String nome, String? documento) {
+  final doc = (documento ?? '').replaceAll(RegExp(r'\D'), '');
+  // Pontuação de CPF/CNPJ fora, para achar 123.456.789-09 e 12345678909.
+  final semPontos = textoBanco.replaceAll(RegExp(r'(?<=\d)[.\-/](?=\d)'), '');
+  if (doc.length >= 11 && RegExp('(?<!\\d)$doc(?!\\d)').hasMatch(semPontos)) {
+    return true;
+  }
+  Set<String> nomes(String s) => {
+    for (final p in _semAcentoMin(s).split(RegExp(r'[^a-z0-9]+')))
+      if (p.length >= 3 && !_ligacoesDeNome.contains(p)) p,
+  };
+  final doNome = nomes(nome);
+  if (doNome.isEmpty) return false;
+  final comuns = doNome.intersection(nomes(textoBanco)).length;
+  return comuns >= (doNome.length >= 2 ? 2 : 1);
+}
+
+const _ligacoesDeNome = {'das', 'dos', 'ltda', 'eireli', 'epp'};
+
+/// Palavras do banco que não dizem quem pagou nem por quê.
+const _palavrasGenericas = {
+  'recebido',
+  'recebida',
+  'enviado',
+  'enviada',
+  'pagamento',
+  'pago',
+  'compra',
+  'debito',
+  'credito',
+  'cartao',
+  'transferencia',
+  'transf',
+  'deposito',
+  'boleto',
+};
 
 Set<String> _palavras(String s) => {
   for (final p in _semAcentoMin(s).split(RegExp(r'[^a-z0-9]+')))

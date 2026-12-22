@@ -255,7 +255,10 @@ void main() {
     await orc.aprovar(
       gestor,
       id,
-      DadosAprovacao(dataServico: DateTime(2026, 12, 16, 9), valorReceita: 5000),
+      DadosAprovacao(
+        dataServico: DateTime(2026, 12, 16, 9),
+        valorReceita: 5000,
+      ),
     );
     final l = await db.select(db.lancamentos).getSingle();
     expect(l.valorTotal, 5000);
