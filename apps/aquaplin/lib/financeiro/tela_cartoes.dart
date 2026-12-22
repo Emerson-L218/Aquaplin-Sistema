@@ -6,6 +6,7 @@ import '../dados/servicos.dart';
 import '../tema.dart';
 import '../ui/formatos.dart';
 import '../ui/painel.dart';
+import '../ui/rolagem.dart';
 import 'comum_financeiro.dart';
 import 'detalhe_lancamento.dart';
 import 'dialogo_lancamento.dart';
@@ -311,82 +312,62 @@ class _Faturas extends ConsumerWidget {
       );
     }
     const cab = TextStyle(fontWeight: FontWeight.w700, fontSize: 12);
-    return LayoutBuilder(
-      builder: (context, limites) => SingleChildScrollView(
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minWidth: limites.maxWidth),
-            child: DataTable(
-              key: const ValueKey('cartoes.faturas'),
-              showCheckboxColumn: false,
-              headingRowHeight: 34,
-              dataRowMinHeight: 32,
-              dataRowMaxHeight: 44,
-              columnSpacing: 16,
-              headingRowColor: const WidgetStatePropertyAll(Color(0xFFE6EEF9)),
-              columns: const [
-                DataColumn(label: Text('Fatura', style: cab)),
-                DataColumn(label: Text('Fecha', style: cab)),
-                DataColumn(label: Text('Vence', style: cab)),
-                DataColumn(label: Text('Compras', style: cab), numeric: true),
-                DataColumn(
-                  label: Text('Total (R\$)', style: cab),
-                  numeric: true,
-                ),
-                DataColumn(
-                  label: Text('Pago (R\$)', style: cab),
-                  numeric: true,
-                ),
-                DataColumn(
-                  label: Text('Em aberto (R\$)', style: cab),
-                  numeric: true,
-                ),
-                DataColumn(label: Text('Situação', style: cab)),
-                DataColumn(label: Text('Ação', style: cab)),
-              ],
-              rows: [
-                for (final f in faturas)
-                  DataRow(
-                    onSelectChanged: (_) => abrirFatura(context, f.fatura.id),
-                    cells: [
-                      DataCell(Text(mesAno(f.fatura.referencia))),
-                      DataCell(Text(formatarData(f.fatura.fechamento))),
-                      DataCell(Text(formatarData(f.fatura.vencimento))),
-                      DataCell(Text('${f.quantidade}')),
-                      DataCell(Text(formatarCentavos(f.total))),
-                      DataCell(Text(formatarCentavos(f.pago))),
-                      DataCell(
-                        Text(
-                          formatarCentavos(f.emAberto),
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                      DataCell(
-                        EtiquetaSituacao(
-                          f.situacao.nome,
-                          corDaFatura(f.situacao),
-                        ),
-                      ),
-                      DataCell(
-                        podePagar &&
-                                f.emAberto > 0 &&
-                                f.situacao != SituacaoFatura.futura
-                            ? TextButton(
-                                key: ValueKey(
-                                  'cartoes.pagar.${mesAno(f.fatura.referencia)}',
-                                ),
-                                onPressed: () => pagarFatura(context, ref, f),
-                                child: const Text('Pagar fatura'),
-                              )
-                            : const SizedBox(),
-                      ),
-                    ],
+    return TabelaRolavel(
+      tabela: DataTable(
+        key: const ValueKey('cartoes.faturas'),
+        showCheckboxColumn: false,
+        headingRowHeight: 34,
+        dataRowMinHeight: 32,
+        dataRowMaxHeight: 44,
+        columnSpacing: 16,
+        headingRowColor: const WidgetStatePropertyAll(Color(0xFFE6EEF9)),
+        columns: const [
+          DataColumn(label: Text('Fatura', style: cab)),
+          DataColumn(label: Text('Fecha', style: cab)),
+          DataColumn(label: Text('Vence', style: cab)),
+          DataColumn(label: Text('Compras', style: cab), numeric: true),
+          DataColumn(label: Text('Total (R\$)', style: cab), numeric: true),
+          DataColumn(label: Text('Pago (R\$)', style: cab), numeric: true),
+          DataColumn(label: Text('Em aberto (R\$)', style: cab), numeric: true),
+          DataColumn(label: Text('Situação', style: cab)),
+          DataColumn(label: Text('Ação', style: cab)),
+        ],
+        rows: [
+          for (final f in faturas)
+            DataRow(
+              onSelectChanged: (_) => abrirFatura(context, f.fatura.id),
+              cells: [
+                DataCell(Text(mesAno(f.fatura.referencia))),
+                DataCell(Text(formatarData(f.fatura.fechamento))),
+                DataCell(Text(formatarData(f.fatura.vencimento))),
+                DataCell(Text('${f.quantidade}')),
+                DataCell(Text(formatarCentavos(f.total))),
+                DataCell(Text(formatarCentavos(f.pago))),
+                DataCell(
+                  Text(
+                    formatarCentavos(f.emAberto),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
+                ),
+                DataCell(
+                  EtiquetaSituacao(f.situacao.nome, corDaFatura(f.situacao)),
+                ),
+                DataCell(
+                  podePagar &&
+                          f.emAberto > 0 &&
+                          f.situacao != SituacaoFatura.futura
+                      ? TextButton(
+                          key: ValueKey(
+                            'cartoes.pagar.${mesAno(f.fatura.referencia)}',
+                          ),
+                          onPressed: () => pagarFatura(context, ref, f),
+                          child: const Text('Pagar fatura'),
+                        )
+                      : const SizedBox(),
+                ),
               ],
             ),
-          ),
-        ),
+        ],
       ),
     );
   }

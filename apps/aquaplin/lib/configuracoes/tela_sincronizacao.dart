@@ -8,6 +8,7 @@ import '../dados/sincronizacao.dart';
 import '../tema.dart';
 import '../ui/formatos.dart';
 import '../ui/painel.dart';
+import '../ui/rolagem.dart';
 import 'tela_usuarios.dart' show confirmar;
 
 final _dispositivosProvider =
@@ -201,8 +202,7 @@ class _TabelaCelulares extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final agora = DateTime.now();
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    return RolagemHorizontal(
       child: DataTable(
         headingRowHeight: 32,
         dataRowMinHeight: 34,

@@ -7,6 +7,7 @@ import '../shell/estado_shell.dart';
 import '../tema.dart';
 import '../ui/formatos.dart';
 import '../ui/painel.dart';
+import '../ui/rolagem.dart';
 import 'dialogos_estoque.dart';
 
 final _pendenciasProvider = FutureProvider.autoDispose
@@ -92,8 +93,8 @@ class _TelaPendenciasEstoqueState extends ConsumerState<TelaPendenciasEstoque> {
                     style: TextStyle(color: CoresAquaplin.textoSecundario),
                   ),
                 ),
-                AsyncData(:final value) => SingleChildScrollView(
-                  child: DataTable(
+                AsyncData(:final value) => TabelaRolavel(
+                  tabela: DataTable(
                     key: const ValueKey('pendencias.tabela'),
                     headingRowHeight: 34,
                     headingRowColor: const WidgetStatePropertyAll(

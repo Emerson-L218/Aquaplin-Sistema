@@ -10,6 +10,7 @@ import '../financeiro/comum_financeiro.dart';
 import '../tema.dart';
 import '../ui/formatos.dart';
 import '../ui/painel.dart';
+import '../ui/rolagem.dart';
 import 'seletor_produto.dart';
 
 /// Abre a janela "Abrir arquivo" para escolher o XML da nota fiscal. Os
@@ -303,82 +304,75 @@ class _TelaEstoqueEmpresaState extends ConsumerState<TelaEstoqueEmpresa> {
                     'fornecedor em "Nova compra" ou "Importar nota (XML)".',
                   ),
                 )
-              : SingleChildScrollView(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: DataTable(
-                      headingRowHeight: 34,
-                      dataRowMinHeight: 34,
-                      dataRowMaxHeight: 44,
-                      columns: const [
-                        DataColumn(label: Text('Produto')),
-                        DataColumn(label: Text('Saldo'), numeric: true),
-                        DataColumn(label: Text('Custo médio'), numeric: true),
-                        DataColumn(label: Text('Valor'), numeric: true),
-                        DataColumn(label: Text('Última compra')),
-                        DataColumn(label: Text('Validade')),
-                        DataColumn(label: Text('')),
-                      ],
-                      rows: [
-                        for (final l in _linhas)
-                          DataRow(
-                            key: ValueKey('empresa.linha.${l.produto.id}'),
-                            cells: [
-                              DataCell(Text(l.produto.descricao)),
-                              DataCell(
-                                Text(
-                                  formatarQuantidade(l.saldo, l.unidade),
-                                  key: ValueKey(
-                                    'empresa.saldo.${l.produto.id}',
-                                  ),
-                                ),
+              : TabelaRolavel(
+                  tabela: DataTable(
+                    headingRowHeight: 34,
+                    dataRowMinHeight: 34,
+                    dataRowMaxHeight: 44,
+                    columns: const [
+                      DataColumn(label: Text('Produto')),
+                      DataColumn(label: Text('Saldo'), numeric: true),
+                      DataColumn(label: Text('Custo médio'), numeric: true),
+                      DataColumn(label: Text('Valor'), numeric: true),
+                      DataColumn(label: Text('Última compra')),
+                      DataColumn(label: Text('Validade')),
+                      DataColumn(label: Text('')),
+                    ],
+                    rows: [
+                      for (final l in _linhas)
+                        DataRow(
+                          key: ValueKey('empresa.linha.${l.produto.id}'),
+                          cells: [
+                            DataCell(Text(l.produto.descricao)),
+                            DataCell(
+                              Text(
+                                formatarQuantidade(l.saldo, l.unidade),
+                                key: ValueKey('empresa.saldo.${l.produto.id}'),
                               ),
-                              DataCell(
-                                Text(
-                                  '${formatarDinheiro(l.custoMedio)}/${l.unidade}',
-                                ),
+                            ),
+                            DataCell(
+                              Text(
+                                '${formatarDinheiro(l.custoMedio)}/${l.unidade}',
                               ),
-                              DataCell(
-                                Text(formatarDinheiro(l.valorEmEstoque)),
+                            ),
+                            DataCell(Text(formatarDinheiro(l.valorEmEstoque))),
+                            DataCell(
+                              Text(
+                                l.ultimaCompra == null
+                                    ? '–'
+                                    : formatarData(l.ultimaCompra!),
                               ),
-                              DataCell(
-                                Text(
-                                  l.ultimaCompra == null
-                                      ? '–'
-                                      : formatarData(l.ultimaCompra!),
-                                ),
+                            ),
+                            DataCell(
+                              Text(
+                                l.proximaValidade == null
+                                    ? '–'
+                                    : formatarData(l.proximaValidade!),
                               ),
-                              DataCell(
-                                Text(
-                                  l.proximaValidade == null
-                                      ? '–'
-                                      : formatarData(l.proximaValidade!),
-                                ),
-                              ),
-                              DataCell(
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    for (final a in AcaoDeposito.values)
-                                      IconButton(
-                                        key: ValueKey(
-                                          'empresa.${a.name}.${l.produto.id}',
-                                        ),
-                                        tooltip: a.dica,
-                                        icon: Icon(a.icone, size: 18),
-                                        onPressed:
-                                            a != AcaoDeposito.ajustar &&
-                                                l.saldo <= 0
-                                            ? null
-                                            : () => _movimentar(l, a),
+                            ),
+                            DataCell(
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  for (final a in AcaoDeposito.values)
+                                    IconButton(
+                                      key: ValueKey(
+                                        'empresa.${a.name}.${l.produto.id}',
                                       ),
-                                  ],
-                                ),
+                                      tooltip: a.dica,
+                                      icon: Icon(a.icone, size: 18),
+                                      onPressed:
+                                          a != AcaoDeposito.ajustar &&
+                                              l.saldo <= 0
+                                          ? null
+                                          : () => _movimentar(l, a),
+                                    ),
+                                ],
                               ),
-                            ],
-                          ),
-                      ],
-                    ),
+                            ),
+                          ],
+                        ),
+                    ],
                   ),
                 ),
         ),

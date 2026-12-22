@@ -8,6 +8,7 @@ import '../shell/estado_shell.dart';
 import '../tema.dart';
 import '../ui/formatos.dart';
 import '../ui/painel.dart';
+import '../ui/rolagem.dart';
 
 /// Filtro da lista de produtos (guardado enquanto o programa está aberto).
 class _FiltroLista extends Notifier<FiltroProdutos> {
@@ -302,112 +303,102 @@ class _Tabela extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return LayoutBuilder(
-      builder: (context, limites) => SingleChildScrollView(
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minWidth: limites.maxWidth),
-            child: DataTable(
-              headingRowHeight: 34,
-              dataRowMinHeight: 32,
-              dataRowMaxHeight: 42,
-              columnSpacing: 16,
-              horizontalMargin: 12,
-              headingRowColor: const WidgetStatePropertyAll(Color(0xFFE6EEF9)),
-              columns: [
-                const DataColumn(label: Text('Produto')),
-                const DataColumn(label: Text('Marca')),
-                const DataColumn(label: Text('Categoria')),
-                const DataColumn(label: Text('Função')),
-                const DataColumn(label: Text('Unidade')),
-                const DataColumn(
-                  label: Tooltip(
-                    message:
-                        'Dose usual: sugere a quantidade no serviço pelo '
-                        'volume da piscina',
-                    child: Text('Dose'),
-                  ),
-                ),
-                const DataColumn(
-                  label: Tooltip(
-                    message:
-                        'Correção da água: sugere produto e quantidade pela '
-                        'medição de pH, cloro ou alcalinidade',
-                    child: Text('Correção da água'),
-                  ),
-                ),
-                if (podeEditar) const DataColumn(label: Text('')),
-              ],
-              rows: [
-                for (final p in pagina.itens)
-                  DataRow(
-                    key: ValueKey('produtos.linha.${p.produto.chave}'),
-                    color: p.ativo
-                        ? null
-                        : const WidgetStatePropertyAll(Color(0xFFF3F3F3)),
-                    cells: [
-                      DataCell(
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 260),
-                              child: Text(
-                                p.produto.nome,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  color: p.ativo
-                                      ? null
-                                      : CoresAquaplin.textoSecundario,
-                                  decoration: p.ativo
-                                      ? null
-                                      : TextDecoration.lineThrough,
-                                ),
-                              ),
-                            ),
-                            if (p.manual) ...[
-                              const SizedBox(width: 6),
-                              const _EtiquetaManual(),
-                            ],
-                          ],
-                        ),
-                      ),
-                      DataCell(Text(p.produto.marca)),
-                      DataCell(Text(p.categoria.nome)),
-                      DataCell(
-                        SizedBox(
-                          width: 280,
-                          child: Tooltip(
-                            message: p.produto.funcao ?? '',
-                            waitDuration: const Duration(milliseconds: 600),
-                            child: Text(
-                              p.produto.funcao ?? '—',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 12.5),
-                            ),
+    return TabelaRolavel(
+      tabela: DataTable(
+        headingRowHeight: 34,
+        dataRowMinHeight: 32,
+        dataRowMaxHeight: 42,
+        columnSpacing: 16,
+        horizontalMargin: 12,
+        headingRowColor: const WidgetStatePropertyAll(Color(0xFFE6EEF9)),
+        columns: [
+          const DataColumn(label: Text('Produto')),
+          const DataColumn(label: Text('Marca')),
+          const DataColumn(label: Text('Categoria')),
+          const DataColumn(label: Text('Função')),
+          const DataColumn(label: Text('Unidade')),
+          const DataColumn(
+            label: Tooltip(
+              message:
+                  'Dose usual: sugere a quantidade no serviço pelo '
+                  'volume da piscina',
+              child: Text('Dose'),
+            ),
+          ),
+          const DataColumn(
+            label: Tooltip(
+              message:
+                  'Correção da água: sugere produto e quantidade pela '
+                  'medição de pH, cloro ou alcalinidade',
+              child: Text('Correção da água'),
+            ),
+          ),
+          if (podeEditar) const DataColumn(label: Text('')),
+        ],
+        rows: [
+          for (final p in pagina.itens)
+            DataRow(
+              key: ValueKey('produtos.linha.${p.produto.chave}'),
+              color: p.ativo
+                  ? null
+                  : const WidgetStatePropertyAll(Color(0xFFF3F3F3)),
+              cells: [
+                DataCell(
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 260),
+                        child: Text(
+                          p.produto.nome,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: p.ativo
+                                ? null
+                                : CoresAquaplin.textoSecundario,
+                            decoration: p.ativo
+                                ? null
+                                : TextDecoration.lineThrough,
                           ),
                         ),
                       ),
-                      DataCell(
-                        podeEditar
-                            ? _SeletorUnidade(produto: p)
-                            : Text(p.produto.unidadeMedida ?? '—'),
-                      ),
-                      DataCell(_BotaoDose(produto: p, editavel: podeEditar)),
-                      DataCell(
-                        _BotaoCorrecao(produto: p, editavel: podeEditar),
-                      ),
-                      if (podeEditar) DataCell(_BotaoAtivo(produto: p)),
+                      if (p.manual) ...[
+                        const SizedBox(width: 6),
+                        const _EtiquetaManual(),
+                      ],
                     ],
                   ),
+                ),
+                DataCell(Text(p.produto.marca)),
+                DataCell(Text(p.categoria.nome)),
+                DataCell(
+                  SizedBox(
+                    width: 280,
+                    child: Tooltip(
+                      message: p.produto.funcao ?? '',
+                      waitDuration: const Duration(milliseconds: 600),
+                      child: Text(
+                        p.produto.funcao ?? '—',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12.5),
+                      ),
+                    ),
+                  ),
+                ),
+                DataCell(
+                  podeEditar
+                      ? _SeletorUnidade(produto: p)
+                      : Text(p.produto.unidadeMedida ?? '—'),
+                ),
+                DataCell(_BotaoDose(produto: p, editavel: podeEditar)),
+                DataCell(_BotaoCorrecao(produto: p, editavel: podeEditar)),
+                if (podeEditar) DataCell(_BotaoAtivo(produto: p)),
               ],
             ),
-          ),
-        ),
+        ],
       ),
     );
   }

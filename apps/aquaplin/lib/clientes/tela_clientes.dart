@@ -6,6 +6,7 @@ import '../dados/servicos.dart';
 import '../shell/estado_shell.dart';
 import '../tema.dart';
 import '../ui/painel.dart';
+import '../ui/rolagem.dart';
 import 'ficha_cliente.dart';
 import 'importacao_clientes.dart';
 import 'mensalidade_cliente.dart';
@@ -116,20 +117,18 @@ class _ListaClientesState extends ConsumerState<_ListaClientes> {
             ),
           if (!widget.historico &&
               ServicoImportacaoClientes.permissoes.every(sessao.pode))
-            TextButton.icon(
+            _AcaoCabecalho(
               key: const ValueKey('clientes.importar'),
-              style: TextButton.styleFrom(foregroundColor: Colors.white),
-              onPressed: () => abrirImportacaoClientes(context),
-              icon: const Icon(Icons.upload_file, size: 18),
-              label: const Text('Importar planilha'),
+              rotulo: 'Importar planilha',
+              icone: Icons.upload_file,
+              aoTocar: () => abrirImportacaoClientes(context),
             ),
           if (!widget.historico && sessao.pode(P.mensalidadesGerenciar))
-            TextButton.icon(
+            _AcaoCabecalho(
               key: const ValueKey('clientes.reajusteLote'),
-              style: TextButton.styleFrom(foregroundColor: Colors.white),
-              onPressed: () => abrirReajusteEmLote(context),
-              icon: const Icon(Icons.trending_up, size: 18),
-              label: const Text('Reajustar mensalidades'),
+              rotulo: 'Reajustar mensalidades',
+              icone: Icons.trending_up,
+              aoTocar: () => abrirReajusteEmLote(context),
             ),
         ],
         child: Column(
@@ -266,75 +265,66 @@ class _Tabela extends ConsumerWidget {
         ),
       );
     }
-    return LayoutBuilder(
-      builder: (context, limites) => SingleChildScrollView(
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minWidth: limites.maxWidth),
-            child: DataTable(
-              showCheckboxColumn: false,
-              headingRowHeight: 34,
-              dataRowMinHeight: 32,
-              dataRowMaxHeight: 40,
-              headingRowColor: const WidgetStatePropertyAll(Color(0xFFE6EEF9)),
-              columns: const [
-                DataColumn(label: Text('Código')),
-                DataColumn(label: Text('Nome / razão social')),
-                DataColumn(label: Text('Tipo')),
-                DataColumn(label: Text('Telefone')),
-                DataColumn(label: Text('Dias')),
-                DataColumn(label: Text('Cidade')),
-                DataColumn(label: Text('Situação')),
-              ],
-              rows: [
-                for (final c in pagina.itens)
-                  DataRow(
-                    key: ValueKey('clientes.linha.${c.codigo}'),
-                    onSelectChanged: (_) => ref
-                        .read(paginaAtivaProvider.notifier)
-                        .abrirCliente(c.id),
-                    cells: [
-                      DataCell(Text(c.codigo)),
-                      DataCell(
-                        Text(
-                          c.cliente.nome,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                      DataCell(EtiquetaTipo(c.tipo)),
-                      DataCell(Text(formatarTelefone(c.telefone))),
-                      DataCell(
-                        Text(
-                          c.diasAtendimento.isEmpty
-                              ? '—'
-                              : DiaSemana.descrever(c.diasAtendimento),
-                        ),
-                      ),
-                      DataCell(
-                        Text(
-                          [
-                            c.endereco?.cidade,
-                            c.endereco?.uf,
-                          ].whereType<String>().join(' / '),
-                        ),
-                      ),
-                      DataCell(
-                        Text(
-                          c.arquivado ? 'Arquivado' : 'Ativo',
-                          style: TextStyle(
-                            color: c.arquivado
-                                ? CoresAquaplin.textoSecundario
-                                : CoresAquaplin.sucesso,
-                          ),
-                        ),
-                      ),
-                    ],
+    return TabelaRolavel(
+      tabela: DataTable(
+        showCheckboxColumn: false,
+        headingRowHeight: 34,
+        dataRowMinHeight: 32,
+        dataRowMaxHeight: 40,
+        headingRowColor: const WidgetStatePropertyAll(Color(0xFFE6EEF9)),
+        columns: const [
+          DataColumn(label: Text('Código')),
+          DataColumn(label: Text('Nome / razão social')),
+          DataColumn(label: Text('Tipo')),
+          DataColumn(label: Text('Telefone')),
+          DataColumn(label: Text('Dias')),
+          DataColumn(label: Text('Cidade')),
+          DataColumn(label: Text('Situação')),
+        ],
+        rows: [
+          for (final c in pagina.itens)
+            DataRow(
+              key: ValueKey('clientes.linha.${c.codigo}'),
+              onSelectChanged: (_) =>
+                  ref.read(paginaAtivaProvider.notifier).abrirCliente(c.id),
+              cells: [
+                DataCell(Text(c.codigo)),
+                DataCell(
+                  Text(
+                    c.cliente.nome,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
+                ),
+                DataCell(EtiquetaTipo(c.tipo)),
+                DataCell(Text(formatarTelefone(c.telefone))),
+                DataCell(
+                  Text(
+                    c.diasAtendimento.isEmpty
+                        ? '—'
+                        : DiaSemana.descrever(c.diasAtendimento),
+                  ),
+                ),
+                DataCell(
+                  Text(
+                    [
+                      c.endereco?.cidade,
+                      c.endereco?.uf,
+                    ].whereType<String>().join(' / '),
+                  ),
+                ),
+                DataCell(
+                  Text(
+                    c.arquivado ? 'Arquivado' : 'Ativo',
+                    style: TextStyle(
+                      color: c.arquivado
+                          ? CoresAquaplin.textoSecundario
+                          : CoresAquaplin.sucesso,
+                    ),
+                  ),
+                ),
               ],
             ),
-          ),
-        ),
+        ],
       ),
     );
   }
@@ -559,4 +549,34 @@ class _DialogoFimTemporadaState extends State<_DialogoFimTemporada> {
       ],
     );
   }
+}
+
+/// Ação do cabeçalho: em janela estreita fica só o ícone (com a dica).
+class _AcaoCabecalho extends StatelessWidget {
+  const _AcaoCabecalho({
+    super.key,
+    required this.rotulo,
+    required this.icone,
+    required this.aoTocar,
+  });
+
+  final String rotulo;
+  final IconData icone;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.sizeOf(context).width < 1240
+      ? IconButton(
+          tooltip: rotulo,
+          color: Colors.white,
+          padding: EdgeInsets.zero,
+          onPressed: aoTocar,
+          icon: Icon(icone, size: 18),
+        )
+      : TextButton.icon(
+          style: TextButton.styleFrom(foregroundColor: Colors.white),
+          onPressed: aoTocar,
+          icon: Icon(icone, size: 18),
+          label: Text(rotulo),
+        );
 }

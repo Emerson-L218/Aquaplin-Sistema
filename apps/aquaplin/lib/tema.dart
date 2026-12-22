@@ -42,6 +42,11 @@ ThemeData temaAquaplin() {
     visualDensity: VisualDensity.compact,
     fontFamily: 'Segoe UI',
     dividerColor: CoresAquaplin.borda,
+    scrollbarTheme: const ScrollbarThemeData(
+      thumbColor: WidgetStatePropertyAll(Color(0xFF8FA6C8)),
+      trackColor: WidgetStatePropertyAll(CoresAquaplin.fundoLateral),
+      trackBorderColor: WidgetStatePropertyAll(Colors.transparent),
+    ),
     tooltipTheme: const TooltipThemeData(
       waitDuration: Duration(milliseconds: 400),
     ),

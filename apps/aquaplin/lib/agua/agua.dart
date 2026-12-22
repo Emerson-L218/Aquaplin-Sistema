@@ -11,6 +11,7 @@ import '../servicos/servicos_cliente.dart' show comHoraAtual;
 import '../tema.dart';
 import '../ui/formatos.dart';
 import '../ui/painel.dart';
+import '../ui/rolagem.dart';
 
 // ---------------------------------------------------------------------------
 // Cores e textos
@@ -839,8 +840,7 @@ class _TabelaMedicoes extends ConsumerWidget {
               ),
             ),
     );
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    return RolagemHorizontal(
       child: DataTable(
         headingRowHeight: 34,
         dataRowMinHeight: 30,

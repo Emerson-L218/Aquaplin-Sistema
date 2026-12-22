@@ -122,6 +122,12 @@ const topicosAjuda = <TopicoAjuda>[
     dicas: [
       'A ajuda mostra também quem pode usar cada tela (administrador, gestor '
           'ou técnico).',
+      'Em qualquer tela, **Page Down** e **Page Up** descem e sobem quase uma '
+          'tela; **End** vai ao fim e **Home** volta ao começo. Se houver '
+          'mais de uma área com barra de rolagem, clique antes na que quer '
+          'mover.',
+      'Quando há mais conteúdo do que cabe, a **barra de rolagem** fica '
+          'sempre visível à direita (ou embaixo, nas tabelas largas).',
     ],
   ),
   TopicoAjuda(
@@ -558,8 +564,9 @@ const topicosAjuda = <TopicoAjuda>[
       'Transferência entre contas da empresa: **Sem efeito**.',
     ],
     dicas: [
-      '**Confirmar sugestões seguras** faz de uma vez as que só têm uma '
-          'correspondência certa.',
+      '**Confirmar sugestões seguras** faz de uma vez as que têm uma só '
+          'correspondência, o mesmo valor e o nome ou CPF/CNPJ de quem pagou '
+          'no extrato. As outras esperam a sua conferência.',
       'No alto aparece o saldo do banco comparado com o do sistema.',
     ],
   ),

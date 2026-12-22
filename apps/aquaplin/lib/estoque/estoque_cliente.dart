@@ -6,6 +6,7 @@ import '../dados/servicos.dart';
 import '../tema.dart';
 import '../ui/formatos.dart';
 import '../ui/painel.dart';
+import '../ui/rolagem.dart';
 import 'dialogos_estoque.dart';
 
 /// Estoque de produtos do cliente, dentro da ficha: tabela com indicadores,
@@ -378,8 +379,7 @@ class _TabelaEstoque extends StatelessWidget {
     String q(double? v, LinhaEstoque l) =>
         v == null ? '—' : formatarQuantidade(v, l.unidade);
     return LayoutBuilder(
-      builder: (context, limites) => SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
+      builder: (context, limites) => RolagemHorizontal(
         child: ConstrainedBox(
           constraints: BoxConstraints(minWidth: limites.maxWidth),
           child: DataTable(
@@ -507,8 +507,7 @@ class _TabelaCompras extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
-      builder: (context, limites) => SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
+      builder: (context, limites) => RolagemHorizontal(
         child: ConstrainedBox(
           constraints: BoxConstraints(minWidth: limites.maxWidth),
           child: DataTable(
