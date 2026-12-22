@@ -1,6 +1,6 @@
 # Estrutura do banco de dados
 
-Gerado automaticamente a partir do banco real (esquema 21, versão 0.31.1) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
+Gerado automaticamente a partir do banco real (esquema 22, versão 0.32.1) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
 
 ## Regras comuns
 
@@ -9,7 +9,7 @@ Gerado automaticamente a partir do banco real (esquema 21, versão 0.31.1) com `
 - Toda alteração relevante grava a tabela `auditoria` (quem, quando, campo, valor anterior e novo).
 - Estoque é controlado por **movimentações** (entradas e saídas com lotes), nunca por alteração direta da quantidade.
 
-## Tabelas (64)
+## Tabelas (66)
 
 ### `anexos`
 
@@ -420,6 +420,47 @@ Faixa de cada parâmetro da água (pH, cloro livre…). Dentro de `minIdeal..max
 | `max_aceitavel` | REAL | sim |  |
 | `atualizado_em` | INTEGER | sim |  |
 | `atualizado_por` | TEXT | não |  |
+
+### `fatura_ajustes`
+
+Ajuste pontual do valor da fatura (desconto, acréscimo...). Desfeito, fica guardado com `excluido_em` e o motivo.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `fatura_id` | TEXT | sim | `faturas` |
+| `tipo` | TEXT | sim |  |
+| `valor` | INTEGER | sim |  |
+| `justificativa` | TEXT | sim |  |
+| `valor_anterior` | INTEGER | sim |  |
+| `valor_novo` | INTEGER | sim |  |
+| `motivo_desfazer` | TEXT | não |  |
+
+### `faturas`
+
+Fatura mensal de um cliente: quanto ele deve pagar. O rascunho não conta em nenhum total; emitida, vira um lançamento a receber. O dinheiro recebido fica em `baixas`, nunca aqui.
+
+Além das colunas padrão:
+
+| Coluna | Tipo | Obrigatória | Liga com |
+|---|---|---|---|
+| `numero` | INTEGER | não |  |
+| `cliente_id` | TEXT | sim | `clientes` |
+| `competencia` | INTEGER | sim |  |
+| `chave` | TEXT | não |  |
+| `descricao` | TEXT | sim |  |
+| `valor_original` | INTEGER | sim |  |
+| `valor_final` | INTEGER | sim |  |
+| `vencimento` | INTEGER | sim |  |
+| `emitida_em` | INTEGER | não |  |
+| `situacao` | TEXT | sim |  |
+| `lancamento_id` | TEXT | não | `lancamentos` |
+| `mensalidade_id` | TEXT | não | `mensalidades` |
+| `inverno` | INTEGER | sim |  |
+| `observacoes` | TEXT | não |  |
+| `cancelada_em` | INTEGER | não |  |
+| `motivo_cancelamento` | TEXT | não |  |
 
 ### `faturas_cartao`
 

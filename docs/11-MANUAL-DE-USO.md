@@ -203,10 +203,15 @@ Abra o cliente e use as abas:
   Se aparecer o aviso de **compras dos clientes**, clique em *Ver compras
   dos clientes*, marque as que a AquaPlin pagou e clique em *A AquaPlin
   pagou* (ou *O cliente pagou*).
-- **Gerar mensalidades do mês**: na primeira vez que abrir o Painel no mês,
-  o programa pergunta se quer ver a prévia. Confira a lista e clique
-  em *Gerar contas a receber*. O dia de vencimento de cada cliente fica na
-  ficha, ao lado da mensalidade (*mudar*).
+- **Faturas de clientes**: na primeira vez que abrir o Painel no mês, o
+  programa avisa quantas faturas faltam. Clique em *Gerar faturas do mês*,
+  confira a lista e clique em *Gerar rascunhos*. Se um cliente deve pagar
+  outro valor só neste mês, clique nele e em *Ajustar valor* (precisa de
+  justificativa; a mensalidade do cadastro não muda). Depois clique em
+  *Emitir rascunhos*. Quando o cliente pagar, clique em *Receber*; pode ser
+  só uma parte. *Salvar PDF*, dentro da fatura, guarda o arquivo para mandar
+  ao cliente. O dia de vencimento fica na ficha, ao lado da mensalidade
+  (*mudar*).
 - **Lembrar pagamentos** (na mesma tela): mostra as mensalidades atrasadas do
   mês. Clique em *Lembrar* no cliente, ou em *Lembrar todos os atrasados*
   para ir um por um. O WhatsApp abre com a mensagem pronta (valor, mês e

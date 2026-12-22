@@ -297,6 +297,73 @@ class LancamentoRateios extends Table with ColunasPadrao {
 }
 
 // ---------------------------------------------------------------------------
+// Faturas de clientes (esquema 22)
+// ---------------------------------------------------------------------------
+
+/// Fatura mensal de um cliente: quanto ele deve pagar. O rascunho não conta
+/// em nenhum total; emitida, vira um lançamento a receber. O dinheiro
+/// recebido fica em `baixas`, nunca aqui.
+@DataClassName('FaturaRow')
+@TableIndex(name: 'idx_faturas_competencia', columns: {#competencia})
+@TableIndex(name: 'idx_faturas_cliente', columns: {#clienteId})
+class Faturas extends Table with ColunasPadrao {
+  /// Número legível (FAT-000001). Gerado no PC.
+  IntColumn get numero => integer().nullable().unique()();
+  TextColumn get clienteId => text().references(Clientes, #id)();
+
+  /// Mês de referência (dia 1). Nunca muda com a data do pagamento.
+  DateTimeColumn get competencia => dateTime()();
+
+  /// `<cliente>/2026-12`: impede duas faturas do mesmo cliente e mês.
+  /// Nulo quando cancelada.
+  TextColumn get chave => text().nullable().unique()();
+
+  /// Serviços prestados.
+  TextColumn get descricao => text()();
+
+  /// Mensalidade no momento em que a fatura foi gerada (centavos).
+  IntColumn get valorOriginal => integer()();
+
+  /// Valor original mais os ajustes (centavos): o que o cliente paga.
+  IntColumn get valorFinal => integer()();
+  DateTimeColumn get vencimento => dateTime()();
+  DateTimeColumn get emitidaEm => dateTime().nullable()();
+
+  /// Gravadas: `RASCUNHO`, `EMITIDA` ou `CANCELADA`. Paga, parcialmente
+  /// paga e vencida são calculadas pelos recebimentos e pela data.
+  TextColumn get situacao => text()();
+
+  /// Conta a receber criada na emissão.
+  TextColumn get lancamentoId =>
+      text().nullable().unique().references(Lancamentos, #id)();
+  TextColumn get mensalidadeId =>
+      text().nullable().references(Mensalidades, #id)();
+  BoolColumn get inverno => boolean().withDefault(const Constant(false))();
+  TextColumn get observacoes => text().nullable()();
+  DateTimeColumn get canceladaEm => dateTime().nullable()();
+  TextColumn get motivoCancelamento => text().nullable()();
+}
+
+/// Ajuste pontual do valor da fatura (desconto, acréscimo...). Desfeito,
+/// fica guardado com `excluido_em` e o motivo.
+@DataClassName('FaturaAjusteRow')
+@TableIndex(name: 'idx_fatura_ajustes_fatura', columns: {#faturaId})
+class FaturaAjustes extends Table with ColunasPadrao {
+  TextColumn get faturaId => text().references(Faturas, #id)();
+
+  /// `DESCONTO`, `ACRESCIMO`, `ABATIMENTO`, `COMPLEMENTAR`, `CORRECAO`,
+  /// `OUTRO_MENOS` ou `OUTRO_MAIS`.
+  TextColumn get tipo => text()();
+
+  /// Quanto o valor mudou (centavos; negativo diminui).
+  IntColumn get valor => integer()();
+  TextColumn get justificativa => text()();
+  IntColumn get valorAnterior => integer()();
+  IntColumn get valorNovo => integer()();
+  TextColumn get motivoDesfazer => text().nullable()();
+}
+
+// ---------------------------------------------------------------------------
 // Extratos e conciliação (Entrega F5)
 // ---------------------------------------------------------------------------
 

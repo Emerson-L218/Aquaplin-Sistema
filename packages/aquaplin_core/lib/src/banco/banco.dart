@@ -78,6 +78,8 @@ part 'banco.g.dart';
     FaturasCartao,
     PagamentosFatura,
     LancamentoRateios,
+    Faturas,
+    FaturaAjustes,
     ExtratosImportados,
     ExtratoTransacoes,
     Conciliacoes,
@@ -414,6 +416,16 @@ class AquaplinDb extends _$AquaplinDb {
           );
         }
       }
+      if (from < 22) {
+        // Faturas de clientes. Só acrescenta: as mensalidades já geradas
+        // ganham a fatura correspondente, com os mesmos valores.
+        await m.createTable(faturas);
+        await m.createTable(faturaAjustes);
+        await _criarIndice(idxFaturasCompetencia);
+        await _criarIndice(idxFaturasCliente);
+        await _criarIndice(idxFaturaAjustesFatura);
+        await _faturasDasMensalidades();
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -566,6 +578,47 @@ class AquaplinDb extends _$AquaplinDb {
     }
   }
 
+  /// Uma fatura emitida (ou cancelada) para cada mensalidade já gerada. Os
+  /// lançamentos não mudam; a fatura usa o mesmo id para nunca repetir.
+  Future<void> _faturasDasMensalidades() async {
+    final linhas = await customSelect(
+      'SELECT l.id, l.numero, l.chave_origem, l.cancelado_em, '
+      "l.descricao LIKE '%(inverno)' AS inverno FROM lancamentos l "
+      "WHERE l.origem = 'MENSALIDADE' AND l.excluido_em IS NULL "
+      'AND l.cliente_id IS NOT NULL AND l.chave_origem IS NOT NULL '
+      'AND l.id NOT IN (SELECT id FROM faturas) '
+      'ORDER BY l.competencia, l.numero',
+    ).get();
+    for (final r in linhas) {
+      final cancelada = r.data['cancelado_em'] != null;
+      await customStatement(
+        'INSERT INTO faturas (id, criado_em, criado_por, atualizado_em, '
+        'atualizado_por, versao, dispositivo_origem, numero, cliente_id, '
+        'competencia, chave, descricao, valor_original, valor_final, '
+        'vencimento, emitida_em, situacao, lancamento_id, mensalidade_id, '
+        'inverno, cancelada_em, motivo_cancelamento) '
+        'SELECT l.id, l.criado_em, l.criado_por, l.atualizado_em, '
+        'l.atualizado_por, 1, l.dispositivo_origem, ?, l.cliente_id, '
+        'l.competencia, ?, ?, l.valor_total, l.valor_total, '
+        'COALESCE((SELECT MIN(p.vencimento) FROM lancamento_parcelas p '
+        'WHERE p.lancamento_id = l.id), l.data_operacao), l.criado_em, ?, '
+        'l.id, (SELECT m.id FROM mensalidades m WHERE m.id = l.origem_id), '
+        '?, l.cancelado_em, l.motivo_cancelamento '
+        'FROM lancamentos l WHERE l.id = ?',
+        [
+          await proximoValor('faturas'),
+          cancelada
+              ? null
+              : r.read<String>('chave_origem').replaceFirst('MENSALIDADE/', ''),
+          'Limpeza e tratamento da piscina',
+          cancelada ? 'CANCELADA' : 'EMITIDA',
+          r.read<int>('inverno'),
+          r.read<String>('id'),
+        ],
+      );
+    }
+  }
+
   Future<bool> _temColuna(String tabela, String coluna) async {
     final linhas = await customSelect('PRAGMA table_info($tabela)').get();
     return linhas.any((l) => l.read<String>('name') == coluna);
@@ -607,7 +660,7 @@ class AquaplinDb extends _$AquaplinDb {
 }
 
 /// Versão atual da estrutura do banco (gravada em `PRAGMA user_version`).
-const versaoEsquemaAtual = 21;
+const versaoEsquemaAtual = 22;
 
 /// Chaves conhecidas da tabela de configurações.
 abstract final class ChavesConfig {

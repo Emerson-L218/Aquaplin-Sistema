@@ -173,7 +173,7 @@ const List<DescritorModulo> modulosRegistrados = [
       ),
       ItemMenu(
         codigo: 'financeiro.mensalidades',
-        rotulo: 'Gerar mensalidades do mês',
+        rotulo: 'Faturas de clientes',
         permissao: P.mensalidadesGerenciar,
         situacao: SituacaoModulo.disponivel,
       ),

@@ -119,14 +119,23 @@ void main() {
       ).reajustarMensalidade(adm, c, valor: 280, vigenteDesde: DateTime(2020));
     });
     await abrirMenuFinanceiro(tester, 'mensalidades');
+    await esperar(tester);
+    expect(find.text('Gerar faturas do mês (1)'), findsOneWidget);
+    await tocarEsperando(tester, find.byKey(const ValueKey('faturas.gerar')));
+    await esperar(tester);
     expect(find.textContaining('Ana Piscinas'), findsOneWidget);
     expect(find.text('R\$ 280,00'), findsOneWidget);
     await tocarEsperando(
       tester,
-      find.byKey(const ValueKey('mensalidades.gerar')),
+      find.byKey(const ValueKey('faturas.gerarEmitir')),
     );
     await esperar(tester);
+    expect(find.text('Ana Piscinas'), findsOneWidget);
+    // Gerar de novo não repete.
+    await tocarEsperando(tester, find.byKey(const ValueKey('faturas.gerar')));
+    await esperar(tester);
     expect(find.textContaining('já gerada'), findsOneWidget);
+    await tocarEsperando(tester, find.text('Voltar'));
 
     await abrirMenuFinanceiro(tester, 'painel');
     await esperar(tester);
@@ -203,16 +212,16 @@ void main() {
     });
     await abrirMenuFinanceiro(tester, 'painel');
     await esperar(tester);
-    expect(find.textContaining('Falta gerar a mensalidade'), findsOneWidget);
+    expect(find.textContaining('Falta gerar a fatura'), findsOneWidget);
     await tocarEsperando(
       tester,
       find.byKey(const ValueKey('painel.oferta.ver')),
     );
-    expect(find.byKey(const ValueKey('mensalidades.gerar')), findsOneWidget);
+    expect(find.byKey(const ValueKey('faturas.gerar')), findsOneWidget);
     // Na segunda vez no mesmo mês não pergunta de novo.
     await abrirMenuFinanceiro(tester, 'painel');
     await esperar(tester);
-    expect(find.textContaining('Falta gerar a mensalidade'), findsNothing);
+    expect(find.textContaining('Falta gerar a fatura'), findsNothing);
   });
 
   testWidgets('cartão: cadastro, compra em 3x, fatura e pagamento', (

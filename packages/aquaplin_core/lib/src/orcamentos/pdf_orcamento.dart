@@ -6,7 +6,10 @@ import 'package:pdf/widgets.dart' as pw;
 import '../banco/banco.dart';
 import '../clientes/validacoes.dart';
 import '../financeiro/calculos_financeiros.dart';
+import '../financeiro/servico_financeiro.dart';
 import 'servico_orcamentos.dart';
+
+part 'pdf_fatura.dart';
 
 // Cores do modelo de orçamento da AquaPlin (Orcam_0017).
 const _azul = PdfColor.fromInt(0xFF0A6FB4);
@@ -99,31 +102,25 @@ const _svgInstagram =
     'stroke-width="1.6"/>'
     '<circle cx="15.3" cy="8.7" r="0.9" fill="#FFFFFF"/></svg>';
 
-/// PDF do orçamento para enviar ao cliente, no modelo que a AquaPlin já
-/// usa (sem custos nem margem). [logo] e [assinatura] são imagens PNG
-/// (opcionais).
-Future<Uint8List> gerarPdfOrcamento(
-  OrcamentoDetalhe d,
-  DadosEmpresa empresa, {
-  Uint8List? logo,
-  Uint8List? assinatura,
-  FontesPdf? fontes,
-}) async {
-  final normal = fontes == null ? null : pw.Font.ttf(fontes.normal);
-  final media = fontes?.media == null ? normal : pw.Font.ttf(fontes!.media!);
-  final negrito = fontes?.negrito == null
-      ? media
-      : pw.Font.ttf(fontes!.negrito!);
-  final doc = pw.Document(
-    title: 'Orçamento ${d.numeroCurto} - ${d.cliente.nome}',
-    author: empresa.nome,
-    theme: normal == null
-        ? null
-        : pw.ThemeData.withFont(base: normal, bold: negrito),
-  );
-  final o = d.orcamento;
-  final c = d.cliente;
-  final p = d.piscina;
+/// Peças comuns dos PDFs da AquaPlin (orçamento e fatura).
+class _ModeloPdf {
+  factory _ModeloPdf(FontesPdf? fontes) {
+    final normal = fontes == null ? null : pw.Font.ttf(fontes.normal);
+    final media = fontes?.media == null ? normal : pw.Font.ttf(fontes!.media!);
+    final negrito = fontes?.negrito == null
+        ? media
+        : pw.Font.ttf(fontes!.negrito!);
+    return _ModeloPdf._(normal, media, negrito);
+  }
+  _ModeloPdf._(this.normal, this.media, this.negrito);
+
+  final pw.Font? normal;
+  final pw.Font? media;
+  final pw.Font? negrito;
+
+  pw.ThemeData? get tema => normal == null
+      ? null
+      : pw.ThemeData.withFont(base: normal, bold: negrito);
 
   pw.TextStyle estilo(
     double tamanho, {
@@ -138,7 +135,7 @@ Future<Uint8List> gerarPdfOrcamento(
     lineSpacing: 2.2,
   );
 
-  final pequeno = estilo(7.3, cor: _cinza);
+  pw.TextStyle get pequeno => estilo(7.3, cor: _cinza);
 
   pw.Widget contato(String svg, String texto) => pw.Row(
     mainAxisSize: pw.MainAxisSize.min,
@@ -200,6 +197,198 @@ Future<Uint8List> gerarPdfOrcamento(
     child: pw.Text(texto, style: estilo(8.8)),
   );
 
+  pw.Widget celula(
+    String t, {
+    pw.TextAlign alinhar = pw.TextAlign.left,
+    pw.TextStyle? s,
+  }) => pw.Padding(
+    padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 4.5),
+    child: pw.Text(t, style: s ?? estilo(8.8), textAlign: alinhar),
+  );
+
+  /// Logo, dados da empresa e quadro azul com o [titulo] e as [linhas].
+  pw.Widget cabecalho(
+    DadosEmpresa empresa,
+    Uint8List? logo,
+    String titulo,
+    List<String> linhas,
+  ) {
+    final telefoneEmpresa = textoOuNulo(empresa.telefone);
+    final whatsEmpresa = textoOuNulo(empresa.whatsapp);
+    return pw.Container(
+      padding: const pw.EdgeInsets.only(bottom: 10),
+      decoration: const pw.BoxDecoration(
+        border: pw.Border(bottom: pw.BorderSide(color: _azul, width: 1.6)),
+      ),
+      child: pw.Row(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          if (logo != null)
+            pw.Container(
+              width: 103,
+              height: 73,
+              alignment: pw.Alignment.centerLeft,
+              child: pw.Image(pw.MemoryImage(logo), fit: pw.BoxFit.contain),
+            ),
+          if (logo != null) pw.SizedBox(width: 11),
+          pw.Expanded(
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Text(
+                  empresa.nome,
+                  style: estilo(14, cor: _azul, forte: true),
+                ),
+                pw.SizedBox(height: 2),
+                if (textoOuNulo(empresa.documento) != null)
+                  pw.Text(
+                    'CNPJ: ${formatarDocumento(empresa.documento)}',
+                    style: pequeno,
+                  ),
+                pw.SizedBox(height: 3),
+                if (telefoneEmpresa != null || whatsEmpresa != null)
+                  pw.Row(
+                    children: [
+                      if (telefoneEmpresa != null)
+                        contato(
+                          _svgTelefone,
+                          formatarTelefone(telefoneEmpresa),
+                        ),
+                      if (telefoneEmpresa != null && whatsEmpresa != null)
+                        pw.SizedBox(width: 13),
+                      if (whatsEmpresa != null)
+                        contato(_svgWhatsApp, formatarTelefone(whatsEmpresa)),
+                    ],
+                  ),
+                if (textoOuNulo(empresa.email) != null) ...[
+                  pw.SizedBox(height: 3),
+                  contato(_svgEmail, empresa.email!.trim()),
+                ],
+                if (textoOuNulo(empresa.instagram) != null) ...[
+                  pw.SizedBox(height: 3),
+                  contato(_svgInstagram, empresa.instagram!.trim()),
+                ],
+                if (textoOuNulo(empresa.endereco) != null) ...[
+                  pw.SizedBox(height: 4),
+                  pw.Text(empresa.endereco!.trim(), style: pequeno),
+                ],
+              ],
+            ),
+          ),
+          pw.SizedBox(width: 10),
+          pw.Container(
+            width: 160,
+            decoration: pw.BoxDecoration(
+              color: _azulFundo,
+              borderRadius: pw.BorderRadius.circular(5),
+            ),
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+              children: [
+                pw.Container(
+                  height: 22,
+                  alignment: pw.Alignment.center,
+                  decoration: const pw.BoxDecoration(
+                    color: _azul,
+                    borderRadius: pw.BorderRadius.only(
+                      topLeft: pw.Radius.circular(5),
+                      topRight: pw.Radius.circular(5),
+                    ),
+                  ),
+                  child: pw.Text(
+                    titulo,
+                    style: estilo(9.6, cor: PdfColors.white, forte: true),
+                  ),
+                ),
+                pw.Padding(
+                  padding: const pw.EdgeInsets.fromLTRB(10, 7, 10, 8),
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      for (final (n, l) in linhas.indexed) ...[
+                        if (n > 0) pw.SizedBox(height: 4),
+                        pw.Text(l, style: estilo(9, forte: true)),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Quadro azul com o total.
+  pw.Widget quadroTotal(int total, {String rotulo = 'TOTAL'}) => pw.Align(
+    alignment: pw.Alignment.centerRight,
+    child: pw.Container(
+      width: 240,
+      height: 28,
+      padding: const pw.EdgeInsets.symmetric(horizontal: 10),
+      decoration: pw.BoxDecoration(
+        color: _azul,
+        borderRadius: pw.BorderRadius.circular(5),
+      ),
+      child: pw.Row(
+        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+        children: [
+          pw.Text(
+            rotulo,
+            style: estilo(11.5, cor: PdfColors.white, forte: true),
+          ),
+          pw.Text(
+            formatarDinheiro(total),
+            style: estilo(13.5, cor: PdfColors.white, forte: true),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  pw.Widget rodape(pw.Context ctx) => pw.Container(
+    margin: const pw.EdgeInsets.only(top: 8),
+    padding: const pw.EdgeInsets.only(top: 4),
+    decoration: const pw.BoxDecoration(
+      border: pw.Border(top: pw.BorderSide(color: _linhaClara, width: 0.6)),
+    ),
+    child: pw.Align(
+      alignment: pw.Alignment.centerRight,
+      child: pw.Text(
+        'Página ${ctx.pageNumber} de ${ctx.pagesCount}',
+        style: pequeno,
+      ),
+    ),
+  );
+}
+
+/// PDF do orçamento para enviar ao cliente, no modelo que a AquaPlin já
+/// usa (sem custos nem margem). [logo] e [assinatura] são imagens PNG
+/// (opcionais).
+Future<Uint8List> gerarPdfOrcamento(
+  OrcamentoDetalhe d,
+  DadosEmpresa empresa, {
+  Uint8List? logo,
+  Uint8List? assinatura,
+  FontesPdf? fontes,
+}) async {
+  final m = _ModeloPdf(fontes);
+  final estilo = m.estilo;
+  final secao = m.secao;
+  final duasColunas = m.duasColunas;
+  final paragrafo = m.paragrafo;
+  final celula = m.celula;
+  final pequeno = m.pequeno;
+  final doc = pw.Document(
+    title: 'Orçamento ${d.numeroCurto} - ${d.cliente.nome}',
+    author: empresa.nome,
+    theme: m.tema,
+  );
+  final o = d.orcamento;
+  final c = d.cliente;
+  final p = d.piscina;
+
   // Itens agrupados como no modelo: mão de obra, materiais, equipamentos.
   final grupos = <(String, String, List<OrcamentoItemRow>)>[
     (
@@ -229,15 +418,6 @@ Future<Uint8List> gerarPdfOrcamento(
       ],
     ),
   ];
-
-  pw.Widget celula(
-    String t, {
-    pw.TextAlign alinhar = pw.TextAlign.left,
-    pw.TextStyle? s,
-  }) => pw.Padding(
-    padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 4.5),
-    child: pw.Text(t, style: s ?? estilo(8.8), textAlign: alinhar),
-  );
 
   List<pw.Widget> tabela(
     String titulo,
@@ -313,8 +493,6 @@ Future<Uint8List> gerarPdfOrcamento(
     ];
   }
 
-  final telefoneEmpresa = textoOuNulo(empresa.telefone);
-  final whatsEmpresa = textoOuNulo(empresa.whatsapp);
   final whatsCliente = textoOuNulo(c.whatsapp) ?? textoOuNulo(c.telefone1);
   final enderecoCliente = _endereco(d.endereco);
   final validade = o.validoAte;
@@ -324,135 +502,12 @@ Future<Uint8List> gerarPdfOrcamento(
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
       margin: const pw.EdgeInsets.fromLTRB(36, 36, 36, 18),
-      footer: (ctx) => pw.Container(
-        margin: const pw.EdgeInsets.only(top: 8),
-        padding: const pw.EdgeInsets.only(top: 4),
-        decoration: const pw.BoxDecoration(
-          border: pw.Border(top: pw.BorderSide(color: _linhaClara, width: 0.6)),
-        ),
-        child: pw.Align(
-          alignment: pw.Alignment.centerRight,
-          child: pw.Text(
-            'Página ${ctx.pageNumber} de ${ctx.pagesCount}',
-            style: pequeno,
-          ),
-        ),
-      ),
+      footer: m.rodape,
       build: (ctx) => [
-        // Cabeçalho: logo, dados da empresa e quadro do número.
-        pw.Container(
-          padding: const pw.EdgeInsets.only(bottom: 10),
-          decoration: const pw.BoxDecoration(
-            border: pw.Border(bottom: pw.BorderSide(color: _azul, width: 1.6)),
-          ),
-          child: pw.Row(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              if (logo != null)
-                pw.Container(
-                  width: 103,
-                  height: 73,
-                  alignment: pw.Alignment.centerLeft,
-                  child: pw.Image(pw.MemoryImage(logo), fit: pw.BoxFit.contain),
-                ),
-              if (logo != null) pw.SizedBox(width: 11),
-              pw.Expanded(
-                child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: [
-                    pw.Text(
-                      empresa.nome,
-                      style: estilo(14, cor: _azul, forte: true),
-                    ),
-                    pw.SizedBox(height: 2),
-                    if (textoOuNulo(empresa.documento) != null)
-                      pw.Text(
-                        'CNPJ: ${formatarDocumento(empresa.documento)}',
-                        style: pequeno,
-                      ),
-                    pw.SizedBox(height: 3),
-                    if (telefoneEmpresa != null || whatsEmpresa != null)
-                      pw.Row(
-                        children: [
-                          if (telefoneEmpresa != null)
-                            contato(
-                              _svgTelefone,
-                              formatarTelefone(telefoneEmpresa),
-                            ),
-                          if (telefoneEmpresa != null && whatsEmpresa != null)
-                            pw.SizedBox(width: 13),
-                          if (whatsEmpresa != null)
-                            contato(
-                              _svgWhatsApp,
-                              formatarTelefone(whatsEmpresa),
-                            ),
-                        ],
-                      ),
-                    if (textoOuNulo(empresa.email) != null) ...[
-                      pw.SizedBox(height: 3),
-                      contato(_svgEmail, empresa.email!.trim()),
-                    ],
-                    if (textoOuNulo(empresa.instagram) != null) ...[
-                      pw.SizedBox(height: 3),
-                      contato(_svgInstagram, empresa.instagram!.trim()),
-                    ],
-                    if (textoOuNulo(empresa.endereco) != null) ...[
-                      pw.SizedBox(height: 4),
-                      pw.Text(empresa.endereco!.trim(), style: pequeno),
-                    ],
-                  ],
-                ),
-              ),
-              pw.SizedBox(width: 10),
-              pw.Container(
-                width: 160,
-                decoration: pw.BoxDecoration(
-                  color: _azulFundo,
-                  borderRadius: pw.BorderRadius.circular(5),
-                ),
-                child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-                  children: [
-                    pw.Container(
-                      height: 22,
-                      alignment: pw.Alignment.center,
-                      decoration: const pw.BoxDecoration(
-                        color: _azul,
-                        borderRadius: pw.BorderRadius.only(
-                          topLeft: pw.Radius.circular(5),
-                          topRight: pw.Radius.circular(5),
-                        ),
-                      ),
-                      child: pw.Text(
-                        'ORÇAMENTO Nº ${d.numeroCurto}',
-                        style: estilo(9.6, cor: PdfColors.white, forte: true),
-                      ),
-                    ),
-                    pw.Padding(
-                      padding: const pw.EdgeInsets.fromLTRB(10, 7, 10, 8),
-                      child: pw.Column(
-                        crossAxisAlignment: pw.CrossAxisAlignment.start,
-                        children: [
-                          pw.Text(
-                            'Data: ${_data(o.data)}',
-                            style: estilo(9, forte: true),
-                          ),
-                          if (validade != null) ...[
-                            pw.SizedBox(height: 4),
-                            pw.Text(
-                              'Validade: ${_data(validade)}',
-                              style: estilo(9, forte: true),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+        m.cabecalho(empresa, logo, 'ORÇAMENTO Nº ${d.numeroCurto}', [
+          'Data: ${_data(o.data)}',
+          if (validade != null) 'Validade: ${_data(validade)}',
+        ]),
         pw.SizedBox(height: 2),
         secao('CLIENTE'),
         duasColunas(
@@ -515,31 +570,7 @@ Future<Uint8List> gerarPdfOrcamento(
               ),
             ),
           ),
-        pw.Align(
-          alignment: pw.Alignment.centerRight,
-          child: pw.Container(
-            width: 240,
-            height: 28,
-            padding: const pw.EdgeInsets.symmetric(horizontal: 10),
-            decoration: pw.BoxDecoration(
-              color: _azul,
-              borderRadius: pw.BorderRadius.circular(5),
-            ),
-            child: pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-              children: [
-                pw.Text(
-                  'TOTAL',
-                  style: estilo(11.5, cor: PdfColors.white, forte: true),
-                ),
-                pw.Text(
-                  formatarDinheiro(d.total),
-                  style: estilo(13.5, cor: PdfColors.white, forte: true),
-                ),
-              ],
-            ),
-          ),
-        ),
+        m.quadroTotal(d.total),
         pw.SizedBox(height: 6),
         if (textoOuNulo(o.condicoesPagamento) != null) ...[
           secao('CONDIÇÕES DE PAGAMENTO'),
