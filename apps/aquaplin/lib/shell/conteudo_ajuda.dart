@@ -573,36 +573,45 @@ const topicosAjuda = <TopicoAjuda>[
   TopicoAjuda(
     id: 'mensalidades',
     grupo: _gFinanceiro,
-    titulo: 'Gerar mensalidades do mês',
-    icone: Icons.event_repeat,
-    ondeFica: 'Financeiro › Gerar mensalidades do mês',
+    titulo: 'Faturas de clientes',
+    icone: Icons.request_quote_outlined,
+    ondeFica: 'Financeiro › Faturas de clientes',
     paraQueServe:
-        'Cria as contas a receber das mensalidades de todos os clientes do '
-        'mês e lembra por WhatsApp quem ainda não pagou.',
+        'Gera, confere, ajusta e emite a fatura de cada cliente no mês. A '
+        'fatura é o valor a receber; o dinheiro só conta quando entra.',
     paginas: [Paginas.financeiroMensalidades],
-    quemPode: 'Administrador e gestor.',
+    quemPode:
+        'Administrador e gestor. Ajustar valores e cancelar fatura já '
+        'emitida: só o administrador.',
     passos: [
-      'Abra a tela (ou responda **sim** à pergunta que aparece no Painel na '
-          'primeira vez do mês).',
-      'Confira a lista de clientes e valores.',
-      'Clique em **Gerar contas a receber**.',
-      'Para cobrar, clique em **Lembrar pagamentos**: aparecem as '
-          'mensalidades atrasadas do mês (desligue **Só atrasadas** para ver '
-          'todas as em aberto).',
-      'Clique em **Lembrar** no cliente, ou em **Lembrar todos os '
-          'atrasados** para ir um por um. O WhatsApp abre com a mensagem '
-          'pronta (valor, mês e vencimento); confira e envie.',
+      'Escolha o mês e clique em **Gerar faturas do mês**. Confira a lista '
+          'e desmarque quem não deve pagar.',
+      'Clique em **Gerar rascunhos** para conferir antes, ou em **Gerar e já '
+          'emitir** se estiver tudo certo.',
+      'Para mudar o valor de um mês só, clique no cliente e em **Ajustar '
+          'valor**: escolha o tipo (desconto, acréscimo, correção…), o valor '
+          'e escreva a justificativa.',
+      'Clique em **Emitir rascunhos**. As faturas entram nas contas a '
+          'receber com o valor final.',
+      'Quando o cliente pagar, clique em **Receber** (pode ser só uma '
+          'parte).',
+      'Para cobrar, clique em **Lembrar pagamentos**: o WhatsApp abre com a '
+          'mensagem pronta (valor, mês e vencimento); confira e envie.',
     ],
     dicas: [
-      'O programa não envia sozinho: quem clica em enviar é você, no '
-          'WhatsApp.',
-      'A lista mostra quando cada cliente foi lembrado pela última vez.',
-      'O botão **Lembrar pagamento** também aparece ao abrir uma '
-          'mensalidade em aberto em Financeiro › Lançamentos.',
-      'O valor e o dia de vencimento de cada cliente ficam na ficha, ao lado '
-          'da mensalidade (**mudar**).',
-      'Os clientes que já têm a mensalidade do mês aparecem como **já '
-          'gerada** e não são repetidos.',
+      'O ajuste vale só para aquela fatura: a mensalidade do cadastro do '
+          'cliente não muda.',
+      'Cada ajuste guarda data, quem fez, valor antes e depois e o motivo. '
+          'Lançou errado? Use **Desfazer** dentro da fatura.',
+      'Nunca saem duas faturas do mesmo cliente no mesmo mês. Se precisar '
+          'refazer, cancele a fatura e gere outra.',
+      '**Salvar PDF** guarda a fatura no mesmo modelo do orçamento, para '
+          'mandar ao cliente.',
+      'Situações: Rascunho, Emitida, Parcialmente paga, Paga, Vencida e '
+          'Cancelada. Mudam sozinhas.',
+      'O texto dos serviços da última fatura do cliente já vem na próxima.',
+      'O dia de vencimento e a mensalidade ficam na ficha do cliente '
+          '(**mudar**).',
     ],
   ),
   TopicoAjuda(

@@ -183,8 +183,8 @@ class _DialogoLembrarPagamentosState
                         _soAtrasadas
                             ? 'Nenhuma mensalidade atrasada neste mês.'
                             : 'Nenhuma mensalidade em aberto neste mês. '
-                                  'Se ainda não gerou, use "Gerar contas a '
-                                  'receber".',
+                                  'Se ainda não gerou, gere e emita as '
+                                  'faturas do mês.',
                       ),
                     )
                   : Material(

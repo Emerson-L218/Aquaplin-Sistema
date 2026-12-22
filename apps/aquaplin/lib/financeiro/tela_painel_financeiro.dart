@@ -58,9 +58,9 @@ class _TelaPainelFinanceiroState extends ConsumerState<TelaPainelFinanceiro> {
         title: Text('Mensalidades de ${mesAno(DateTime.now())}'),
         content: Text(
           n == 1
-              ? 'Falta gerar a mensalidade de 1 cliente neste mês. Quer ver '
+              ? 'Falta gerar a fatura de 1 cliente neste mês. Quer ver '
                     'a prévia agora?'
-              : 'Falta gerar as mensalidades de $n clientes neste mês. Quer '
+              : 'Falta gerar as faturas de $n clientes neste mês. Quer '
                     'ver a prévia agora?',
         ),
         actions: [
@@ -170,7 +170,7 @@ class _TelaPainelFinanceiroState extends ConsumerState<TelaPainelFinanceiro> {
                           .read(paginaAtivaProvider.notifier)
                           .abrir(Paginas.financeiroMensalidades),
                       icon: const Icon(Icons.event_repeat, size: 18),
-                      label: const Text('Gerar mensalidades'),
+                      label: const Text('Faturas de clientes'),
                     ),
                   ],
                   OutlinedButton.icon(
