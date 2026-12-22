@@ -585,6 +585,8 @@ const topicosAjuda = <TopicoAjuda>[
       'Clique em **Lembrar** no cliente, ou em **Lembrar todos os '
           'atrasados** para ir um por um. O WhatsApp abre com a mensagem '
           'pronta (valor, mês e vencimento); confira e envie.',
+      'Para a mensagem levar a sua **chave Pix**, clique em **Informar** '
+          'nessa mesma janela (só o administrador). Basta uma vez.',
     ],
     dicas: [
       'O programa não envia sozinho: quem clica em enviar é você, no '

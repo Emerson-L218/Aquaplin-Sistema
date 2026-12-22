@@ -177,6 +177,10 @@ valores nem situação; só anota no histórico do lançamento que o lembrete fo
 aberto. Usa o WhatsApp da ficha ou, na falta, os telefones. Sem mudança no
 banco (esquema 21).
 
+Desde a v0.31.1 a mensagem leva a **chave Pix** da empresa, informada uma
+vez na própria janela (configuração `empresa.pix`; só o administrador muda,
+com registro na auditoria). Sem chave, a mensagem vai sem essa frase.
+
 ## Preparado para os módulos futuros
 
 Ordens de Serviço (como módulo próprio) e Equipe já estão

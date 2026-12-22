@@ -614,6 +614,9 @@ abstract final class ChavesConfig {
   /// Identificador desta instalação (usado como ID do dispositivo).
   static const idInstalacao = 'sistema.id_instalacao';
 
+  /// Chave Pix da empresa, usada nos lembretes de pagamento.
+  static const empresaPix = 'empresa.pix';
+
   /// Data de criação do banco.
   static const criadoEm = 'sistema.criado_em';
 

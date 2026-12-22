@@ -48,6 +48,53 @@ void main() {
     });
   });
 
+  test('chave Pix: quem muda, auditoria e mensagem', () async {
+    final db = AquaplinDb(NativeDatabase.memory());
+    addTearDown(db.close);
+    final adm = await criarUsuario(db, Perfil.administrador);
+    final gestor = await criarUsuario(db, Perfil.gestor);
+    final tecnico = await criarUsuario(db, Perfil.tecnico);
+    final fin = ServicoFinanceiro(db);
+    expect(await fin.chavePix(adm), isNull);
+    await fin.salvarChavePix(adm, ' pix@exemplo.com ');
+    expect(await fin.chavePix(gestor), 'pix@exemplo.com');
+    await expectLater(
+      fin.salvarChavePix(gestor, 'outra@exemplo.com'),
+      throwsA(isA<AcessoNegado>()),
+    );
+    await expectLater(fin.chavePix(tecnico), throwsA(isA<AcessoNegado>()));
+    await expectLater(
+      fin.salvarChavePix(adm, 'pix exemplo'),
+      throwsA(isA<ErroRegra>()),
+    );
+    // Salvar os dados do PDF não apaga a chave.
+    await ServicoOrcamentos(db)
+        .salvarDadosEmpresa(adm, const DadosEmpresa(nome: 'AquaPlin'));
+    expect(await fin.chavePix(adm), 'pix@exemplo.com');
+
+    await fin.salvarChavePix(adm, '');
+    expect(await fin.chavePix(adm), isNull);
+    final h = await ServicoAuditoria(db)
+        .historico('configuracoes', ChavesConfig.empresaPix);
+    expect(h.map((a) => a.valorNovo), [null, 'pix@exemplo.com']);
+
+    String msg(String? pix) => mensagemLembretePagamento(
+      cliente: 'Ana',
+      valor: 28000,
+      mes: DateTime(2026, 12),
+      vencimento: DateTime(2026, 12, 10),
+      hoje: DateTime(2026, 12, 21),
+      empresa: 'AquaPlin',
+      chavePix: pix,
+    );
+    expect(
+      msg('pix@exemplo.com'),
+      contains('\n\nChave Pix para pagamento: pix@exemplo.com\n\nSe já'),
+    );
+    expect(msg(null), isNot(contains('Pix')));
+    expect(msg(' '), isNot(contains('Pix')));
+  });
+
   test('mensalidades em aberto e registro do lembrete', () async {
     final db = AquaplinDb(NativeDatabase.memory());
     addTearDown(db.close);

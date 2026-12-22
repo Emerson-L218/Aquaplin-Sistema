@@ -416,3 +416,11 @@ não é atrasada); o lembrete fica no histórico sem mudar valor nem situação;
 o técnico não tem acesso. Na tela: lembrar todos os atrasados abre um
 cliente por vez no número certo, cliente sem telefone é avisado, e se o
 WhatsApp não abre nada é anotado.
+
+### Chave Pix no lembrete (versão 0.31.1)
+
+Testado: a mensagem leva a chave só quando informada; só o administrador
+muda (gestor consulta, técnico não vê); troca e retirada ficam na auditoria;
+chave com espaço é recusada; salvar os dados da empresa do PDF não apaga a
+chave. Na tela: informar a chave na janela dos lembretes e ela sair na
+mensagem do WhatsApp.
