@@ -166,10 +166,12 @@ class _DetalheFaturaDialogoState extends ConsumerState<DetalheFaturaDialogo> {
       context,
       titulo: 'Cancelar fatura',
       rotulo: 'Motivo *',
-      explicacao:
-          'A fatura continua guardada, mas deixa de ser cobrada. Depois você '
-          'pode gerar outra para o mesmo mês. Se houver recebimentos, '
-          'estorne-os antes.',
+      explicacao: _d!.completa.tipo == TipoFatura.cobranca
+          ? 'Só a fatura é cancelada. A conta a receber do serviço continua '
+                'valendo e pode ganhar outra fatura.'
+          : 'A fatura continua guardada, mas deixa de ser cobrada. Depois '
+                'você pode gerar outra. Se houver recebimentos, estorne-os '
+                'antes.',
       confirmar: 'Cancelar fatura',
     );
     if (motivo == null) return;
@@ -339,7 +341,11 @@ class _DetalheFaturaDialogoState extends ConsumerState<DetalheFaturaDialogo> {
                       'CPF/CNPJ',
                       documento == null ? '—' : formatarDocumento(documento),
                     ),
-                    LinhaInfo('Mês de referência', nomeMes(f.competencia)),
+                    LinhaInfo(
+                      'Mês de referência',
+                      '${nomeMes(f.competencia)}'
+                          '${c.mensal ? '' : ' · fatura avulsa'}',
+                    ),
                     LinhaInfo('Serviços prestados', f.descricao),
                     LinhaInfo(
                       'Emissão',
@@ -380,9 +386,11 @@ class _DetalheFaturaDialogoState extends ConsumerState<DetalheFaturaDialogo> {
         Secao(
           titulo: 'Ajustes desta fatura',
           child: d.ajustes.isEmpty
-              ? const Text(
-                  'Nenhum ajuste. A mensalidade do cadastro nunca muda com um '
-                  'ajuste.',
+              ? Text(
+                  c.mensal
+                      ? 'Nenhum ajuste. A mensalidade do cadastro nunca muda '
+                            'com um ajuste.'
+                      : 'Nenhum ajuste.',
                   style: pequeno,
                 )
               : Column(

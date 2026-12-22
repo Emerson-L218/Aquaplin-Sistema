@@ -2041,6 +2041,7 @@ class ServicoFinanceiro {
                 (f) =>
                     f.clienteId.equals(c.id) &
                     f.competencia.equals(ini) &
+                    f.tipo.equals(TipoFatura.mensal.codigo) &
                     f.excluidoEm.isNull(),
               ))
               .get();

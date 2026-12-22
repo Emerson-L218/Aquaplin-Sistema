@@ -1,6 +1,6 @@
 # Estrutura do banco de dados
 
-Gerado automaticamente a partir do banco real (esquema 23, versão 0.34.0) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
+Gerado automaticamente a partir do banco real (esquema 24, versão 0.35.0) com `dart run tool/gerar_doc_banco.dart`. Banco: SQLite, um único arquivo `aquaplin.sqlite` na pasta de dados do programa.
 
 ## Regras comuns
 
@@ -455,7 +455,7 @@ Além das colunas padrão:
 
 ### `faturas`
 
-Fatura mensal de um cliente: quanto ele deve pagar. O rascunho não conta em nenhum total; emitida, vira um lançamento a receber. O dinheiro recebido fica em `baixas`, nunca aqui.
+Fatura de um cliente (mensal ou avulsa): quanto ele deve pagar. O rascunho não conta em nenhum total; emitida, vira um lançamento a receber. O dinheiro recebido fica em `baixas`, nunca aqui.
 
 Além das colunas padrão:
 
@@ -474,6 +474,7 @@ Além das colunas padrão:
 | `lancamento_id` | TEXT | não | `lancamentos` |
 | `mensalidade_id` | TEXT | não | `mensalidades` |
 | `inverno` | INTEGER | sim |  |
+| `tipo` | TEXT | sim |  |
 | `observacoes` | TEXT | não |  |
 | `cancelada_em` | INTEGER | não |  |
 | `motivo_cancelamento` | TEXT | não |  |

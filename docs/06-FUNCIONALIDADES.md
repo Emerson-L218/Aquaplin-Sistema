@@ -260,6 +260,19 @@ quando há um recebimento.
   R$ 350,00 para R$ 320,00", com o nome da conta, da categoria e do cliente em
   vez de códigos. Mostra também as conciliações feitas e desfeitas.
 
+## Fatura avulsa (v0.35.0)
+
+- **Nova fatura**, em Financeiro › Faturas de clientes: para qualquer cliente
+  (fixo, temporário ou avulso), quantas forem precisas no mês. Não interfere na
+  fatura da mensalidade.
+- **Cobrança nova**: ao emitir, vira uma conta a receber em *Serviços extras*.
+- **Cobrança que já existe** (OS ou orçamento aprovado, de uma parcela): a
+  fatura usa a mesma conta a receber, sem criar outra receita. Cancelar a
+  fatura não cancela a cobrança. Também pelo lançamento › *Gerar fatura*.
+- Ajuste, PDF, WhatsApp, recebimento parcial e conciliação iguais aos da
+  fatura mensal.
+- **Banco (esquema 24)**: coluna `faturas.tipo`. Só acrescenta.
+
 ## Preparado para os módulos futuros
 
 Ordens de Serviço (como módulo próprio) e Equipe já estão

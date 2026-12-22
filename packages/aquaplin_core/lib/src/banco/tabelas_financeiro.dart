@@ -300,7 +300,7 @@ class LancamentoRateios extends Table with ColunasPadrao {
 // Faturas de clientes (esquema 22)
 // ---------------------------------------------------------------------------
 
-/// Fatura mensal de um cliente: quanto ele deve pagar. O rascunho não conta
+/// Fatura de um cliente (mensal ou avulsa): quanto ele deve pagar. O rascunho não conta
 /// em nenhum total; emitida, vira um lançamento a receber. O dinheiro
 /// recebido fica em `baixas`, nunca aqui.
 @DataClassName('FaturaRow')
@@ -314,8 +314,8 @@ class Faturas extends Table with ColunasPadrao {
   /// Mês de referência (dia 1). Nunca muda com a data do pagamento.
   DateTimeColumn get competencia => dateTime()();
 
-  /// `<cliente>/2026-12`: impede duas faturas do mesmo cliente e mês.
-  /// Nulo quando cancelada.
+  /// `<cliente>/2026-12`: impede duas faturas mensais do mesmo cliente e
+  /// mês. Nulo quando cancelada ou avulsa.
   TextColumn get chave => text().nullable().unique()();
 
   /// Serviços prestados.
@@ -339,6 +339,10 @@ class Faturas extends Table with ColunasPadrao {
   TextColumn get mensalidadeId =>
       text().nullable().references(Mensalidades, #id)();
   BoolColumn get inverno => boolean().withDefault(const Constant(false))();
+
+  /// `MENSAL`, `AVULSA` ou `COBRANCA` (de uma conta a receber que já
+  /// existia, como a de uma OS): ver `TipoFatura`.
+  TextColumn get tipo => text().withDefault(const Constant('MENSAL'))();
   TextColumn get observacoes => text().nullable()();
   DateTimeColumn get canceladaEm => dateTime().nullable()();
   TextColumn get motivoCancelamento => text().nullable()();

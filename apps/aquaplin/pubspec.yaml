@@ -3,7 +3,7 @@ description: "AquaPlin Sistemas — central de gestão da AquaPlin Serviços em 
 publish_to: 'none'
 
 # Mantenha igual a versaoSistema em packages/aquaplin_core/lib/src/versao.dart
-version: 0.34.0+3400
+version: 0.35.0+3500
 
 environment:
   sdk: ^3.14.0

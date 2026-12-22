@@ -152,9 +152,12 @@ class CategoriaPadrao {
 /// Nome da categoria de receita usada pelas mensalidades geradas.
 const categoriaMensalidades = 'Mensalidades';
 
+/// Categoria das faturas avulsas.
+const categoriaServicosExtras = 'Serviços extras';
+
 const categoriasReceitaPadrao = [
   CategoriaPadrao(categoriaMensalidades),
-  CategoriaPadrao('Serviços extras'),
+  CategoriaPadrao(categoriaServicosExtras),
   CategoriaPadrao('Instalações'),
   CategoriaPadrao('Manutenções'),
   CategoriaPadrao('Venda de produtos'),

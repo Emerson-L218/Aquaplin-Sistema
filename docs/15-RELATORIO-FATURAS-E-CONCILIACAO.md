@@ -1,7 +1,7 @@
 # Relatório técnico: faturas, conciliação e navegação
 
 Atualização "Faturamento mensal, conciliação bancária e melhorias de
-navegação", pedida em 21/12/2026. Versões 0.31.0 a 0.34.0. O plano aprovado
+navegação", pedida em 21/12/2026. Versões 0.31.0 a 0.35.0. O plano aprovado
 está em `14-PLANO-FATURAS-E-CONCILIACAO.md`.
 
 **Resultado:** os 6 testes obrigatórios e os 7 critérios do item 9.7 foram
@@ -17,6 +17,7 @@ alterado.
 | Situações automáticas (Rascunho, Emitida, Parcialmente paga, Paga, Vencida, Cancelada) | Lista e detalhe da fatura | 0.32 |
 | Fatura em PDF no modelo do orçamento | Dentro da fatura › Salvar PDF | 0.32 |
 | Enviar a fatura pelo WhatsApp com a mensagem pronta e a chave Pix | Balão na lista e botão dentro da fatura | 0.34 |
+| Fatura avulsa para qualquer cliente (pedida em 22/12) | Faturas de clientes › Nova fatura | 0.35 |
 | Comparar extrato e fatura em três colunas, com resumo e filtros | Financeiro › Conciliação de faturas | 0.33 |
 | Pagamento parcial, maior, menor, para várias faturas, atrasado ou sem dono | Conciliação › Resolver | 0.33 |
 | Desfazer conciliação (só administrador, com motivo) | Conciliação › Desfazer | 0.33 |
@@ -37,7 +38,7 @@ Novos:
 - `packages/aquaplin_core/lib/src/orcamentos/pdf_fatura.dart`
 - `apps/aquaplin/lib/financeiro/`: `tela_faturas_clientes.dart`,
   `detalhe_fatura_cliente.dart`, `tela_conciliacao.dart`,
-  `dialogo_conciliar_faturas.dart`
+  `dialogo_conciliar_faturas.dart`, `dialogo_nova_fatura.dart`
 - `apps/aquaplin/lib/ui/rolagem.dart`
 
 Modificados:
@@ -60,6 +61,7 @@ Só acréscimos. Nenhuma tabela ou coluna anterior foi apagada.
 | Tabela `fatura_ajustes` | Tipo, valor, justificativa, antes e depois |
 | Tabela `pagadores_conhecidos` | Quem costuma pagar por um cliente |
 | Tabela `creditos_clientes` | Sobra de pagamento que abate a próxima fatura |
+| Coluna `faturas.tipo` | Separar a fatura mensal da avulsa |
 | Coluna `conciliacoes.baixa_criada` | Saber se o recebimento nasceu da conciliação, para desfazer certo |
 | Coluna `extrato_transacoes.duplicidade_de` | Marcar possível linha repetida |
 
@@ -69,6 +71,7 @@ Só acréscimos. Nenhuma tabela ou coluna anterior foi apagada.
 |---|---|---|
 | 21 → 22 | 0.32 | Cria as tabelas de fatura e dá uma fatura a cada mensalidade já gerada, sem mudar lançamento nem recebimento |
 | 22 → 23 | 0.33 | Cria as tabelas e colunas da conciliação |
+| 23 → 24 | 0.35 | Cria a coluna `tipo` nas faturas; as que existem ficam como mensais |
 
 Antes de cada migração o programa faz sozinho uma cópia do banco
 (`pre-migracao-…`, em Configurações › Backup). Para voltar atrás, instale a
@@ -79,13 +82,13 @@ não no banco real da empresa.
 
 ## 5. Testes e resultados
 
-Executados em 22/12/2026, na versão 0.34.0:
+Executados em 22/12/2026, na versão 0.35.0:
 
 | Conjunto | Testes | Falhas |
 |---|---|---|
-| Núcleo (regras, banco, migrações) | 359 | 0 |
-| Telas do computador e do celular | 84 | 0 |
-| **Total** | **443** | **0** |
+| Núcleo (regras, banco, migrações) | 366 | 0 |
+| Telas do computador e do celular | 85 | 0 |
+| **Total** | **451** | **0** |
 
 A análise automática do código também não apontou problemas.
 
@@ -139,8 +142,7 @@ e saídas e no fluxo de caixa: os três precisam dar o mesmo valor.
 - **WhatsApp:** o programa abre a conversa e a pasta com o PDF selecionado,
   mas o PDF precisa ser arrastado para a conversa. O WhatsApp não permite que
   outro programa anexe o arquivo sozinho.
-- **Fatura de serviço avulso:** hoje a fatura sai só da mensalidade. Serviço
-  extra é cobrado por orçamento ou por receita da OS. Proposta feita ao
-  Emerson em 22/12, aguardando resposta.
+- **Fatura avulsa de cobrança parcelada:** ainda não é possível; só de cobrança
+  de uma parcela. O botão *Lembrar pagamentos* também só mostra mensalidades.
 - **Desconto que se repete** por alguns meses: ideia guardada, só entra se for
   pedida.

@@ -218,6 +218,10 @@ Abra o cliente e use as abas:
   vencimento); quem envia é você. Em *Chave Pix › Informar* (só o
   administrador), guarde a chave para ela ir em todas as mensagens. O botão também aparece ao abrir uma
   mensalidade em aberto em *Lançamentos*.
+- **Nova fatura (avulsa)**: para serviço extra ou cliente que não é fixo nem
+  temporário. Escolha o cliente, escreva o serviço, o valor e o vencimento e
+  clique em *Emitir fatura*. Se o serviço já foi lançado, escolha a cobrança
+  em *O que cobrar* para não cobrar duas vezes.
 - **Enviar a fatura ao cliente**: depois de emitir, clique no balão na linha
   do cliente (ou em *WhatsApp*, dentro da fatura). A conversa abre com a
   mensagem pronta e a pasta abre com o PDF selecionado: arraste o PDF para a
