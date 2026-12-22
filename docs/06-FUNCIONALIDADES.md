@@ -167,6 +167,16 @@ inverno (sem data de referência, a quinzenal conta a partir do 1º dia do
 inverno), e o Financeiro gera a mensalidade com o valor de inverno. O
 reajuste em lote reajusta também o valor de inverno. Esquema 21.
 
+## Lembrar pagamento por WhatsApp (v0.30.0)
+
+Em **Financeiro › Gerar mensalidades do mês › Lembrar pagamentos** (e no
+detalhe de uma mensalidade em aberto): abre a conversa do cliente com a
+mensagem pronta (valor que falta, mês e vencimento). *Lembrar todos os
+atrasados* abre um cliente por vez. O programa não envia sozinho e não muda
+valores nem situação; só anota no histórico do lançamento que o lembrete foi
+aberto. Usa o WhatsApp da ficha ou, na falta, os telefones. Sem mudança no
+banco (esquema 21).
+
 ## Preparado para os módulos futuros
 
 Ordens de Serviço (como módulo próprio) e Equipe já estão

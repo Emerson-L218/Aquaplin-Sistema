@@ -10,6 +10,7 @@ import '../ui/formatos.dart';
 import '../ui/painel.dart';
 import 'comum_financeiro.dart';
 import 'dialogo_lancamento.dart';
+import 'lembrar_pagamento.dart';
 
 /// Abre o detalhe de um lançamento (rastreabilidade completa).
 Future<void> abrirDetalheLancamento(BuildContext context, String id) =>
@@ -36,6 +37,7 @@ class _DetalheLancamentoDialogoState
   List<ItemHistoricoFinanceiro> _historico = const [];
   List<(RateioOsRow, OpcaoOs?)> _rateios = const [];
   List<ConciliacaoDoLancamento> _conciliacoes = const [];
+  MensalidadeEmAberto? _lembrete;
   bool _verHistorico = false;
   Object? _erro;
 
@@ -60,9 +62,14 @@ class _DetalheLancamentoDialogoState
         _sessao.usuarioId,
         widget.lancamentoId,
       );
+      final m = await _fin.mensalidadeEmAbertoDoLancamento(
+        _sessao.usuarioId,
+        widget.lancamentoId,
+      );
       if (mounted) {
         setState(() {
           _d = d;
+          _lembrete = m;
           _historico = h;
           _rateios = r;
           _conciliacoes = c;
@@ -318,6 +325,16 @@ class _DetalheLancamentoDialogoState
           onPressed: _lancarParecido,
           icon: const Icon(Icons.copy_all_outlined, size: 18),
           label: const Text('Lançar parecido'),
+        ),
+      if (_lembrete != null && s.pode(P.financeiroLancar))
+        TextButton.icon(
+          key: const ValueKey('detalhe.lembrar'),
+          onPressed: () => _acao(
+            () => lembrarPagamento(ref, _lembrete!),
+            'Conversa aberta com a mensagem pronta. Envie pelo WhatsApp.',
+          ),
+          icon: const Icon(Icons.chat, size: 18),
+          label: const Text('Lembrar pagamento'),
         ),
       if (!cancelado && s.pode(P.financeiroLancar))
         TextButton.icon(

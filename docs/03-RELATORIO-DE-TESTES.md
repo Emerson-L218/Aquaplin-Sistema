@@ -402,3 +402,17 @@ outros meses, com "(inverno)" na descrição; 0 no inverno volta ao normal;
 reajuste em lote inclui o valor de inverno. Na tela: escolher
 "No inverno: quinzenal" na ficha e salvar, informar a mensalidade de
 inverno, e alterar os meses do inverno na janela Gerar visitas.
+
+
+## Lembrar pagamento por WhatsApp (versão 0.30.0)
+
+Testes novos: `packages/aquaplin_core/test/lembretes_test.dart` (3) e
+`apps/aquaplin/test/lembrar_pagamento_widget_test.dart` (2).
+
+Testado: texto da mensagem (atrasada, vence hoje, vence depois, empresa e
+paga em parte); só entram mensalidades do mês com valor em aberto (pagas e
+canceladas ficam fora; paga em parte mostra o que falta; a que vence hoje
+não é atrasada); o lembrete fica no histórico sem mudar valor nem situação;
+o técnico não tem acesso. Na tela: lembrar todos os atrasados abre um
+cliente por vez no número certo, cliente sem telefone é avisado, e se o
+WhatsApp não abre nada é anotado.

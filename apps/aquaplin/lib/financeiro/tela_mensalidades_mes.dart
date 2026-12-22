@@ -7,6 +7,7 @@ import '../tema.dart';
 import '../ui/formatos.dart';
 import '../ui/painel.dart';
 import 'comum_financeiro.dart';
+import 'lembrar_pagamento.dart';
 
 /// Financeiro › Gerar mensalidades do mês: prévia dos clientes com
 /// mensalidade e geração das contas a receber (sem nunca duplicar).
@@ -178,13 +179,24 @@ class _TelaMensalidadesMesState extends ConsumerState<TelaMensalidadesMes> {
             const Divider(),
             Row(
               children: [
-                Text(
-                  '${_marcados.length} de ${pendentes.length} a gerar · '
-                  'total ${formatarDinheiro(totalMarcado)}',
-                  key: const ValueKey('mensalidades.total'),
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                Expanded(
+                  child: Text(
+                    '${_marcados.length} de ${pendentes.length} a gerar · '
+                    'total ${formatarDinheiro(totalMarcado)}',
+                    key: const ValueKey('mensalidades.total'),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
                 ),
-                const Spacer(),
+                OutlinedButton.icon(
+                  key: const ValueKey('mensalidades.lembrar'),
+                  onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => DialogoLembrarPagamentos(mes: _mes),
+                  ),
+                  icon: const Icon(Icons.chat, size: 18),
+                  label: const Text('Lembrar pagamentos'),
+                ),
+                const SizedBox(width: 8),
                 FilledButton.icon(
                   key: const ValueKey('mensalidades.gerar'),
                   onPressed: _gerando || _marcados.isEmpty ? null : _gerar,
